@@ -70,8 +70,9 @@ class UpstreamIssue(BaseModel):
     title: constr(pattern=r'\S', min_length=1, strict=True)
     url: constr(pattern=r'\S', min_length=1, strict=True)
     date: StrictStr
-    state: Literal['open', 'closed']
+    state: Literal['open', 'closed', 'merged']
     closed_date: StrictStr | None = None
+    resolution: constr(pattern=r'\S', min_length=1, strict=True) | None = None
     tags: list[constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)] = Field(
         ..., min_length=1
     )

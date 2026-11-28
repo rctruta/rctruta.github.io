@@ -333,12 +333,18 @@
           "type": "string",
           "enum": [
             "open",
-            "closed"
+            "closed",
+            "merged"
           ]
         },
         "closed_date": {
           "type": "string",
           "format": "date"
+        },
+        "resolution": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "tags": {
           "type": "array",
