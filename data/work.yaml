@@ -62,9 +62,11 @@ sections:
         short_title: "Bauplan Study"
         blurb: "Per-turn agent traces against a commercial lakehouse platform. Surfaced three defects I reported upstream — #369, #370, #371 — including an error message that actively sends an agent in the wrong direction."
         activity: research
-        tags: [ai-evaluation, per-turn-tracing, deterministic-grading, python, process-telemetry]
+        tags: [ai-evaluation, per-turn-tracing, deterministic-grading, python, process-telemetry, datafusion]
         description: |
           Per-turn tracing and deterministic grading of coding agents working against a commercial lakehouse platform. The traces surfaced three defects I reported upstream — including an error message that actively sends an agent in the wrong direction, suggesting `tanh` for a date function.
+
+          Bauplan attributed `#370` upstream to Apache DataFusion; I traced the root cause in Rust (`datafusion/sql/src/expr/function.rs`), filed `#27673`, and submitted `PR #27674` (approved and merged into `apache/datafusion` `main` on 2026-11-28).
         links:
           - text: "Study & traces"
             url: "https://github.com/rctruta/bauplan-agent-parse-study"
@@ -310,6 +312,26 @@ sections:
     title: "Data Engineering"
     summary: "Data modeling is the throughline. Source systems into structures analysts and models can use — migration, entity resolution, record linkage, annotation quality control, and the SQL behaviour underneath it."
     items:
+      - id: apache-datafusion-pr
+        title: "Apache DataFusion — deterministic, thresholded SQL function suggestions (PR #27674)"
+        short_title: "Apache DataFusion PR #27674"
+        activity: built
+        tags: [datafusion, rust, sql, ai-evaluation, data-quality]
+        description: |
+          Originated in per-turn agent traces against Bauplan (`BauplanLabs/bauplan#370`), where calling `date(...)` returned `Invalid function 'date'. Did you mean 'tanh'?` (and `'map'` in other runs), actively steering coding agents into wrong queries across three model families.
+
+          After Bauplan attributed the error upstream to Apache DataFusion, I traced `suggest_valid_function` / `find_closest_match` in `datafusion/sql/src/expr/function.rs` (Rust) and isolated two root causes: no maximum edit-distance cutoff (so unrelated strings still emitted misleading suggestions), and `Iterator::min_by_key` over `HashSet`-backed function names (making tie-breaking non-deterministic across processes).
+
+          I filed [apache/datafusion#27673](https://github.com/apache/datafusion/issues/27673) and authored the Rust fix in [PR #27674](https://github.com/apache/datafusion/pull/27674), adding an edit-distance threshold and deterministic tie-breaking with unit tests. Merged into `apache/datafusion` `main` on 2026-11-28 (`9dfd4612`).
+        links:
+          - text: "PR #27674 (merged)"
+            url: "https://github.com/apache/datafusion/pull/27674"
+          - text: "Issue #27673"
+            url: "https://github.com/apache/datafusion/issues/27673"
+          - text: "Merge commit 9dfd4612"
+            url: "https://github.com/apache/datafusion/commit/9dfd4612d1e07b73071f8fc9e2a2f73da7b14846"
+          - text: "Origin: Bauplan #370"
+            url: "https://github.com/BauplanLabs/bauplan/issues/370"
       - id: ashby-location-filter
         title: "ashby-location-filter — multi-company job search and canonical location filter for Ashby job boards"
         short_title: "Ashby Location Filter"
@@ -421,11 +443,12 @@ upstream_issues:
     title: '`suggest_valid_function` is non-deterministic and has no edit-distance threshold'
     url: https://github.com/apache/datafusion/issues/27673
     date: "2026-11-23"
-    state: open
+    state: merged
+    closed_date: "2026-11-28"
     tags: [datafusion, rust, sql, ai-evaluation]
     pr_number: 27674
     pr_url: https://github.com/apache/datafusion/pull/27674
-    work_id: agent-traces
+    work_id: apache-datafusion-pr
   - id: issue-influxdb3-257
     org: InfluxData
     repo: InfluxCommunity/influxdb3-python
@@ -454,6 +477,7 @@ upstream_issues:
     date: "2026-07-26"
     state: closed
     closed_date: "2026-07-29"
+    resolution: "planned for v2 catalog"
     tags: [ai-evaluation, per-turn-tracing, python]
     work_id: agent-traces
   - id: issue-bauplan-370
@@ -465,6 +489,7 @@ upstream_issues:
     date: "2026-07-26"
     state: closed
     closed_date: "2026-07-29"
+    resolution: "attributed upstream to DataFusion"
     tags: [ai-evaluation, per-turn-tracing, datafusion, sql]
     work_id: agent-traces
   - id: issue-bauplan-369
@@ -476,6 +501,7 @@ upstream_issues:
     date: "2026-07-26"
     state: closed
     closed_date: "2026-07-29"
+    resolution: "noted for future SDK"
     tags: [ai-evaluation, per-turn-tracing, python]
     work_id: agent-traces
   - id: issue-claude-code-43675
