@@ -122,6 +122,16 @@ sections:
     title: "AI Security"
     summary: "Attacks on what an agent reads, stores and later trusts — and the controls that hold against them. Maps to [OWASP LLM01 (indirect prompt injection)](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) and [OWASP LLM04 (data poisoning)](https://genai.owasp.org/llmrisk/llm04-data-and-model-poisoning/)."
     items:
+      - id: ai-sec-gate
+        title: "ai-sec-gate"
+        short_title: "ai-sec-gate"
+        activity: built
+        tags: [python, ai-security]
+        description: |
+          Public repository for ai-sec-gate.
+        links:
+          - text: "ai-sec-gate"
+            url: "https://github.com/rctruta/ai-sec-gate"
       - id: nodes26
         title: "nodes26 — a controlled, reproducible graph memory lab"
         short_title: "Neo4j NODES26"
