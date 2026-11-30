@@ -107,35 +107,55 @@ def build_taxonomy_lookup(taxonomy):
     return lookup
 
 
-def resolve_repo_metadata(repo, existing_issues, taxonomy_lookup, fetcher, cache):
-    """Derive (org, tags) dynamically from existing entries + GitHub repo/owner metadata."""
+EXT_LANGUAGE = {
+    ".rs": "rust",
+    ".py": "python",
+    ".js": "javascript",
+    ".mjs": "javascript",
+    ".cjs": "javascript",
+    ".ts": "javascript",
+    ".sql": "sql",
+    ".slt": "sql",
+}
+
+
+def resolve_repo_metadata(repo, pr_number, existing_issues, taxonomy_lookup, fetcher, cache):
+    """Derive (org, tags) dynamically from GitHub repo/owner metadata and PR changed files."""
     repo_key = repo.lower()
-    if repo_key in cache:
-        return cache[repo_key]
-
-    repo_info = fetcher(f"{API_BASE}/repos/{repo}")
-    owner, repo_name = repo.split("/", 1)
-
-    # Reuse curated org name if this repo is already tracked in data/work.yaml.
-    existing_org = next(
-        (item["org"] for item in existing_issues if item["repo"].lower() == repo_key),
-        None,
-    )
-    if existing_org:
-        org = existing_org
+    if repo_key not in cache:
+        repo_info = fetcher(f"{API_BASE}/repos/{repo}")
+        owner = repo.split("/", 1)[0]
+        existing_org = next(
+            (item["org"] for item in existing_issues if item["repo"].lower() == repo_key),
+            None,
+        )
+        if existing_org:
+            org = existing_org
+        else:
+            owner_info = fetcher(f"{API_BASE}/users/{owner}")
+            org = (owner_info.get("name") or "").strip() or owner
+        cache[repo_key] = (org, repo_info)
     else:
-        owner_info = fetcher(f"{API_BASE}/users/{owner}")
-        org = (owner_info.get("name") or "").strip() or owner
+        org, repo_info = cache[repo_key]
 
-    # Match repo name, primary language, and GitHub topics against data/TAGS.yaml.
+    # Match repo name + actual languages touched in this PR (not noisy repo-wide topics).
     candidates = []
     if repo_info.get("name"):
         candidates.append(repo_info["name"])
         candidates.extend(re.split(r"[-_./]+", repo_info["name"]))
-    if repo_info.get("language"):
+
+    pr_files = fetcher(f"{API_BASE}/repos/{repo}/pulls/{pr_number}/files") or []
+    file_langs = []
+    for f in pr_files:
+        ext = pathlib.Path(f.get("filename", "")).suffix.lower()
+        lang = EXT_LANGUAGE.get(ext)
+        if lang and lang not in file_langs:
+            file_langs.append(lang)
+
+    if file_langs:
+        candidates.extend(file_langs)
+    elif repo_info.get("language"):
         candidates.append(repo_info["language"])
-    for topic in repo_info.get("topics") or []:
-        candidates.append(topic)
 
     tags = []
     for raw in candidates:
@@ -146,16 +166,13 @@ def resolve_repo_metadata(repo, existing_issues, taxonomy_lookup, fetcher, cache
             tags.append(cid)
 
     if not tags:
-        # Fall back to tags already used for this repo, or first valid concept.
         existing_tags = next(
             (list(item["tags"]) for item in existing_issues if item["repo"].lower() == repo_key),
             None,
         )
         tags = existing_tags or ["data-quality"]
 
-    result = (org, tags)
-    cache[repo_key] = result
-    return result
+    return org, tags
 
 
 def fetch_pr_state(repo, number, fetcher):
@@ -232,7 +249,7 @@ def sync_entries(
 
         pr_state, closed_date = fetch_pr_state(repo, number, fetcher)
         org, tags = resolve_repo_metadata(
-            repo, updated, taxonomy_lookup, fetcher, repo_cache
+            repo, number, updated, taxonomy_lookup, fetcher, repo_cache
         )
         repo_name = repo.split("/", 1)[1]
 
