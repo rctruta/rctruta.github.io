@@ -444,7 +444,7 @@ upstream_issues:
     url: https://github.com/apache/datafusion/pull/27842
     date: "2026-11-29"
     state: open
-    tags: [datafusion, rust, python, sql]
+    tags: [datafusion, rust, sql]
   - id: pr-datafusion-27831
     org: Apache DataFusion
     repo: apache/datafusion
@@ -454,7 +454,7 @@ upstream_issues:
     date: "2026-11-29"
     state: merged
     closed_date: "2026-11-30"
-    tags: [datafusion, rust, python, sql]
+    tags: [datafusion, rust, sql]
   - id: issue-datafusion-27673
     org: Apache DataFusion
     repo: apache/datafusion

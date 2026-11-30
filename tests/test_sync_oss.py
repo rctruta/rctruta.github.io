@@ -103,8 +103,12 @@ class TestSyncOss(unittest.TestCase):
             "https://api.github.com/repos/duckdb/duckdb": {
                 "name": "duckdb",
                 "language": "C++",
-                "topics": ["sql", "analytics", "database"],
+                "topics": ["sql", "python", "analytics"],
             },
+            "https://api.github.com/repos/duckdb/duckdb/pulls/999/files": [
+                {"filename": "src/planner.rs"},
+                {"filename": "test/query.slt"},
+            ],
             "https://api.github.com/users/duckdb": {
                 "login": "duckdb",
                 "name": "DuckDB",
@@ -134,7 +138,7 @@ class TestSyncOss(unittest.TestCase):
             added = doc["upstream_issues"][0]
             self.assertEqual("pr-duckdb-999", added["id"])
             self.assertEqual("DuckDB", added["org"])
-            self.assertEqual(["duckdb", "sql"], added["tags"])
+            self.assertEqual(["duckdb", "rust", "sql"], added["tags"])
 
     def test_noop_leaves_file_untouched(self):
         responses = {
