@@ -11,6 +11,20 @@ import sync_oss
 SAMPLE_WORK_HEAD = """\
 # yaml-language-server: $schema=../schemas/work.schema.json
 sections:
+  - id: memory-security
+    title: "AI Security"
+    summary: "Security summary."
+    items:
+      - id: existing-sec
+        title: "Existing Security Project"
+        short_title: "Existing Sec"
+        activity: built
+        tags: [ai-security]
+        description: |
+          Existing security prose.
+        links:
+          - text: "already-tracked"
+            url: "https://github.com/rctruta/already-tracked"
   - id: data-engineering
     title: "Data Engineering"
     summary: "Summary text."
@@ -52,6 +66,7 @@ class TestSyncOss(unittest.TestCase):
 
     def test_flips_open_to_merged_and_preserves_head_and_custom_fields(self):
         responses = {
+            "https://api.github.com/users/rctruta/repos?type=owner&sort=updated&per_page=100": [],
             "https://api.github.com/repos/apache/datafusion/pulls/27674": {
                 "state": "closed",
                 "merged_at": "2026-11-28T12:56:18Z",
@@ -90,6 +105,7 @@ class TestSyncOss(unittest.TestCase):
 
     def test_discovers_new_external_pr_using_github_repo_metadata(self):
         responses = {
+            "https://api.github.com/users/rctruta/repos?type=owner&sort=updated&per_page=100": [],
             "https://api.github.com/repos/apache/datafusion/pulls/27674": {
                 "state": "open",
                 "merged_at": None,
@@ -142,6 +158,7 @@ class TestSyncOss(unittest.TestCase):
 
     def test_noop_leaves_file_untouched(self):
         responses = {
+            "https://api.github.com/users/rctruta/repos?type=owner&sort=updated&per_page=100": [],
             "https://api.github.com/repos/apache/datafusion/pulls/27674": {
                 "state": "open",
                 "merged_at": None,
@@ -157,6 +174,77 @@ class TestSyncOss(unittest.TestCase):
             changes = sync_oss.sync_file(work_path=path, fetcher=responses.__getitem__)
             self.assertEqual([], changes)
             self.assertEqual(before, path.read_text(encoding="utf-8"))
+
+    def test_discovers_portfolio_tagged_repo_and_ignores_forks_and_existing(self):
+        responses = {
+            "https://api.github.com/users/rctruta/repos?type=owner&sort=updated&per_page=100": [
+                {
+                    "name": "ai-sec-gate",
+                    "full_name": "rctruta/ai-sec-gate",
+                    "html_url": "https://github.com/rctruta/ai-sec-gate",
+                    "description": "Standalone security posture verifier and AST analyzer for AI coding agents.",
+                    "language": "Python",
+                    "topics": ["portfolio", "ai-security", "pre-commit-gates"],
+                    "fork": False,
+                    "archived": False,
+                    "private": False,
+                },
+                {
+                    "name": "already-tracked",
+                    "full_name": "rctruta/already-tracked",
+                    "html_url": "https://github.com/rctruta/already-tracked",
+                    "description": "Already linked in work.yaml",
+                    "language": "Python",
+                    "topics": ["portfolio", "ai-security"],
+                    "fork": False,
+                    "archived": False,
+                    "private": False,
+                },
+                {
+                    "name": "some-fork",
+                    "full_name": "rctruta/some-fork",
+                    "html_url": "https://github.com/rctruta/some-fork",
+                    "description": "Forked repo should never be added",
+                    "language": "Python",
+                    "topics": ["portfolio"],
+                    "fork": True,
+                    "archived": False,
+                    "private": False,
+                },
+                {
+                    "name": "scratch-repro",
+                    "full_name": "rctruta/scratch-repro",
+                    "html_url": "https://github.com/rctruta/scratch-repro",
+                    "description": "No portfolio topic",
+                    "language": "Python",
+                    "topics": ["python"],
+                    "fork": False,
+                    "archived": False,
+                    "private": False,
+                },
+            ],
+            "https://api.github.com/repos/apache/datafusion/pulls/27674": {
+                "state": "open",
+                "merged_at": None,
+                "closed_at": None,
+            },
+            "https://api.github.com/search/issues?q=author%3Arctruta%20is%3Apr%20-user%3Arctruta%20created%3A%3E%3D2026-04-01&sort=created&order=desc&per_page=100": {
+                "items": []
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_fixture(tmp)
+            changes = sync_oss.sync_file(work_path=path, fetcher=responses.__getitem__)
+            self.assertEqual(1, len(changes))
+            self.assertIn("added portfolio repo rctruta/ai-sec-gate", changes[0])
+
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            schema_validate(doc, "work", "fixture.yaml")
+            validate_records("work", doc, taxonomy_document())
+            sec_items = doc["sections"][0]["items"]
+            self.assertEqual(2, len(sec_items))
+            self.assertEqual("ai-sec-gate", sec_items[0]["id"])
+            self.assertEqual(["python", "ai-security", "pre-commit-gates"], sec_items[0]["tags"])
 
 
 if __name__ == "__main__":
