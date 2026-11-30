@@ -13,6 +13,7 @@ no hardcoded repository tables.
 Preserves all existing prose, comments, indentation, and curated fields untouched.
 """
 import argparse
+import base64
 import json
 import os
 import pathlib
@@ -239,6 +240,39 @@ def resolve_section_id(topics, valid_section_ids):
     return next(iter(valid_section_ids))
 
 
+def extract_readme_summary(markdown_text):
+    """Return the first prose paragraph from a README, skipping headings and badges."""
+    paragraph = []
+    for raw_line in markdown_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            if paragraph:
+                break
+            continue
+        if (
+            line.startswith(("#", "[![", "![", "<", "---", "===", "```"))
+            and not paragraph
+        ):
+            continue
+        paragraph.append(line)
+    return " ".join(paragraph).strip()
+
+
+def fetch_readme_summary(full_name, fetcher):
+    """Best-effort fallback to the first prose paragraph of a repo's README."""
+    try:
+        data = fetcher(f"{API_BASE}/repos/{full_name}/readme")
+    except Exception:
+        return ""
+    if not isinstance(data, dict) or not data.get("content"):
+        return ""
+    try:
+        decoded = base64.b64decode(data["content"]).decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+    return extract_readme_summary(decoded)
+
+
 def discover_portfolio_repos(full_doc, existing_ids, author, taxonomy_lookup, fetcher):
     """Return (additions_by_section, changes_summary) for new `portfolio`-tagged repos."""
     linked_repos = set()
@@ -266,7 +300,7 @@ def discover_portfolio_repos(full_doc, existing_ids, author, taxonomy_lookup, fe
             continue
 
         name = repo["name"]
-        desc = (repo.get("description") or "").strip()
+        desc = (repo.get("description") or "").strip() or fetch_readme_summary(full_name, fetcher)
         section_id = resolve_section_id(topics, valid_section_ids)
 
         candidates = [name, *re.split(r"[-_./]+", name)]
