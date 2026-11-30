@@ -78,8 +78,9 @@ jobs:
           commit-message: "chore(work): sync upstream OSS contributions"
           title: "chore(work): sync upstream OSS contributions"
           body: |
-            Automated daily sync of upstream GitHub issues and pull requests from `tools/sync_oss.py`.
+            Automated daily sync of upstream GitHub issues/PRs and `portfolio`-tagged repositories from `tools/sync_oss.py`.
 
             - Refreshes `open` / `closed` / `merged` states and `closed_date` for tracked entries in `data/work.yaml`.
-            - Adds newly opened external pull requests (review `org` and `tags` before merging).
+            - Adds newly opened external pull requests (language tags inferred from PR changed files).
+            - Adds public non-fork repositories tagged with the `portfolio` GitHub topic (review section, description, and tags before merging).
             - Verified with `./build` (contracts, pre-commit checks, and unit tests).

@@ -1,16 +1,16 @@
-"""Sync upstream OSS issues and PRs from GitHub into data/work.yaml.
+"""Sync upstream OSS issues/PRs and `portfolio`-tagged repos from GitHub into data/work.yaml.
 
 Queries GitHub's public REST/Search API for:
 1. Live state updates on every entry already tracked in `upstream_issues`.
 2. Newly opened external pull requests authored by the GitHub user in config.yaml.
+3. Public, non-fork, non-archived repositories owned by the user carrying the
+   `portfolio` topic that are not yet linked in `data/work.yaml`.
 
 Derives organization display names and taxonomy tags dynamically from GitHub
-repository metadata (`/repos/{owner}/{repo}`, `/users/{owner}`) matched against
-`data/TAGS.yaml` (and existing curated entries in `data/work.yaml`) — no
-hardcoded repository tables.
+repository metadata and PR changed files matched against `data/TAGS.yaml` —
+no hardcoded repository tables.
 
-Preserves all human-authored prose, comments, `sections:`, `org`, `tags`,
-`resolution`, and `work_id` fields untouched.
+Preserves all existing prose, comments, indentation, and curated fields untouched.
 """
 import argparse
 import json
@@ -193,6 +193,163 @@ def fetch_issue_state(repo, number, fetcher):
     return "open", None
 
 
+PORTFOLIO_TOPIC = "portfolio"
+
+SECTION_TOPIC_MAP = {
+    "ai-security": "memory-security",
+    "memory-security": "memory-security",
+    "security": "memory-security",
+    "ai-evaluation": "agent-evaluation",
+    "agent-evaluation": "agent-evaluation",
+    "benchmarking": "benchmarking",
+    "data-engineering": "data-engineering",
+}
+
+SECTION_DEFAULT_TAG = {
+    "memory-security": "ai-security",
+    "agent-evaluation": "ai-evaluation",
+    "benchmarking": "benchmarking",
+    "data-engineering": "data-modeling",
+}
+
+
+def normalize_github_repo_url(url):
+    parsed = urllib.parse.urlsplit(str(url or "").strip())
+    if parsed.hostname not in {"github.com", "www.github.com"}:
+        return None
+    parts = [p for p in parsed.path.strip("/").split("/") if p]
+    if len(parts) < 2:
+        return None
+    repo_name = parts[1][:-4] if parts[1].endswith(".git") else parts[1]
+    return f"{parts[0].lower()}/{repo_name.lower()}"
+
+
+def fetch_owned_repos(author, fetcher):
+    url = f"{API_BASE}/users/{author}/repos?type=owner&sort=updated&per_page=100"
+    return fetcher(url) or []
+
+
+def resolve_section_id(topics, valid_section_ids):
+    for topic in topics:
+        target = SECTION_TOPIC_MAP.get(topic.lower())
+        if target and target in valid_section_ids:
+            return target
+    if "data-engineering" in valid_section_ids:
+        return "data-engineering"
+    return next(iter(valid_section_ids))
+
+
+def discover_portfolio_repos(full_doc, existing_ids, author, taxonomy_lookup, fetcher):
+    """Return (additions_by_section, changes_summary) for new `portfolio`-tagged repos."""
+    linked_repos = set()
+    for section in full_doc["sections"]:
+        for item in section["items"]:
+            for link in item.get("links", []):
+                norm_repo = normalize_github_repo_url(link.get("url"))
+                if norm_repo:
+                    linked_repos.add(norm_repo)
+
+    valid_section_ids = [s["id"] for s in full_doc["sections"]]
+    used_ids = set(existing_ids)
+    additions = {}
+    changes = []
+
+    for repo in fetch_owned_repos(author, fetcher):
+        if repo.get("fork") or repo.get("archived") or repo.get("private"):
+            continue
+        topics = [t.lower() for t in (repo.get("topics") or [])]
+        if PORTFOLIO_TOPIC not in topics:
+            continue
+
+        full_name = repo.get("full_name", "")
+        if not full_name or full_name.lower() in linked_repos:
+            continue
+
+        name = repo["name"]
+        desc = (repo.get("description") or "").strip()
+        section_id = resolve_section_id(topics, valid_section_ids)
+
+        candidates = [name, *re.split(r"[-_./]+", name)]
+        if repo.get("language"):
+            candidates.append(repo["language"])
+        candidates.extend(t for t in topics if t != PORTFOLIO_TOPIC)
+
+        tags = []
+        for raw in candidates:
+            if not raw:
+                continue
+            cid = taxonomy_lookup.get(norm(raw))
+            if cid and cid not in tags:
+                tags.append(cid)
+        if not tags:
+            fallback = SECTION_DEFAULT_TAG.get(section_id, "data-quality")
+            tags = [fallback]
+
+        base_id = slugify(name)
+        entry_id = base_id
+        suffix = 2
+        while entry_id in used_ids:
+            entry_id = f"{base_id}-{suffix}"
+            suffix += 1
+        used_ids.add(entry_id)
+        linked_repos.add(full_name.lower())
+
+        links = [{"text": name, "url": repo["html_url"]}]
+        homepage = (repo.get("homepage") or "").strip()
+        if homepage.startswith(("http://", "https://")) and homepage.rstrip("/") != repo["html_url"].rstrip("/"):
+            links.append({"text": "Live Demo", "url": homepage})
+
+        entry = {
+            "id": entry_id,
+            "title": f"{name} — {desc}" if desc else name,
+            "short_title": name,
+            "activity": "built",
+            "tags": tags,
+            "description": desc or f"Public repository for {name}.",
+            "links": links,
+        }
+        additions.setdefault(section_id, []).append(entry)
+        changes.append(
+            f"added portfolio repo {full_name} -> section={section_id!r}, tags={tags}"
+        )
+
+    return additions, changes
+
+
+def format_project_entry(entry):
+    lines = [
+        f"      - id: {entry['id']}",
+        f"        title: {json.dumps(entry['title'], ensure_ascii=False)}",
+        f"        short_title: {json.dumps(entry['short_title'], ensure_ascii=False)}",
+        f"        activity: {entry['activity']}",
+        f"        tags: [{', '.join(entry['tags'])}]",
+        "        description: |",
+    ]
+    for desc_line in entry["description"].splitlines():
+        lines.append(f"          {desc_line}" if desc_line.strip() else "")
+    lines.append("        links:")
+    for link in entry["links"]:
+        lines.append(f"          - text: {json.dumps(link['text'], ensure_ascii=False)}")
+        lines.append(f"            url: {json.dumps(link['url'], ensure_ascii=False)}")
+    return "\n".join(lines) + "\n"
+
+
+def insert_projects_into_head(head, additions_by_section):
+    """Insert formatted project blocks at the top of their section's `items:` list."""
+    updated = head
+    for section_id, entries in additions_by_section.items():
+        pattern = re.compile(
+            rf"(^  - id: {re.escape(section_id)}\n(?:    .+\n)*?    items:\n)",
+            re.MULTILINE,
+        )
+        match = pattern.search(updated)
+        if not match:
+            raise ValueError(f"Could not locate items: block for section {section_id!r}")
+        block = "".join(format_project_entry(e) for e in entries)
+        updated = updated[: match.end()] + block + updated[match.end() :]
+    return updated
+
+
 def search_external_prs(author, since, fetcher):
     query = f"author:{author} is:pr -user:{author} created:>={since}"
     encoded = urllib.parse.quote(query, safe="")
@@ -341,16 +498,31 @@ def sync_file(work_path=WORK_YAML, author=None, token=None, dry_run=False, fetch
         for item in section["items"]:
             existing_ids.add(item["id"])
     existing_issues = (yaml.safe_load(tail) or {}).get("upstream_issues", [])
+    for issue in existing_issues:
+        existing_ids.add(issue["id"])
 
     active_fetcher = fetcher or (lambda url: github_get(url, token=token))
-    updated, changes = sync_entries(
-        existing_issues, existing_ids, resolved_author, active_fetcher
+    taxonomy = taxonomy_document()
+    taxonomy_lookup = build_taxonomy_lookup(taxonomy)
+
+    repo_additions, repo_changes = discover_portfolio_repos(
+        full_doc, existing_ids, resolved_author, taxonomy_lookup, active_fetcher
+    )
+    for entries in repo_additions.values():
+        for entry in entries:
+            existing_ids.add(entry["id"])
+
+    updated_issues, issue_changes = sync_entries(
+        existing_issues, existing_ids, resolved_author, active_fetcher, taxonomy=taxonomy
     )
 
+    changes = repo_changes + issue_changes
     if not changes:
         return changes
 
-    new_text = head + format_upstream_issues(updated)
+    new_head = insert_projects_into_head(head, repo_additions) if repo_additions else head
+    new_tail = format_upstream_issues(updated_issues) if issue_changes else tail
+    new_text = new_head + new_tail
     if not dry_run:
         work_path.write_text(new_text, encoding="utf-8")
     return changes
