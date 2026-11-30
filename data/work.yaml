@@ -436,6 +436,25 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-27842
+    org: Apache DataFusion
+    repo: apache/datafusion
+    number: 27842
+    title: 'fix: report invalid input string on 1-arg to_date parse failure'
+    url: https://github.com/apache/datafusion/pull/27842
+    date: "2026-11-29"
+    state: open
+    tags: [datafusion, rust, python, sql]
+  - id: pr-datafusion-27831
+    org: Apache DataFusion
+    repo: apache/datafusion
+    number: 27831
+    title: 'fix: return Plan error instead of Internal error when no functions are registered'
+    url: https://github.com/apache/datafusion/pull/27831
+    date: "2026-11-29"
+    state: merged
+    closed_date: "2026-11-30"
+    tags: [datafusion, rust, python, sql]
   - id: issue-datafusion-27673
     org: Apache DataFusion
     repo: apache/datafusion
@@ -456,7 +475,8 @@ upstream_issues:
     title: 'Contributing setup: install fails in `zsh`, integration tests skip silently, setup script unusable outside CircleCI'
     url: https://github.com/InfluxCommunity/influxdb3-python/issues/257
     date: "2026-11-21"
-    state: open
+    state: closed
+    closed_date: "2026-11-30"
     tags: [datafusion, python]
   - id: issue-neo4j-392
     org: Neo4j

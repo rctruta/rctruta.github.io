@@ -116,7 +116,7 @@
   <div class="chipgroup"><a href="#upstream-issues" data-tip="Bug reports, DX findings and documentation gaps filed on external repositories during empirical work.">Upstream issues</a></div>
   <div class="chiprow" data-cat="upstream-issues">
     
-    <a class="chip" href="#issue-datafusion-27673">Apache DataFusion</a>
+    <a class="chip" href="#pr-datafusion-27842">Apache DataFusion</a>
     
     <a class="chip" href="#issue-influxdb3-257">InfluxData</a>
     
@@ -1081,6 +1081,24 @@ not: those are research in progress, and they are the only thing held back.</p>
   <p class="sub small cat-note">Bug reports, DX findings and documentation gaps filed on external repositories during empirical work.</p>
   <ul class="clean">
     
+    <li id="pr-datafusion-27842">
+      <span class="when">2026-11-29</span>
+      <span class="what">
+        <a href="https://github.com/apache/datafusion/pull/27842" target="_blank" rel="noopener">apache/datafusion #27842</a>
+        &mdash; fix: report invalid input string on 1-arg to_date parse failure
+        <span class="meta">open</span>
+      </span>
+    </li>
+    
+    <li id="pr-datafusion-27831">
+      <span class="when">2026-11-29</span>
+      <span class="what">
+        <a href="https://github.com/apache/datafusion/pull/27831" target="_blank" rel="noopener">apache/datafusion #27831</a>
+        &mdash; fix: return Plan error instead of Internal error when no functions are registered
+        <span class="meta"><span class="issue-merged">merged 2026-11-30</span></span>
+      </span>
+    </li>
+    
     <li id="issue-datafusion-27673">
       <span class="when">2026-11-23</span>
       <span class="what">
@@ -1095,7 +1113,7 @@ not: those are research in progress, and they are the only thing held back.</p>
       <span class="what">
         <a href="https://github.com/InfluxCommunity/influxdb3-python/issues/257" target="_blank" rel="noopener">InfluxCommunity/influxdb3-python #257</a>
         &mdash; Contributing setup: install fails in <code>zsh</code>, integration tests skip silently, setup script unusable outside CircleCI
-        <span class="meta">open</span>
+        <span class="meta">closed 2026-11-30</span>
       </span>
     </li>
     
