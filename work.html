@@ -378,15 +378,25 @@
   <p class="sub small cat-note">Attacks on what an agent reads, stores and later trusts &mdash; and the controls that hold against them. Maps to <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener">OWASP LLM01 (indirect prompt injection)</a> and <a href="https://genai.owasp.org/llmrisk/llm04-data-and-model-poisoning/" target="_blank" rel="noopener">OWASP LLM04 (data poisoning)</a>.</p>
   
   <div class="proj" id="ai-sec-gate">
-    <h3>ai-sec-gate</h3>
-    <p>Public repository for ai-sec-gate.</p>
+    <h3>ai-sec-gate — semantic security posture verifier and active hook prover for AI-authored repos</h3>
+    <p>Zero-dependency security posture verifier, semantic crypto/auth analyzer, behavioral KDF test helper library (<code>ai_sec_gate.testing</code>), and active hook prover for repositories written with AI coding agents.</p>
+
+<p>General-purpose linters (<code>ruff --select S</code>, Bandit, ESLint, Clippy) catch broken primitives like <code>md5</code> or <code>eval</code>, yet miss semantic AI failure modes such as hashing user passwords with plain <code>sha256</code>, comparing digests with <code>==</code>, or skipping <code>// SAFETY:</code> invariants on Rust <code>unsafe</code> blocks. <code>ai-sec-gate</code> pairs semantic source checks across Python, JS/TS, and Rust with a 4-level repository maturity scale (<code>LEVEL_1_BROKEN</code> through <code>LEVEL_4_VERIFIED</code>), 40-char SHA-pinned CI verification, dependency auditing, and isolated red-team hook probes (<code>--prove</code>). Ships as a <code>pre-commit</code> hook, <code>uvx</code> runner, and standalone CLI.</p>
     
 
     <div class="tags">
       
+      <a class="tag" href="tags.html#ai-security">AI security</a>
+      
+      <a class="tag" href="tags.html#pre-commit-gates">Pre-commit gates</a>
+      
+      <a class="tag" href="tags.html#deterministic-grading">Deterministic grading</a>
+      
       <a class="tag" href="tags.html#python">Python</a>
       
-      <a class="tag" href="tags.html#ai-security">AI security</a>
+      <a class="tag" href="tags.html#javascript">JavaScript</a>
+      
+      <a class="tag" href="tags.html#rust">Rust</a>
       
     </div>
     

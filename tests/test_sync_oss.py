@@ -1,4 +1,5 @@
 """Offline unit tests for tools/sync_oss.py."""
+import base64
 import pathlib
 import tempfile
 import unittest
@@ -245,6 +246,51 @@ class TestSyncOss(unittest.TestCase):
             self.assertEqual(2, len(sec_items))
             self.assertEqual("ai-sec-gate", sec_items[0]["id"])
             self.assertEqual(["python", "ai-security", "pre-commit-gates"], sec_items[0]["tags"])
+
+    def test_falls_back_to_readme_first_paragraph_when_description_is_blank(self):
+        readme_md = (
+            "# demo-tool\n\n"
+            "[![CI](https://example.com/ci.svg)](https://example.com)\n\n"
+            "Zero-dependency analyzer for catching semantic bugs.\n\n"
+            "Second paragraph should not be included.\n"
+        )
+        responses = {
+            "https://api.github.com/users/rctruta/repos?type=owner&sort=updated&per_page=100": [
+                {
+                    "name": "demo-tool",
+                    "full_name": "rctruta/demo-tool",
+                    "html_url": "https://github.com/rctruta/demo-tool",
+                    "description": None,
+                    "language": "Python",
+                    "topics": ["portfolio", "ai-security"],
+                    "fork": False,
+                    "archived": False,
+                    "private": False,
+                }
+            ],
+            "https://api.github.com/repos/rctruta/demo-tool/readme": {
+                "content": base64.b64encode(readme_md.encode("utf-8")).decode("ascii"),
+                "encoding": "base64",
+            },
+            "https://api.github.com/repos/apache/datafusion/pulls/27674": {
+                "state": "open",
+                "merged_at": None,
+                "closed_at": None,
+            },
+            "https://api.github.com/search/issues?q=author%3Arctruta%20is%3Apr%20-user%3Arctruta%20created%3A%3E%3D2026-04-01&sort=created&order=desc&per_page=100": {
+                "items": []
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write_fixture(tmp)
+            changes = sync_oss.sync_file(work_path=path, fetcher=responses.__getitem__)
+            self.assertEqual(1, len(changes))
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            added = doc["sections"][0]["items"][0]
+            self.assertEqual(
+                "Zero-dependency analyzer for catching semantic bugs.",
+                added["description"].strip(),
+            )
 
 
 if __name__ == "__main__":

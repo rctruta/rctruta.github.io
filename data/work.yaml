@@ -123,12 +123,14 @@ sections:
     summary: "Attacks on what an agent reads, stores and later trusts — and the controls that hold against them. Maps to [OWASP LLM01 (indirect prompt injection)](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) and [OWASP LLM04 (data poisoning)](https://genai.owasp.org/llmrisk/llm04-data-and-model-poisoning/)."
     items:
       - id: ai-sec-gate
-        title: "ai-sec-gate"
+        title: "ai-sec-gate — semantic security posture verifier and active hook prover for AI-authored repos"
         short_title: "ai-sec-gate"
         activity: built
-        tags: [python, ai-security]
+        tags: [ai-security, pre-commit-gates, deterministic-grading, python, javascript, rust]
         description: |
-          Public repository for ai-sec-gate.
+          Zero-dependency security posture verifier, semantic crypto/auth analyzer, behavioral KDF test helper library (`ai_sec_gate.testing`), and active hook prover for repositories written with AI coding agents.
+
+          General-purpose linters (`ruff --select S`, Bandit, ESLint, Clippy) catch broken primitives like `md5` or `eval`, yet miss semantic AI failure modes such as hashing user passwords with plain `sha256`, comparing digests with `==`, or skipping `// SAFETY:` invariants on Rust `unsafe` blocks. `ai-sec-gate` pairs semantic source checks across Python, JS/TS, and Rust with a 4-level repository maturity scale (`LEVEL_1_BROKEN` through `LEVEL_4_VERIFIED`), 40-char SHA-pinned CI verification, dependency auditing, and isolated red-team hook probes (`--prove`). Ships as a `pre-commit` hook, `uvx` runner, and standalone CLI.
         links:
           - text: "ai-sec-gate"
             url: "https://github.com/rctruta/ai-sec-gate"
