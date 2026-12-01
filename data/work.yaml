@@ -126,7 +126,7 @@ sections:
         title: "ai-sec-gate — semantic security posture verifier and active hook prover for AI-authored repos"
         short_title: "ai-sec-gate"
         activity: built
-        tags: [ai-security, pre-commit-gates, deterministic-grading, python, javascript, rust]
+        tags: [ai-security, pre-commit-gates, deterministic-grading, python, javascript, rust, pypi]
         description: |
           Zero-dependency security posture verifier, semantic crypto/auth analyzer, behavioral KDF test helper library (`ai_sec_gate.testing`), and active hook prover for repositories written with AI coding agents.
 
@@ -134,6 +134,18 @@ sections:
         links:
           - text: "ai-sec-gate"
             url: "https://github.com/rctruta/ai-sec-gate"
+          - text: "PyPI"
+            url: "https://pypi.org/project/ai-sec-gate/"
+          - text: "GitHub Releases"
+            url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
+        packages:
+          - registry: PyPI
+            name: ai-sec-gate
+            url: "https://pypi.org/project/ai-sec-gate/"
+            install: "uvx ai-sec-gate check ."
+          - registry: GitHub Releases
+            name: rctruta/ai-sec-gate
+            url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
       - id: nodes26
         title: "nodes26 — a controlled, reproducible graph memory lab"
         short_title: "Neo4j NODES26"
@@ -250,6 +262,15 @@ sections:
             url: "https://pypi.org/project/sqlbenchdag/"
           - text: "Write-up"
             url: "https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client"
+        packages:
+          - registry: PyPI
+            name: sqlbenchdag
+            url: "https://pypi.org/project/sqlbenchdag/"
+            install: "pip install sqlbenchdag"
+          - registry: MCP Registry
+            name: sqlbenchdag
+            url: "https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag"
+            install: "uvx --from sqlbenchdag sqlbench-mcp"
         notes:
           - label: "Published Python package on PyPI"
             text: "— reproducible benchmarking laboratory. Install with <code>pip install sqlbenchdag</code>."
@@ -364,6 +385,14 @@ sections:
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fashby-location-filter/versions/latest"
           - text: "Why does a job board show more postings for Toronto than for Canada?"
             url: "https://ramonactruta.substack.com/p/why-does-a-job-board-show-more-postings"
+        packages:
+          - registry: npm
+            name: ashby-location-filter
+            url: "https://www.npmjs.com/package/ashby-location-filter"
+            install: "npm install ashby-location-filter"
+          - registry: MCP Registry
+            name: io.github.rctruta/ashby-location-filter
+            url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fashby-location-filter/versions/latest"
         notes:
           - label: "npm package"
             text: "— JavaScript (ES Modules / Node.js) package for canonical location normalization and scope classification."
