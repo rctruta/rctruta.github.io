@@ -88,6 +88,13 @@
           },
           "minItems": 0
         },
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/package"
+          },
+          "minItems": 0
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -167,6 +174,41 @@
       },
       "required": [
         "text",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "package": {
+      "type": "object",
+      "properties": {
+        "registry": {
+          "type": "string",
+          "enum": [
+            "PyPI",
+            "npm",
+            "MCP Registry",
+            "GitHub Releases"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "install": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "registry",
+        "name",
         "url"
       ],
       "additionalProperties": false

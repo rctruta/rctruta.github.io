@@ -398,9 +398,28 @@ h3 .meta { font-size:14px; font-weight:400; color:var(--soft); margin-left:9px;
 .chip:hover b { color:var(--green) }
 
 /* work directory: bold black category headings + per-category pill palettes */
-.work-dir .chipgroup a { color:var(--ink); font-weight:700 }
+.work-dir .chipgroup a, .work-dir .chipgroup .dir-label { color:var(--ink); font-weight:700 }
 .work-dir .chipgroup a:hover { color:var(--green) }
 .work-dir ~ section h2 { color:var(--ink) }
+
+/* published packages summary (top of work.html) & per-project install line */
+.pkg-summary { list-style:none; margin:0 0 8px; padding:0; display:flex; flex-direction:column; gap:6px }
+.pkg-summary li { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; font-size:14.5px; padding:3px 0 }
+.pkg-pill { background:#e6f7f8; border-color:#9ed8dd; color:#0f5c63; font-weight:600;
+            font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace; font-size:13px }
+.pkg-pill:hover { background:#d2f0f2; border-color:#0e7490; color:#0a4247 }
+.pkg-badges { display:inline-flex; flex-wrap:wrap; gap:5px }
+.pkg-badge { font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; border:1px solid var(--line);
+             background:var(--panel); color:var(--mid); text-decoration:none; white-space:nowrap }
+.pkg-badge:hover { text-decoration:none; filter:brightness(0.95) }
+.pkg-badge[data-reg="pypi"] { background:#eef2ff; border-color:#c7d2fe; color:#312e81 }
+.pkg-badge[data-reg="npm"] { background:#fff1e6; border-color:#f5c7a3; color:#9a3412 }
+.pkg-badge[data-reg="mcp-registry"] { background:#ecfeff; border-color:#a5f3fc; color:#155e75 }
+.pkg-badge[data-reg="github-releases"] { background:#eef1f5; border-color:#cbd5e1; color:#1e293b }
+.pkg-cmd { font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace; font-size:12.5px;
+           background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:2px 7px; color:var(--ink) }
+.pkg-line { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-top:12px }
+.pkg-item { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap }
 .work-dir .chiprow[data-cat="agent-evaluation"] .chip,
 #terms-discipline .chip {
   background:#eef5fc; border-color:#c5ddf3; color:#164b7d }

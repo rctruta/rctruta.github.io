@@ -2,6 +2,24 @@
 
 {% block content %}
 <section id="top" class="work-dir" data-pagefind-ignore><div class="wrap">
+  {% if published_packages %}
+  <div class="chipgroup"><span class="dir-label" data-tip="Installable packages and MCP servers published across PyPI, npm, the official MCP registry, and GitHub Releases.">Published packages</span></div>
+  <ul class="pkg-summary">
+    {% for entry in published_packages %}
+    {% set item = entry.item %}
+    <li>
+      <a class="chip pkg-pill" href="{{ entry.repo_url }}" target="_blank" rel="noopener">{{ item.id }}</a>
+      <span class="pkg-badges">
+        {% for pkg in item.packages %}
+        <a class="pkg-badge" data-reg="{{ pkg.registry|lower|replace(' ', '-') }}" href="{{ pkg.url }}" target="_blank" rel="noopener">{{ pkg.registry }}</a>
+        {% endfor %}
+      </span>
+      {% set primary = item.packages|selectattr('install')|first %}
+      {% if primary %}<code class="pkg-cmd">{{ primary.install }}</code>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   {% for sec in sections %}
   <div class="chipgroup"><a href="#{{ sec.id }}" data-tip="{{ section_tips[sec.id] }}">{{ sec.title }}</a></div>
   <div class="chiprow" data-cat="{{ sec.id }}">
@@ -11,7 +29,7 @@
   </div>
   {% endfor %}
   {% if upstream_issues %}
-  <div class="chipgroup"><a href="#upstream-issues" data-tip="Bug reports, DX findings and documentation gaps filed on external repositories during empirical work.">Upstream issues</a></div>
+  <div class="chipgroup"><a href="#upstream-issues" data-tip="Bug reports, DX findings and merged pull requests contributed to external repositories.">Upstream contributions</a></div>
   <div class="chiprow" data-cat="upstream-issues">
     {% for org, anchor_id in upstream_orgs %}
     <a class="chip" href="#{{ anchor_id }}">{{ org }}</a>
@@ -48,6 +66,13 @@
       {% endfor %}
     </div>
     {% endif %}
+    {% if item.packages %}
+    <div class="pkg-line">
+      {% for pkg in item.packages %}
+      <span class="pkg-item"><a class="pkg-badge" data-reg="{{ pkg.registry|lower|replace(' ', '-') }}" href="{{ pkg.url }}" target="_blank" rel="noopener">{{ pkg.registry }}</a>{% if pkg.install %} <code class="pkg-cmd">{{ pkg.install }}</code>{% endif %}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
     {% if item.recognition %}
       {% for r in item.recognition %}
     <div class="recognition">
@@ -77,8 +102,8 @@
 {% endfor %}
 {% if upstream_issues %}
 <section><div class="wrap">
-  <h2 id="upstream-issues">Upstream issues</h2>
-  <p class="sub small cat-note">Bug reports, DX findings and documentation gaps filed on external repositories during empirical work.</p>
+  <h2 id="upstream-issues">Upstream contributions</h2>
+  <p class="sub small cat-note">Bug reports, DX findings and pull requests contributed to external repositories during empirical work.</p>
   <ul class="clean">
     {% for issue in upstream_issues %}
     <li id="{{ issue.id }}">

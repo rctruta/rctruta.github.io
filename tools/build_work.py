@@ -16,6 +16,16 @@ for issue in upstream_issues:
         seen_orgs.add(issue.org)
         upstream_orgs.append((issue.org, issue.id))
 work_short_titles = {item.id: item.short_title for sec in sections for item in sec.items}
+published_packages = []
+for sec in sections:
+    for item in sec.items:
+        if not item.packages:
+            continue
+        repo_url = next(
+            (lnk.url for lnk in (item.links or []) if "github.com/" in lnk.url),
+            f"#{item.id}",
+        )
+        published_packages.append({"item": item, "repo_url": repo_url})
 section_tips = {
     sec.id: re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", sec.summary).strip()
     for sec in sections
@@ -29,6 +39,7 @@ doc = render_template(
     source_yaml="work.yaml",
     subnav_html=None,
     sections=sections,
+    published_packages=published_packages,
     upstream_issues=upstream_issues,
     upstream_orgs=upstream_orgs,
     work_short_titles=work_short_titles,

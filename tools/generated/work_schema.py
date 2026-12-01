@@ -16,6 +16,16 @@ class Link(BaseModel):
     url: constr(pattern=r'\S', min_length=1, strict=True)
 
 
+class Package(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    registry: Literal['PyPI', 'npm', 'MCP Registry', 'GitHub Releases']
+    name: constr(pattern=r'\S', min_length=1, strict=True)
+    url: constr(pattern=r'\S', min_length=1, strict=True)
+    install: constr(pattern=r'\S', min_length=1, strict=True) | None = None
+
+
 class Figure(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -99,6 +109,7 @@ class Project(BaseModel):
     resume: constr(pattern=r'\S', min_length=1, strict=True) | None = None
     figures: list[Figure] | None = Field(None, min_length=0)
     links: list[Link] | None = Field(None, min_length=0)
+    packages: list[Package] | None = Field(None, min_length=0)
     notes: list[Note1 | Note2] | None = Field(None, min_length=0)
     recognition: list[Recognition] | None = Field(None, min_length=0)
     date: StrictStr | None = Field(

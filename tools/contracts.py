@@ -169,6 +169,8 @@ def validate_records(name, data, taxonomy):
                 validate_reference(record[key], source, path + '.' + key)
         for link in record.get('links', []):
             validate_reference(link['url'], source, path + '.links')
+        for pkg in record.get('packages', []):
+            validate_reference(pkg['url'], source, path + '.packages', external_only=True)
         for figure in record.get('figures', []):
             if urlsplit(figure['src']).scheme:
                 fail(source, path + '.figures', 'figure must reference a local asset')
