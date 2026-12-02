@@ -10,7 +10,7 @@ ALLOWED = {
 }
 
 PATTERNS = [
-    ("email address", re.compile(r"[\w.+-]+@[\w-]+\.[\w.]{2,}")),
+    ("email address", re.compile(r"\b[\w.+-]++@[\w-]++\.[\w.]{2,}")),
     ("phone number", re.compile(r"\b(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b")),
 ]
 
@@ -20,14 +20,16 @@ SKIP_DIRS = ("pagefind/", "node_modules/")
 all_files = '--all-files' in sys.argv
 command = ['git', 'ls-files', '-z'] if all_files else [
     'git', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']
-staged = subprocess.check_output(command, cwd=ROOT).decode().split('\0')
+staged = subprocess.check_output(command, cwd=ROOT).decode().split('\0')  # noqa: S603
 staged = [name for name in staged if name]
 
 
 def contents(name):
     if all_files:
         return (ROOT / name).read_text(errors='ignore')
-    return subprocess.check_output(['git', 'show', ':' + name], cwd=ROOT).decode(errors='ignore')
+    return subprocess.check_output(  # noqa: S603 (trusted git CLI, list args)
+        ['git', 'show', ':' + name], cwd=ROOT  # noqa: S607
+    ).decode(errors='ignore')
 
 PRIVATE_MARKER = re.compile(
     r"\bPRIVATE:\s*do not commit\b|\bnever enter the public repository\b", re.I)
