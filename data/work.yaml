@@ -123,8 +123,8 @@ sections:
     summary: "Attacks on what an agent reads, stores and later trusts — and the controls that hold against them. Maps to [OWASP LLM01 (indirect prompt injection)](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) and [OWASP LLM04 (data poisoning)](https://genai.owasp.org/llmrisk/llm04-data-and-model-poisoning/)."
     items:
       - id: ai-sec-gate
-        title: "ai-sec-gate — semantic security posture verifier and active hook prover for AI-authored repos"
-        short_title: "ai-sec-gate"
+        title: "AI Security Gate (ai-sec-gate) — semantic security posture verifier and active hook prover for AI-authored repos"
+        short_title: "AI Security Gate"
         activity: built
         tags: [ai-security, pre-commit-gates, deterministic-grading, python, javascript, rust, pypi]
         description: |
