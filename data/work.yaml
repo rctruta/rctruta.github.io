@@ -278,7 +278,7 @@ sections:
         links:
           - text: "sql-benchmarks-dagster"
             url: "https://github.com/rctruta/sql-benchmarks-dagster"
-          - text: "pip install sqlbenchdag"
+          - text: "PyPI"
             url: "https://pypi.org/project/sqlbenchdag/"
           - text: "Write-up"
             url: "https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client"
@@ -286,14 +286,18 @@ sections:
           - registry: PyPI
             name: sqlbenchdag
             url: "https://pypi.org/project/sqlbenchdag/"
-            install: "pip install sqlbenchdag"
+            install: "uv add sqlbenchdag"
           - registry: MCP Registry
             name: sqlbenchdag
             url: "https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag"
             install: "uvx --from sqlbenchdag sqlbench-mcp"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/sql-benchmarks-dagster/badges/sec-posture.json"
+          url: "https://github.com/rctruta/sql-benchmarks-dagster/actions/workflows/test.yaml"
+          alt: "ai-sec-gate live security posture badge for sqlbenchdag"
         notes:
           - label: "Published Python package on PyPI"
-            text: "— reproducible benchmarking laboratory. Install with <code>pip install sqlbenchdag</code>."
+            text: "— reproducible benchmarking laboratory. Install with <code>uv add sqlbenchdag</code>."
             url: "https://pypi.org/project/sqlbenchdag/"
           - label: "MCP server in the official Model Context Protocol registry"
             text: "— v0.1.2, 10 tools, active since 2026-08-10. Run it with <code>uvx --from sqlbenchdag sqlbench-mcp</code>: the package name is not the command, and <code>uvx sqlbenchdag</code> exits 1."
