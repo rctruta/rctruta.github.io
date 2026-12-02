@@ -9,6 +9,8 @@ concurrency:
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
   push:
     branches: [ main ]
   pull_request:
@@ -19,6 +21,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +45,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.lock
-          pip install pre-commit==4.5.1 ai-sec-gate==0.4.0
+          pip install pre-commit==4.5.1 ai-sec-gate==0.5.0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -88,7 +92,23 @@ jobs:
       - name: Security posture and hook verification (ai-sec-gate L4)
         run: |
           git config core.hooksPath .githooks
-          ai-sec-gate check . --prove --with-deps-audit --min-level 4
+          ai-sec-gate check . --prove --with-deps-audit --min-level 4 --badge /tmp/sec-posture.json
+
+      - name: Publish live security posture badge to badges branch
+        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f /tmp/sec-posture.json ] || exit 0
+          BADGE_TMP="$(mktemp -d)"
+          cp /tmp/sec-posture.json "$BADGE_TMP/sec-posture.json"
+          git -C "$BADGE_TMP" init -q -b badges
+          git -C "$BADGE_TMP" config user.name "github-actions[bot]"
+          git -C "$BADGE_TMP" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$BADGE_TMP" add sec-posture.json
+          git -C "$BADGE_TMP" commit -q -m "chore: update live security posture badge"
+          git -C "$BADGE_TMP" push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges:refs/heads/badges
+          rm -rf "$BADGE_TMP"
 
       - name: Refuse stale committed output
         run: |
