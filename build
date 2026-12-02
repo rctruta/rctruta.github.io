@@ -46,10 +46,12 @@ echo "10/10 search       <- generated HTML pages"
 
 echo
 echo "declared checks   <- .pre-commit-config.yaml"
-if command -v pre-commit >/dev/null 2>&1; then
+if [ -x .venv/bin/pre-commit ]; then
+  .venv/bin/pre-commit run --all-files
+elif command -v pre-commit >/dev/null 2>&1; then
   pre-commit run --all-files
 else
-  echo "  -> pre-commit is not installed. Run: pip install pre-commit" >&2
+  echo "  -> pre-commit is not installed. Run: uv sync --frozen" >&2
   exit 3
 fi
 
