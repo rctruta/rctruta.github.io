@@ -43,7 +43,7 @@ def parse_yaml(text, source='<input>'):
     try:
         if any(isinstance(token, yaml.tokens.AliasToken) for token in yaml.scan(text)):
             raise ContractError('YAML aliases are not part of the portable document contract')
-        return yaml.load(text, Loader=UniqueKeyLoader)
+        return yaml.load(text, Loader=UniqueKeyLoader)  # noqa: S506 (subclasses SafeLoader)
     except (yaml.YAMLError, ContractError) as exc:
         raise ContractError(f'{source}: {exc}') from exc
 

@@ -64,6 +64,8 @@ def default_author_from_config():
 
 
 def github_get(url, token=None):
+    if not str(url).startswith("https://"):
+        raise ValueError(f"Only https:// URLs are permitted, got {url!r}")
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "portfolio-oss-sync",
@@ -71,8 +73,8 @@ def github_get(url, token=None):
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    req = urllib.request.Request(url, headers=headers)  # noqa: S310
+    with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310
         return json.loads(resp.read().decode("utf-8"))
 
 
