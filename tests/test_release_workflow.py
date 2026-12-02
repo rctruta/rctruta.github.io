@@ -9,7 +9,7 @@ from . import ROOT
 
 class TestReleaseWorkflow(unittest.TestCase):
     def setUp(self):
-        self.workflow = yaml.load((ROOT / '.github/workflows/test.yaml').read_text(), Loader=yaml.BaseLoader)
+        self.workflow = yaml.load((ROOT / '.github/workflows/test.yaml').read_text(), Loader=yaml.BaseLoader)  # noqa: S506 (BaseLoader loads strings only)
 
     def test_deployment_requires_successful_main_build(self):
         deploy = self.workflow['jobs']['deploy']
