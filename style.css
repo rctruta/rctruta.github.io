@@ -420,6 +420,8 @@ h3 .meta { font-size:14px; font-weight:400; color:var(--soft); margin-left:9px;
            background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:2px 7px; color:var(--ink) }
 .pkg-line { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-top:12px }
 .pkg-item { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap }
+.posture-badge { display:inline-flex; align-items:center; line-height:0 }
+.posture-badge img { height:20px; width:auto; border-radius:4px; display:block }
 .work-dir .chiprow[data-cat="agent-evaluation"] .chip,
 #terms-discipline .chip {
   background:#eef5fc; border-color:#c5ddf3; color:#164b7d }

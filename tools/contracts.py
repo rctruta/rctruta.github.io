@@ -171,6 +171,9 @@ def validate_records(name, data, taxonomy):
             validate_reference(link['url'], source, path + '.links')
         for pkg in record.get('packages', []):
             validate_reference(pkg['url'], source, path + '.packages', external_only=True)
+        if 'posture_badge' in record:
+            validate_reference(record['posture_badge']['img'], source, path + '.posture_badge.img', external_only=True)
+            validate_reference(record['posture_badge']['url'], source, path + '.posture_badge.url', external_only=True)
         for figure in record.get('figures', []):
             if urlsplit(figure['src']).scheme:
                 fail(source, path + '.figures', 'figure must reference a local asset')

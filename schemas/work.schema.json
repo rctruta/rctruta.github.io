@@ -95,6 +95,9 @@
           },
           "minItems": 0
         },
+        "posture_badge": {
+          "$ref": "#/$defs/posture_badge"
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -210,6 +213,32 @@
         "registry",
         "name",
         "url"
+      ],
+      "additionalProperties": false
+    },
+    "posture_badge": {
+      "type": "object",
+      "properties": {
+        "img": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "img",
+        "url",
+        "alt"
       ],
       "additionalProperties": false
     },
