@@ -13,16 +13,14 @@ A static portfolio generated from public YAML documents and governed by portable
 
 ## Local setup
 
-Requires Python 3.12+ and Node.js 22.12+. Install from the checked-in dependency versions:
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/), and Node.js 22.12+. Install from the checked-in lockfiles (`uv.lock` and `package-lock.json`):
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.lock
+uv sync --frozen
 npm ci
-pipx install pre-commit==4.5.1
 ```
 
-If pre-commit is already installed, reuse it. Select the repository's checked-in hook explicitly:
+`uv sync --frozen` provisions `.venv/` with all runtime dependencies plus `pre-commit` and `ai-sec-gate`. Select the repository's checked-in hook explicitly:
 
 ```sh
 git config core.hooksPath .githooks
