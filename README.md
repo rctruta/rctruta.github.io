@@ -1,7 +1,7 @@
 # Contract-driven static portfolio
 
 [![site CI](https://github.com/rctruta/rctruta.github.io/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/rctruta/rctruta.github.io/actions/workflows/test.yaml)
-[![ai-sec-gate L4](https://img.shields.io/github/actions/workflow/status/rctruta/rctruta.github.io/test.yaml?branch=main&label=ai-sec-gate%20L4)](https://github.com/rctruta/ai-sec-gate)
+[![Security Posture](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/rctruta.github.io/badges/sec-posture.json)](https://github.com/rctruta/rctruta.github.io/actions/workflows/test.yaml)
 [![Live site](https://img.shields.io/badge/site-live-brightgreen)](https://ramonactruta.com)
 [![Last commit](https://img.shields.io/github/last-commit/rctruta/rctruta.github.io)](https://github.com/rctruta/rctruta.github.io/commits/main)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
