@@ -8,11 +8,14 @@
     {% for entry in published_packages %}
     {% set item = entry.item %}
     <li>
-      <a class="chip pkg-pill" href="{{ entry.repo_url }}" target="_blank" rel="noopener">{{ item.id }}</a>
+      <a class="chip pkg-pill" href="{{ entry.repo_url }}" target="_blank" rel="noopener">{{ item.packages[0].name }}</a>
       <span class="pkg-badges">
         {% for pkg in item.packages %}
         <a class="pkg-badge" data-reg="{{ pkg.registry|lower|replace(' ', '-') }}" href="{{ pkg.url }}" target="_blank" rel="noopener">{{ pkg.registry }}</a>
         {% endfor %}
+        {% if item.posture_badge %}
+        <a class="posture-badge" href="{{ item.posture_badge.url }}" target="_blank" rel="noopener"><img src="{{ item.posture_badge.img }}" alt="{{ item.posture_badge.alt }}" loading="lazy" height="20"></a>
+        {% endif %}
       </span>
       {% set primary = item.packages|selectattr('install')|first %}
       {% if primary %}<code class="pkg-cmd">{{ primary.install }}</code>{% endif %}
@@ -66,11 +69,14 @@
       {% endfor %}
     </div>
     {% endif %}
-    {% if item.packages %}
+    {% if item.packages or item.posture_badge %}
     <div class="pkg-line">
-      {% for pkg in item.packages %}
+      {% for pkg in item.packages or [] %}
       <span class="pkg-item"><a class="pkg-badge" data-reg="{{ pkg.registry|lower|replace(' ', '-') }}" href="{{ pkg.url }}" target="_blank" rel="noopener">{{ pkg.registry }}</a>{% if pkg.install %} <code class="pkg-cmd">{{ pkg.install }}</code>{% endif %}</span>
       {% endfor %}
+      {% if item.posture_badge %}
+      <a class="posture-badge" href="{{ item.posture_badge.url }}" target="_blank" rel="noopener"><img src="{{ item.posture_badge.img }}" alt="{{ item.posture_badge.alt }}" loading="lazy" height="20"></a>
+      {% endif %}
     </div>
     {% endif %}
     {% if item.recognition %}

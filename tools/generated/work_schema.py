@@ -26,6 +26,15 @@ class Package(BaseModel):
     install: constr(pattern=r'\S', min_length=1, strict=True) | None = None
 
 
+class PostureBadge(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    img: constr(pattern=r'\S', min_length=1, strict=True)
+    url: constr(pattern=r'\S', min_length=1, strict=True)
+    alt: constr(pattern=r'\S', min_length=1, strict=True)
+
+
 class Figure(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -110,6 +119,7 @@ class Project(BaseModel):
     figures: list[Figure] | None = Field(None, min_length=0)
     links: list[Link] | None = Field(None, min_length=0)
     packages: list[Package] | None = Field(None, min_length=0)
+    posture_badge: PostureBadge | None = None
     notes: list[Note1 | Note2] | None = Field(None, min_length=0)
     recognition: list[Recognition] | None = Field(None, min_length=0)
     date: StrictStr | None = Field(

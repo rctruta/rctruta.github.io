@@ -146,6 +146,10 @@ sections:
           - registry: GitHub Releases
             name: rctruta/ai-sec-gate
             url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/ai-sec-gate/badges/sec-posture.json"
+          url: "https://github.com/rctruta/ai-sec-gate/actions/workflows/ci.yml"
+          alt: "ai-sec-gate live security posture badge for ai-sec-gate"
       - id: nodes26
         title: "nodes26 — a controlled, reproducible graph memory lab"
         short_title: "Neo4j NODES26"
@@ -168,7 +172,7 @@ sections:
         short_title: "AI Agent Utils"
         blurb: "Boilerplate and security guidelines for collaborating safely with autonomous coding agents, with the gates already enforced rather than written down and hoped for."
         activity: built
-        tags: [ai-security, deterministic-grading, python, pre-commit-gates]
+        tags: [ai-security, deterministic-grading, python, pre-commit-gates, pypi]
         description: |
           **ai-agent-utils** — a bootstrap that starts a repository with gates already enforced, rather than rules written down and hoped for. Two families: git discipline, and claim integrity — every load-bearing number registered with a source and re-checked before commit, fabricated claims blocked by pattern, and a checkpoint that refuses to record a working state unless a proof command passes. Enforcement is git hooks and stdlib scripts, so it binds whichever agent is driving; the Claude and Cursor files only describe it. **The Pedantic Medallion** — community-curated playbooks for building shared understanding, from the framework of the same name.
         figures:
@@ -178,10 +182,26 @@ sections:
         links:
           - text: "ai-agent-utils"
             url: "https://github.com/rctruta/ai-agent-utils"
+          - text: "PyPI"
+            url: "https://pypi.org/project/ai-agent-utils/"
+          - text: "GitHub Releases"
+            url: "https://github.com/rctruta/ai-agent-utils/releases/latest"
           - text: "awesome-pedantic-medallion"
             url: "https://github.com/rctruta/awesome-pedantic-medallion"
           - text: "A README is a Set of Falsifiable Claims"
             url: "https://ramonactruta.substack.com/p/a-readme-is-a-set-of-falsifiable"
+        packages:
+          - registry: PyPI
+            name: ai-agent-utils
+            url: "https://pypi.org/project/ai-agent-utils/"
+            install: "uv tool install ai-agent-utils"
+          - registry: GitHub Releases
+            name: rctruta/ai-agent-utils
+            url: "https://github.com/rctruta/ai-agent-utils/releases/latest"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/ai-agent-utils/badges/sec-posture.json"
+          url: "https://github.com/rctruta/ai-agent-utils/actions/workflows/ci.yml"
+          alt: "ai-sec-gate live security posture badge for ai-agent-utils"
       - id: consensus-contagion
         title: "Consensus Contagion — status bias and the RLHF tax in agent routing"
         short_title: "RLHF Consensus Contagion"
@@ -393,6 +413,10 @@ sections:
           - registry: MCP Registry
             name: io.github.rctruta/ashby-location-filter
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fashby-location-filter/versions/latest"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/ashby-location-filter/badges/sec-posture.json"
+          url: "https://github.com/rctruta/ashby-location-filter/actions/workflows/ci.yml"
+          alt: "ai-sec-gate live security posture badge for ashby-location-filter"
         notes:
           - label: "npm package"
             text: "— JavaScript (ES Modules / Node.js) package for canonical location normalization and scope classification."
@@ -415,6 +439,10 @@ sections:
         links:
           - text: "rctruta.github.io"
             url: "https://github.com/rctruta/rctruta.github.io"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/rctruta.github.io/badges/sec-posture.json"
+          url: "https://github.com/rctruta/rctruta.github.io/actions/workflows/test.yaml"
+          alt: "ai-sec-gate live security posture badge for rctruta.github.io"
       - id: guelph-migration
         title: "Legacy-to-PostgreSQL migration and record linkage — University of Guelph, 2011–2015"
         short_title: "Legacy Data Migration"
