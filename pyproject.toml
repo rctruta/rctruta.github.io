@@ -1,3 +1,25 @@
+[project]
+name = "contract-driven-portfolio"
+version = "1.0.0"
+description = "Contract-driven static portfolio generated from YAML and governed by JSON Schema Draft 2020-12."
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "PyYAML==6.0.3",
+    "jsonschema==4.26.0",
+    "pydantic==2.13.5",
+    "Jinja2==3.1.6",
+    "datamodel-code-generator==0.87.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit==4.5.1",
+    "ai-sec-gate==0.5.0",
+]
+
+[tool.uv]
+package = false
+
 [tool.datamodel-codegen]
 allow-remote-refs = false
 collapse-root-models = true
