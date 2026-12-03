@@ -20,7 +20,7 @@ class Package(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    registry: Literal['PyPI', 'npm', 'MCP Registry', 'GitHub Releases']
+    registry: Literal['PyPI', 'npm', 'MCP Registry', 'GitHub Marketplace', 'GitHub Releases']
     name: constr(pattern=r'\S', min_length=1, strict=True)
     url: constr(pattern=r'\S', min_length=1, strict=True)
     install: constr(pattern=r'\S', min_length=1, strict=True) | None = None

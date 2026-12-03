@@ -3,7 +3,7 @@
 {% block content %}
 <section id="top" class="work-dir" data-pagefind-ignore><div class="wrap">
   {% if published_packages %}
-  <div class="chipgroup"><span class="dir-label" data-tip="Installable packages and MCP servers published across PyPI, npm, the official MCP registry, and GitHub Releases.">Published packages</span></div>
+  <div class="chipgroup"><span class="dir-label" data-tip="Installable packages, GitHub Actions, and MCP servers published across PyPI, npm, GitHub Marketplace, the official MCP registry, and GitHub Releases.">Published packages</span></div>
   <ul class="pkg-summary">
     {% for entry in published_packages %}
     {% set item = entry.item %}
