@@ -134,6 +134,8 @@ sections:
         links:
           - text: "ai-sec-gate"
             url: "https://github.com/rctruta/ai-sec-gate"
+          - text: "GitHub Marketplace"
+            url: "https://github.com/marketplace/actions/ai-sec-gate"
           - text: "PyPI"
             url: "https://pypi.org/project/ai-sec-gate/"
           - text: "GitHub Releases"
@@ -145,6 +147,9 @@ sections:
             name: ai-sec-gate
             url: "https://pypi.org/project/ai-sec-gate/"
             install: "uvx ai-sec-gate check ."
+          - registry: GitHub Marketplace
+            name: ai-sec-gate
+            url: "https://github.com/marketplace/actions/ai-sec-gate"
           - registry: GitHub Releases
             name: rctruta/ai-sec-gate
             url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
