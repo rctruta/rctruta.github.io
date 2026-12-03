@@ -130,10 +130,12 @@ sections:
         description: |
           Zero-dependency security posture verifier, semantic crypto/auth analyzer, behavioral KDF test helper library (`ai_sec_gate.testing`), and active hook prover for repositories written with AI coding agents.
 
-          General-purpose linters (`ruff --select S`, Bandit, ESLint, Clippy) catch broken primitives like `md5` or `eval`, yet miss semantic AI failure modes such as hashing user passwords with plain `sha256`, comparing digests with `==`, or skipping `// SAFETY:` invariants on Rust `unsafe` blocks. `ai-sec-gate` pairs semantic source checks across Python, JS/TS, and Rust with a 4-level repository maturity scale (`LEVEL_1_BROKEN` through `LEVEL_4_VERIFIED`), 40-char SHA-pinned CI verification, dependency auditing, and isolated red-team hook probes (`--prove`). Ships as a `pre-commit` hook, `uvx` runner, and standalone CLI.
+          General-purpose linters (`ruff --select S`, Bandit, ESLint, Clippy) catch broken primitives like `md5` or `eval`, yet miss semantic AI failure modes such as hashing user passwords with plain `sha256`, comparing digests with `==`, or skipping `// SAFETY:` invariants on Rust `unsafe` blocks. `ai-sec-gate` pairs semantic source checks across Python, JS/TS, and Rust with a 4-level repository maturity scale (`LEVEL_1_BROKEN` through `LEVEL_4_VERIFIED`), 40-char SHA-pinned CI verification, dependency auditing, and isolated red-team hook probes (`--prove`). Ships as a GitHub Action on the GitHub Marketplace (with SARIF v2.1.0 Code Scanning), `pre-commit` hook, `uvx` runner, and standalone CLI.
         links:
           - text: "ai-sec-gate"
             url: "https://github.com/rctruta/ai-sec-gate"
+          - text: "GitHub Marketplace"
+            url: "https://github.com/marketplace/actions/ai-sec-gate"
           - text: "PyPI"
             url: "https://pypi.org/project/ai-sec-gate/"
           - text: "GitHub Releases"
@@ -143,6 +145,9 @@ sections:
             name: ai-sec-gate
             url: "https://pypi.org/project/ai-sec-gate/"
             install: "uvx ai-sec-gate check ."
+          - registry: GitHub Marketplace
+            name: ai-sec-gate
+            url: "https://github.com/marketplace/actions/ai-sec-gate"
           - registry: GitHub Releases
             name: rctruta/ai-sec-gate
             url: "https://github.com/rctruta/ai-sec-gate/releases/latest"

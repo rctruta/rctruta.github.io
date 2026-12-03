@@ -415,6 +415,7 @@ h3 .meta { font-size:14px; font-weight:400; color:var(--soft); margin-left:9px;
 .pkg-badge[data-reg="pypi"] { background:#eef2ff; border-color:#c7d2fe; color:#312e81 }
 .pkg-badge[data-reg="npm"] { background:#fff1e6; border-color:#f5c7a3; color:#9a3412 }
 .pkg-badge[data-reg="mcp-registry"] { background:#ecfeff; border-color:#a5f3fc; color:#155e75 }
+.pkg-badge[data-reg="github-marketplace"] { background:#f1f8e9; border-color:#c5e1a5; color:#33691e }
 .pkg-badge[data-reg="github-releases"] { background:#eef1f5; border-color:#cbd5e1; color:#1e293b }
 .pkg-cmd { font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace; font-size:12.5px;
            background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:2px 7px; color:var(--ink) }
