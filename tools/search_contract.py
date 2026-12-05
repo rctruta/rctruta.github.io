@@ -38,9 +38,10 @@ def write_manifest(directory):
 def validate_search(directory=None):
     directory = pathlib.Path(directory) if directory else ROOT / 'pagefind'
     path = directory / MANIFEST
-    if not path.is_file():
-        raise ContractError('Search manifest missing. Run ./build.')
-    data = json.loads(path.read_text())
+    try:
+        data = json.loads(path.read_text())
+    except (FileNotFoundError, IsADirectoryError) as exc:
+        raise ContractError('Search manifest missing. Run ./build.') from exc
     if data.get('inputs') != inputs():
         raise ContractError('Search inputs are stale. Run ./build.')
     if not data.get('artifacts') or data['artifacts'] != artifacts(directory):

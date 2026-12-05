@@ -87,7 +87,7 @@ if not binary.is_file():
     sys.exit('Pagefind is not installed. Run npm ci using package-lock.json.')
 if (ROOT / 'pagefind').exists():
     shutil.rmtree(ROOT / 'pagefind')
-run = subprocess.run(  # noqa: S603 (pinned local pagefind binary, list args)
+run = subprocess.run(
     [str(binary), "--site", ".", "--glob", "*.html"],
     cwd=ROOT, capture_output=True, text=True,
 )

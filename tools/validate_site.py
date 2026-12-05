@@ -40,9 +40,10 @@ def validate_outputs():
     pages = {}
     for name in names:
         path = ROOT / name
-        if not path.is_file():
-            raise ContractError(f'{name}: generated page missing')
-        page = Page(path.read_text())
+        try:
+            page = Page(path.read_text())
+        except (FileNotFoundError, IsADirectoryError) as exc:
+            raise ContractError(f'{name}: generated page missing') from exc
         repeated = [key for key, count in Counter(page.ids).items() if count > 1]
         if repeated:
             raise ContractError(f'{name}: duplicate output IDs {repeated}')
@@ -57,14 +58,23 @@ def validate_outputs():
                 errors.append(f'{name}: malformed or unsupported reference {ref!r}')
                 continue
             target = (ROOT / unquote(url.path)).resolve() if url.path else ROOT / name
-            if not target.is_relative_to(ROOT.resolve()) or not target.is_file():
+            if not target.is_relative_to(ROOT.resolve()):
                 errors.append(f'{name}: missing local target {ref!r}')
                 continue
             if url.fragment and target.suffix == '.html':
                 relative = str(target.relative_to(ROOT))
-                dest = pages[relative] if relative in pages else Page(target.read_text())
+                if relative in pages:
+                    dest = pages[relative]
+                else:
+                    try:
+                        dest = Page(target.read_text())
+                    except (FileNotFoundError, IsADirectoryError):
+                        errors.append(f'{name}: missing local target {ref!r}')
+                        continue
                 if unquote(url.fragment) not in dest.ids:
                     errors.append(f'{name}: unresolved fragment {ref!r}')
+            elif not target.is_file():
+                errors.append(f'{name}: missing local target {ref!r}')
     expected = Counter()
     taxonomy = taxonomy_document()
     for record in index_records():

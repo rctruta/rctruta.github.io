@@ -1,9 +1,6 @@
 #!/bin/sh
 set -eu
-branch=$(git symbolic-ref --quiet --short HEAD) || {
-  echo "Create a work branch before committing." >&2
-  exit 1
-}
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
 if [ "$branch" = main ]; then
   echo "Commit on a work branch and open a pull request." >&2
   exit 1

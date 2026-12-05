@@ -68,8 +68,8 @@ def compute_topic_plan(required, live, taxonomy_ids):
 
 
 def gh_fetch_topics(full_name):
-    out = subprocess.check_output(  # noqa: S603 (trusted gh CLI, list args)
-        ["gh", "api", f"repos/{full_name}/topics", "--jq", ".names"],  # noqa: S607
+    out = subprocess.check_output(
+        ["gh", "api", f"repos/{full_name}/topics", "--jq", ".names"],
         text=True,
     )
     return json.loads(out)
@@ -86,7 +86,7 @@ def gh_put_topics(full_name, topics):
         "--input",
         "-",
     ]
-    subprocess.run(  # noqa: S603 (trusted gh CLI, list args)
+    subprocess.run(
         cmd,
         input=payload,
         text=True,
