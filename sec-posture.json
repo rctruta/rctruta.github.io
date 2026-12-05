@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "ai-sec-gate",
-  "message": "Level 4 \u00b7 verified",
-  "color": "4c1",
+  "message": "Level 3 \u00b7 hardened (v1.4.1)",
+  "color": "007ec6",
   "isError": false
 }
