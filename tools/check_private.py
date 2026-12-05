@@ -20,15 +20,15 @@ SKIP_DIRS = ("pagefind/", "node_modules/")
 all_files = '--all-files' in sys.argv
 command = ['git', 'ls-files', '-z'] if all_files else [
     'git', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']
-staged = subprocess.check_output(command, cwd=ROOT).decode().split('\0')  # noqa: S603
+staged = subprocess.check_output(command, cwd=ROOT).decode().split('\0')
 staged = [name for name in staged if name]
 
 
 def contents(name):
     if all_files:
         return (ROOT / name).read_text(errors='ignore')
-    return subprocess.check_output(  # noqa: S603 (trusted git CLI, list args)
-        ['git', 'show', ':' + name], cwd=ROOT  # noqa: S607
+    return subprocess.check_output(
+        ['git', 'show', ':' + name], cwd=ROOT
     ).decode(errors='ignore')
 
 PRIVATE_MARKER = re.compile(

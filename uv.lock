@@ -7,15 +7,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "ai-sec-gate"
-version = "0.5.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/27/be/7c2e8a09b5d2b537f03e97d1a52193dc4a3795dd54c8bf8df10b30bfe901/ai_sec_gate-0.5.0.tar.gz", hash = "sha256:fdda30b535c5a7e853cf7913602c9a5a01a8a509cc7b3b1976fcb2f6e70714cf", size = 60580, upload-time = "2026-12-02T05:24:43.814Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ed/65/1b3137b11b0556b88001ff8fdf0a8f700f472b4fff485447b7bb3e819881/ai_sec_gate-0.5.0-py3-none-any.whl", hash = "sha256:78cb7d076c57c020c05c74133a9d61c455bc2c6d7037502f348005b50418db27", size = 61007, upload-time = "2026-12-02T05:24:43.011Z" },
-]
-
-[[package]]
 name = "annotated-types"
 version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -106,7 +97,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "ai-sec-gate" },
     { name = "pre-commit" },
 ]
 
@@ -120,10 +110,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "ai-sec-gate", specifier = "==0.5.0" },
-    { name = "pre-commit", specifier = "==4.5.1" },
-]
+dev = [{ name = "pre-commit", specifier = "==4.5.1" }]
 
 [[package]]
 name = "datamodel-code-generator"

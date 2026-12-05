@@ -14,6 +14,7 @@ Preserves all existing prose, comments, indentation, and curated fields untouche
 """
 import argparse
 import base64
+from http.client import HTTPSConnection
 import json
 import os
 import pathlib
@@ -21,7 +22,6 @@ import re
 import sys
 import urllib.error
 import urllib.parse
-import urllib.request
 
 import yaml
 
@@ -63,9 +63,17 @@ def default_author_from_config():
     return parts[0]
 
 
+ALLOWED_API_HOSTS = frozenset({"api.github.com"})
+
+
 def github_get(url, token=None):
-    if not str(url).startswith("https://"):
-        raise ValueError(f"Only https:// URLs are permitted, got {url!r}")
+    parsed = urllib.parse.urlsplit(str(url))
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or host not in ALLOWED_API_HOSTS:
+        raise ValueError(f"Only https://api.github.com URLs are permitted, got {url!r}")
+    req_path = parsed.path or "/"
+    if parsed.query:
+        req_path = f"{req_path}?{parsed.query}"
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "portfolio-oss-sync",
@@ -73,9 +81,18 @@ def github_get(url, token=None):
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)  # noqa: S310
-    with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310
-        return json.loads(resp.read().decode("utf-8"))
+    conn = HTTPSConnection(host, port=parsed.port or 443, timeout=20)
+    try:
+        conn.request("GET", req_path, headers=headers)
+        resp = conn.getresponse()
+        body = resp.read()
+        if resp.status >= 400:
+            raise urllib.error.HTTPError(str(url), resp.status, resp.reason, resp.headers, None)
+        if resp.status >= 300:
+            raise urllib.error.URLError(f"Unexpected redirect HTTP {resp.status} from {host}")
+        return json.loads(body.decode("utf-8"))
+    finally:
+        conn.close()
 
 
 def iso_date(timestamp):

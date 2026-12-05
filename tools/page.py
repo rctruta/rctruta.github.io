@@ -123,9 +123,11 @@ env.filters['tag_anchor'] = tag_anchor
 def stylesheet_version() -> str:
     """A short content hash of style.css, for the stylesheet's query string."""
     css = ROOT / "style.css"
-    if not css.is_file():
-        raise FileNotFoundError(f"{css} is missing but every page links it")
-    return hashlib.sha256(css.read_bytes()).hexdigest()[:10]
+    try:
+        raw = css.read_bytes()
+    except (FileNotFoundError, IsADirectoryError) as exc:
+        raise FileNotFoundError(f"{css} is missing but every page links it") from exc
+    return hashlib.sha256(raw).hexdigest()[:10]
 
 
 def render_template(
