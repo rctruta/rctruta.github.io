@@ -514,6 +514,15 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-variant-226
+    org: datafusion-contrib
+    repo: datafusion-contrib/datafusion-variant
+    number: 226
+    title: 'Add JSONBench Parquet Variant writing benchmarks'
+    url: https://github.com/datafusion-contrib/datafusion-variant/pull/226
+    date: "2026-12-07"
+    state: open
+    tags: [datafusion, sql]
   - id: pr-datafusion-28008
     org: Apache DataFusion
     repo: apache/datafusion
