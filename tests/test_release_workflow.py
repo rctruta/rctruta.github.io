@@ -25,9 +25,20 @@ class TestReleaseWorkflow(unittest.TestCase):
 
     def test_action_references_are_immutable(self):
         sha_ref = r'[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[0-9a-f]{40}'
-        for job in self.workflow['jobs'].values():
-            if 'uses' in job:
-                self.assertTrue(re.fullmatch(sha_ref, job['uses']), job['uses'])
-            for step in job.get('steps', []):
-                if 'uses' in step:
-                    self.assertTrue(re.fullmatch(sha_ref, step['uses']), step['uses'])
+        for workflow_path in sorted((ROOT / '.github' / 'workflows').glob('*.y*ml')):
+            workflow = yaml.safe_load(workflow_path.read_text())
+            for job in workflow['jobs'].values():
+                if 'uses' in job:
+                    self.assertTrue(re.fullmatch(sha_ref, job['uses']), job['uses'])
+                for step in job.get('steps', []):
+                    if 'uses' in step:
+                        self.assertTrue(re.fullmatch(sha_ref, step['uses']), step['uses'])
+
+    def test_sync_oss_workflow_uses_pat_and_least_privilege(self):
+        sync = yaml.safe_load((ROOT / '.github/workflows/sync-oss.yml').read_text())
+        self.assertEqual({'contents': 'read'}, sync['permissions'])
+        steps = sync['jobs']['sync']['steps']
+        guard = next(step for step in steps if step.get('name') == 'Verify SYNC_OSS_TOKEN secret is configured')
+        create_pr = next(step for step in steps if 'peter-evans/create-pull-request@' in step.get('uses', ''))
+        self.assertLess(steps.index(guard), steps.index(create_pr))
+        self.assertEqual('${{ secrets.SYNC_OSS_TOKEN }}', create_pr['with']['token'])

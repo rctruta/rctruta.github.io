@@ -1,8 +1,7 @@
 name: sync upstream OSS
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: sync-oss-${{ github.ref }}
@@ -72,11 +71,21 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: ./build
 
+      - name: Verify SYNC_OSS_TOKEN secret is configured
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          SYNC_OSS_TOKEN: ${{ secrets.SYNC_OSS_TOKEN }}
+        run: |
+          if [ -z "$SYNC_OSS_TOKEN" ]; then
+            echo "::error::Missing repository secret SYNC_OSS_TOKEN (fine-grained PAT scoped to this repo with Contents: Read & Write and Pull requests: Read & Write)."
+            exit 1
+          fi
+
       - name: Open or update pull request
         if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.SYNC_OSS_TOKEN }}
           branch: chore/sync-oss-contributions
           delete-branch: true
           commit-message: "chore(work): sync upstream OSS contributions"
