@@ -514,6 +514,15 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-variant-227
+    org: datafusion-contrib
+    repo: datafusion-contrib/datafusion-variant
+    number: 227
+    title: 'Document remaining public Rust APIs and enforce warning-free Rustdoc in CI'
+    url: https://github.com/datafusion-contrib/datafusion-variant/pull/227
+    date: "2026-12-09"
+    state: open
+    tags: [datafusion, rust]
   - id: pr-datafusion-variant-226
     org: datafusion-contrib
     repo: datafusion-contrib/datafusion-variant
@@ -530,7 +539,8 @@ upstream_issues:
     title: 'fix(docs): parse CommonMark code fences in rustdoc_trim.py'
     url: https://github.com/apache/datafusion/pull/28008
     date: "2026-12-03"
-    state: open
+    state: merged
+    closed_date: "2026-12-09"
     tags: [datafusion, python]
   - id: pr-datafusion-27842
     org: Apache DataFusion
