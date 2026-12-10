@@ -374,6 +374,34 @@ sections:
     title: "Data Engineering"
     summary: "Data modeling is the throughline. Source systems into structures analysts and models can use — migration, entity resolution, record linkage, annotation quality control, and the SQL behaviour underneath it."
     items:
+      - id: contribeross
+        title: "contribeross — embedded OSS context graph for preflight and verifiable contributor portfolios"
+        short_title: "contribeross"
+        blurb: "Embedded Relate by Neo4j (.rl) graph engine for single-repo OSS preflight (PR collisions, dead-code workflows, hidden governance roles, security triage) and zero-CDN cross-repo contributor graph portfolios."
+        activity: built
+        tags: [knowledge-graphs, data-contracts, python, mcp, pypi, pre-commit-gates]
+        description: |
+          An embedded graph engine built on [Relate by Neo4j](https://github.com/relatedb/relate) (`relate-db`) that models open-source repositories and cross-repo contributor provenance inside single portable `.rl` files — zero database server, zero Docker, zero external API keys required for querying.
+
+          - **Single-repo preflight (`contribeross ingest` / `ui` / `preflight` / `handoff`):** Connects GitHub issues, PRs, hunk line ranges, comment claims, `GOVERNANCE.md`, `CODEOWNERS`, GitHub Actions workflows, Python/Rust imports, git co-change history, and `ai-sec-gate`/SARIF findings to catch colliding open PRs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.
+          - **Cross-repo contributor graph portfolio (`contribeross profile`):** Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP `(:Artifact)` nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer — live at [ramonactruta.com/graph/](graph/index.html).
+          - **Dual human + agent surface:** Interactive Web Explorer, 13-tool read-only FastMCP server (`contribeross mcp`), prompt-injection-hardened Markdown handoff briefs (`contribeross handoff`), and direct native `relate` CLI / Bolt / MCP compatibility.
+        links:
+          - text: "Interactive Contribution Graph"
+            url: "graph/index.html"
+          - text: "GitHub Repo"
+            url: "https://github.com/rctruta/contribeross"
+          - text: "PyPI Package"
+            url: "https://pypi.org/project/contribeross/"
+        packages:
+          - registry: PyPI
+            name: contribeross
+            url: "https://pypi.org/project/contribeross/"
+            install: "uvx contribeross"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/contribeross/badges/sec-posture.json"
+          url: "https://github.com/rctruta/contribeross/actions/workflows/ci.yml"
+          alt: "ai-sec-gate live security posture badge for contribeross"
       - id: apache-datafusion-pr
         title: "Apache DataFusion — deterministic, thresholded SQL function suggestions (PR #27674)"
         short_title: "Apache DataFusion PR #27674"
