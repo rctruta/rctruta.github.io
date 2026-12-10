@@ -48,10 +48,37 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .venv/bin/python tools/sync_oss.py
 
+      - name: Refresh interactive contribution graph (semantic diff only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          uvx --from "contribeross>=0.2.0" contribeross profile rctruta \
+            --policy curated \
+            --out /tmp/rctruta-portfolio.rl \
+            --html /tmp/graph-new.html
+          .venv/bin/python - <<'PY'
+          import json, pathlib, re, shutil
+          def extract_semantic(path):
+              m = re.search(r"const REPORT = (\{.*?\});", pathlib.Path(path).read_text(encoding="utf-8"), re.S)
+              if not m:
+                  return None
+              obj = json.loads(m.group(1))
+              obj.pop("generated_at", None)
+              obj.pop("elapsed_ms", None)
+              return obj
+          cur = extract_semantic("graph/index.html") if pathlib.Path("graph/index.html").is_file() else None
+          nxt = extract_semantic("/tmp/graph-new.html")
+          if nxt is not None and nxt != cur:
+              shutil.copyfile("/tmp/graph-new.html", "graph/index.html")
+              print("graph/index.html updated with new contribution data.")
+          else:
+              print("graph/index.html semantic data unchanged; skipping timestamp-only diff.")
+          PY
+
       - name: Check for data changes
         id: diff
         run: |
-          if git diff --quiet data/work.yaml; then
+          if git diff --quiet data/work.yaml graph/index.html; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
