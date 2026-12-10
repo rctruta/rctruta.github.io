@@ -3,9 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
-    "pagefind": "1.5.2"
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "pagefind": "1.6.0"
   },
   "scripts": {
     "lint:commits": "commitlint --strict"
