@@ -104,6 +104,21 @@
     
     
     <li>
+      <a class="chip pkg-pill" href="https://github.com/rctruta/contribeross" target="_blank" rel="noopener">contribeross</a>
+      <span class="pkg-badges">
+        
+        <a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI</a>
+        
+        
+        <a class="posture-badge" href="https://github.com/rctruta/contribeross/actions/workflows/ci.yml" target="_blank" rel="noopener"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/contribeross/badges/sec-posture.json" alt="ai-sec-gate live security posture badge for contribeross" loading="lazy" height="20"></a>
+        
+      </span>
+      
+      <code class="pkg-cmd">uvx contribeross</code>
+    </li>
+    
+    
+    <li>
       <a class="chip pkg-pill" href="https://github.com/rctruta/ashby-location-filter" target="_blank" rel="noopener">ashby-location-filter</a>
       <span class="pkg-badges">
         
@@ -171,6 +186,8 @@
   
   <div class="chipgroup"><a href="#data-engineering" data-tip="Data modeling is the throughline. Source systems into structures analysts and models can use — migration, entity resolution, record linkage, annotation quality control, and the SQL behaviour underneath it.">Data Engineering</a></div>
   <div class="chiprow" data-cat="data-engineering">
+    
+    <a class="chip" href="#contribeross">contribeross</a>
     
     <a class="chip" href="#apache-datafusion-pr">Apache DataFusion PR #27674</a>
     
@@ -981,6 +998,55 @@ not: those are research in progress, and they are the only thing held back.</p>
 <section><div class="wrap">
   <h2 id="data-engineering">Data Engineering</h2>
   <p class="sub small cat-note">Data modeling is the throughline. Source systems into structures analysts and models can use &mdash; migration, entity resolution, record linkage, annotation quality control, and the SQL behaviour underneath it.</p>
+  
+  <div class="proj" id="contribeross">
+    <h3>contribeross — embedded OSS context graph for preflight and verifiable contributor portfolios</h3>
+    <p>An embedded graph engine built on <a href="https://github.com/relatedb/relate" target="_blank" rel="noopener">Relate by Neo4j</a> (<code>relate-db</code>) that models open-source repositories and cross-repo contributor provenance inside single portable <code>.rl</code> files &mdash; zero database server, zero Docker, zero external API keys required for querying.</p>
+
+<ul>
+<li><strong>Single-repo preflight (<code>contribeross ingest</code> / <code>ui</code> / <code>preflight</code> / <code>handoff</code>):</strong> Connects GitHub issues, PRs, hunk line ranges, comment claims, <code>GOVERNANCE.md</code>, <code>CODEOWNERS</code>, GitHub Actions workflows, Python/Rust imports, git co-change history, and <code>ai-sec-gate</code>/SARIF findings to catch colliding open PRs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.</li><li><strong>Cross-repo contributor graph portfolio (<code>contribeross profile</code>):</strong> Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP <code>(:Artifact)</code> nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer &mdash; live at <a href="graph/index.html">ramonactruta.com/graph/</a>.</li><li><strong>Dual human + agent surface:</strong> Interactive Web Explorer, 13-tool read-only FastMCP server (<code>contribeross mcp</code>), prompt-injection-hardened Markdown handoff briefs (<code>contribeross handoff</code>), and direct native <code>relate</code> CLI / Bolt / MCP compatibility.</li>
+</ul>
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#knowledge-graphs">Knowledge graphs</a>
+      
+      <a class="tag" href="tags.html#data-contracts">Data contracts</a>
+      
+      <a class="tag" href="tags.html#python">Python</a>
+      
+      <a class="tag" href="tags.html#mcp">MCP</a>
+      
+      <a class="tag" href="tags.html#pypi">PyPI</a>
+      
+      <a class="tag" href="tags.html#pre-commit-gates">Pre-commit gates</a>
+      
+    </div>
+    
+    <div class="links">
+      
+      <a href="graph/index.html" target="_blank" rel="noopener">Interactive Contribution Graph</a>
+      
+      <a href="https://github.com/rctruta/contribeross" target="_blank" rel="noopener">GitHub Repo</a>
+      
+      <a href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI Package</a>
+      
+    </div>
+    
+    
+    <div class="pkg-line">
+      
+      <span class="pkg-item"><a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI</a> <code class="pkg-cmd">uvx contribeross</code></span>
+      
+      
+      <a class="posture-badge" href="https://github.com/rctruta/contribeross/actions/workflows/ci.yml" target="_blank" rel="noopener"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/contribeross/badges/sec-posture.json" alt="ai-sec-gate live security posture badge for contribeross" loading="lazy" height="20"></a>
+      
+    </div>
+    
+    
+    
+  </div>
   
   <div class="proj" id="apache-datafusion-pr">
     <h3>Apache DataFusion — deterministic, thresholded SQL function suggestions (PR #27674)</h3>

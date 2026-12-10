@@ -17,7 +17,7 @@ def package_site(destination):
     config = load_config()
     files = ['index.html', 'style.css', 'CNAME', '.nojekyll']
     files += [item['href'] for item in config['navigation']]
-    directories = ['assets', 'schemas', 'pagefind']
+    directories = ['assets', 'graph', 'schemas', 'pagefind']
     for name in files + directories:
         path = ROOT / name
         if not path.exists():
