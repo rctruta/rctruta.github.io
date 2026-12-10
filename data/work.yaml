@@ -375,7 +375,7 @@ sections:
     summary: "Data modeling is the throughline. Source systems into structures analysts and models can use — migration, entity resolution, record linkage, annotation quality control, and the SQL behaviour underneath it."
     items:
       - id: contribeross
-        title: "contribeross — embedded OSS context graph for preflight and verifiable contributor portfolios"
+        title: "contribeross — embedded OSS preflight and contributor provenance graph"
         short_title: "contribeross"
         blurb: "Embedded Relate by Neo4j (.rl) graph engine for single-repo OSS preflight (PR collisions, dead-code workflows, hidden governance roles, security triage) and zero-CDN cross-repo contributor graph portfolios."
         activity: built
