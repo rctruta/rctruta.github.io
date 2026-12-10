@@ -1,5 +1,14 @@
 # yaml-language-server: $schema=../schemas/writing.schema.json
 
+- id: measuring-parquet-variant
+  title: "Measuring Parquet Variant Across DataFusion and DuckDB"
+  url: https://ramonactruta.substack.com/p/measuring-parquet-variant-across
+  platform: Substack
+  date: 2026-12-09
+  argues: "Parquet Variant shredding pays off only when the reader pushes field access into subcolumns: DataFusion speeds up 2.2×–4.1× over shared Parquet, DuckDB 2.0 leads in native storage (14–39 ms) until mixed COUNT(DISTINCT) breaks pushdown, and 1M-row row groups cost 3×–4.7× read latency on 8 cores."
+  repoURL: https://github.com/rctruta/sql-benchmarks-dagster
+  tags: [benchmarking, cold-cache-measurement, datafusion, duckdb]
+
 - id: ashby-location-filters
   title: "Why does a job board show more postings for Toronto than for Canada?"
   url: https://ramonactruta.substack.com/p/why-does-a-job-board-show-more-postings
