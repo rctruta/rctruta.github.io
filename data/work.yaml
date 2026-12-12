@@ -393,11 +393,17 @@ sections:
             url: "https://github.com/rctruta/contribeross"
           - text: "PyPI Package"
             url: "https://pypi.org/project/contribeross/"
+          - text: "MCP Registry"
+            url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fcontribeross/versions/latest"
         packages:
           - registry: PyPI
             name: contribeross
             url: "https://pypi.org/project/contribeross/"
             install: "uvx contribeross"
+          - registry: MCP Registry
+            name: contribeross
+            url: "https://registry.modelcontextprotocol.io/v0/servers?search=contribeross"
+            install: "uvx contribeross mcp"
         posture_badge:
           img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/contribeross/badges/sec-posture.json"
           url: "https://github.com/rctruta/contribeross/actions/workflows/ci.yml"
