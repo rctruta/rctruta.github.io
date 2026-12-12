@@ -88,3 +88,7 @@ CI checks search integrity through its build manifest. See [development and rele
 ### Python models
 
 JSON Schemas in `schemas/` are the source of the Pydantic models in `tools/generated/`. `./build` regenerates those models before any page imports them. The existing contract check runs `datamodel-codegen --check`, and CI rejects a build that changes committed generated models. Do not edit generated models by hand. `tools/model.py` contains loaders and derived presentation helpers. JSON Schema validation remains authoritative for constraints not represented by the generator, including unique items and dependent fields. Dates and URIs remain strings for rendering; JSON Schema validates their formats.
+
+---
+
+<sub>Workspace bootstrapped and hardened with <a href="https://github.com/rctruta/ai-agent-utils"><code>ai-agent-utils</code></a> (<a href="https://pypi.org/project/ai-agent-utils/">PyPI</a>).</sub>
