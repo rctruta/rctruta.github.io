@@ -48,31 +48,34 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .venv/bin/python tools/sync_oss.py
 
-      - name: Refresh interactive contribution graph (semantic diff only)
+      - name: Refresh interactive contribution graph (semantic + template diff)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          uvx --from "contribeross>=0.2.0" contribeross profile rctruta \
+          uvx --refresh-package contribeross --from "contribeross>=0.3.1" contribeross profile rctruta \
             --policy curated \
             --out /tmp/rctruta-portfolio.rl \
             --html /tmp/graph-new.html
           .venv/bin/python - <<'PY'
           import json, pathlib, re, shutil
-          def extract_semantic(path):
-              m = re.search(r"const REPORT = (\{.*?\});", pathlib.Path(path).read_text(encoding="utf-8"), re.S)
+          REPORT_RE = re.compile(r"const REPORT = (\{.*?\});", re.S)
+          def extract_parts(path):
+              raw = pathlib.Path(path).read_text(encoding="utf-8")
+              m = REPORT_RE.search(raw)
               if not m:
-                  return None
+                  return None, raw
               obj = json.loads(m.group(1))
               obj.pop("generated_at", None)
               obj.pop("elapsed_ms", None)
-              return obj
-          cur = extract_semantic("graph/index.html") if pathlib.Path("graph/index.html").is_file() else None
-          nxt = extract_semantic("/tmp/graph-new.html")
-          if nxt is not None and nxt != cur:
+              template = REPORT_RE.sub("const REPORT = {};", raw, count=1)
+              return obj, template
+          cur_data, cur_tpl = extract_parts("graph/index.html") if pathlib.Path("graph/index.html").is_file() else (None, None)
+          nxt_data, nxt_tpl = extract_parts("/tmp/graph-new.html")
+          if nxt_data is not None and (nxt_data != cur_data or nxt_tpl != cur_tpl):
               shutil.copyfile("/tmp/graph-new.html", "graph/index.html")
-              print("graph/index.html updated with new contribution data.")
+              print("graph/index.html updated with new contribution data or UI template.")
           else:
-              print("graph/index.html semantic data unchanged; skipping timestamp-only diff.")
+              print("graph/index.html semantic data and UI template unchanged; skipping timestamp-only diff.")
           PY
 
       - name: Check for data changes
