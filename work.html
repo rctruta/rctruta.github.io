@@ -109,6 +109,8 @@
         
         <a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI</a>
         
+        <a class="pkg-badge" data-reg="github-marketplace" href="https://github.com/marketplace/actions/contribeross" target="_blank" rel="noopener">GitHub Marketplace</a>
+        
         <a class="pkg-badge" data-reg="mcp-registry" href="https://registry.modelcontextprotocol.io/v0/servers?search=contribeross" target="_blank" rel="noopener">MCP Registry</a>
         
         
@@ -1006,7 +1008,7 @@ not: those are research in progress, and they are the only thing held back.</p>
     <p>An embedded graph engine built on <a href="https://github.com/relatedb/relate" target="_blank" rel="noopener">Relate by Neo4j</a> (<code>relate-db</code>) that models open-source repositories and cross-repo contributor provenance inside single portable <code>.rl</code> files &mdash; zero database server, zero Docker, zero external API keys required for querying.</p>
 
 <ul>
-<li><strong>Single-repo preflight (<code>contribeross ingest</code> / <code>ui</code> / <code>preflight</code> / <code>handoff</code>):</strong> Connects GitHub issues, PRs, hunk line ranges, comment claims, <code>GOVERNANCE.md</code>, <code>CODEOWNERS</code>, GitHub Actions workflows, Python/Rust imports, git co-change history, and <code>ai-sec-gate</code>/SARIF findings to catch colliding open PRs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.</li><li><strong>Cross-repo contributor graph portfolio (<code>contribeross profile</code>):</strong> Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP <code>(:Artifact)</code> nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer &mdash; live at <a href="graph/index.html">ramonactruta.com/graph/</a>.</li><li><strong>Dual human + agent surface:</strong> Interactive Web Explorer, 13-tool read-only FastMCP server (<code>contribeross mcp</code>), prompt-injection-hardened Markdown handoff briefs (<code>contribeross handoff</code>), and direct native <code>relate</code> CLI / Bolt / MCP compatibility.</li>
+<li><strong>Single-repo preflight & DAG audit (<code>contribeross check</code> / <code>graph-audit</code> / <code>report</code> / <code>ui</code>):</strong> Connects GitHub issues, PRs, hunk line ranges, comment claims, <code>GOVERNANCE.md</code>, <code>CODEOWNERS</code>, GitHub Actions workflows, Python/Rust imports, git co-change history, and <code>ai-sec-gate</code>/SARIF findings to catch colliding open PRs, post-merge rebase impact, circular code/workflow DAGs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.</li><li><strong>Cross-repo contributor graph portfolio (<code>contribeross profile</code>):</strong> Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP <code>(:Artifact)</code> nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer &mdash; live at <a href="graph/index.html">ramonactruta.com/graph/</a>.</li><li><strong>Human, CI & agent surfaces:</strong> GitHub Marketplace composite action and SHA-pinned reusable workflows (<code>pr-check</code>, <code>morning-digest</code>, <code>graph-audit</code>), interactive Web Explorer, 14-tool read-only FastMCP server (<code>contribeross mcp</code>), prompt-injection-hardened Markdown handoff briefs (<code>contribeross handoff</code>), and direct native <code>relate</code> CLI / Bolt / MCP compatibility.</li>
 </ul>
     
 
@@ -1034,6 +1036,8 @@ not: those are research in progress, and they are the only thing held back.</p>
       
       <a href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI Package</a>
       
+      <a href="https://github.com/marketplace/actions/contribeross" target="_blank" rel="noopener">GitHub Marketplace</a>
+      
       <a href="https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fcontribeross/versions/latest" target="_blank" rel="noopener">MCP Registry</a>
       
     </div>
@@ -1042,6 +1046,8 @@ not: those are research in progress, and they are the only thing held back.</p>
     <div class="pkg-line">
       
       <span class="pkg-item"><a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/contribeross/" target="_blank" rel="noopener">PyPI</a> <code class="pkg-cmd">uvx contribeross</code></span>
+      
+      <span class="pkg-item"><a class="pkg-badge" data-reg="github-marketplace" href="https://github.com/marketplace/actions/contribeross" target="_blank" rel="noopener">GitHub Marketplace</a></span>
       
       <span class="pkg-item"><a class="pkg-badge" data-reg="mcp-registry" href="https://registry.modelcontextprotocol.io/v0/servers?search=contribeross" target="_blank" rel="noopener">MCP Registry</a> <code class="pkg-cmd">uvx contribeross mcp</code></span>
       
