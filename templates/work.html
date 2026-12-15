@@ -3,7 +3,7 @@
 {% block content %}
 <section id="top" class="work-dir" data-pagefind-ignore><div class="wrap">
   {% if published_packages %}
-  <div class="chipgroup"><span class="dir-label" data-tip="Installable packages, GitHub Actions, and MCP servers published across PyPI, npm, GitHub Marketplace, the official MCP registry, and GitHub Releases.">Published packages</span></div>
+  <div class="chipgroup"><span class="dir-label" data-tip="Installable packages, GitHub Actions, and MCP servers published across PyPI, npm, GitHub Marketplace, and the official MCP registry.">Published packages</span></div>
   <ul class="pkg-summary">
     {% for entry in published_packages %}
     {% set item = entry.item %}
@@ -17,8 +17,8 @@
         <a class="posture-badge" href="{{ item.posture_badge.url }}" target="_blank" rel="noopener"><img src="{{ item.posture_badge.img }}" alt="{{ item.posture_badge.alt }}" loading="lazy" height="20"></a>
         {% endif %}
       </span>
-      {% set primary = item.packages|selectattr('install')|first %}
-      {% if primary %}<code class="pkg-cmd">{{ primary.install }}</code>{% endif %}
+      {% set install_pkgs = item.packages|selectattr('install')|list %}
+      {% if install_pkgs %}<code class="pkg-cmd">{{ install_pkgs[0].install }}</code>{% endif %}
     </li>
     {% endfor %}
   </ul>

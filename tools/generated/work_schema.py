@@ -119,6 +119,10 @@ class Project(BaseModel):
     figures: list[Figure] | None = Field(None, min_length=0)
     links: list[Link] | None = Field(None, min_length=0)
     packages: list[Package] | None = Field(None, min_length=0)
+    package_order: conint(ge=1, strict=True) | None = Field(
+        None,
+        description='Optional display priority in the Published packages summary (lower numbers appear first).',
+    )
     posture_badge: PostureBadge | None = None
     notes: list[Note1 | Note2] | None = Field(None, min_length=0)
     recognition: list[Recognition] | None = Field(None, min_length=0)

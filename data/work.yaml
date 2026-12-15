@@ -136,18 +136,13 @@ sections:
             url: "https://github.com/rctruta/ai-sec-gate"
           - text: "PyPI"
             url: "https://pypi.org/project/ai-sec-gate/"
-          - text: "GitHub Releases"
-            url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
           - text: "GitHub Marketplace"
             url: "https://github.com/marketplace/actions/ai-sec-gate"
+        package_order: 4
         packages:
           - registry: PyPI
             name: ai-sec-gate
             url: "https://pypi.org/project/ai-sec-gate/"
-            install: "uvx ai-sec-gate check ."
-          - registry: GitHub Releases
-            name: rctruta/ai-sec-gate
-            url: "https://github.com/rctruta/ai-sec-gate/releases/latest"
           - registry: GitHub Marketplace
             name: ai-sec-gate
             url: "https://github.com/marketplace/actions/ai-sec-gate"
@@ -189,20 +184,15 @@ sections:
             url: "https://github.com/rctruta/ai-agent-utils"
           - text: "PyPI"
             url: "https://pypi.org/project/ai-agent-utils/"
-          - text: "GitHub Releases"
-            url: "https://github.com/rctruta/ai-agent-utils/releases/latest"
           - text: "awesome-pedantic-medallion"
             url: "https://github.com/rctruta/awesome-pedantic-medallion"
           - text: "A README is a Set of Falsifiable Claims"
             url: "https://ramonactruta.substack.com/p/a-readme-is-a-set-of-falsifiable"
+        package_order: 3
         packages:
           - registry: PyPI
             name: ai-agent-utils
             url: "https://pypi.org/project/ai-agent-utils/"
-            install: "uv tool install ai-agent-utils"
-          - registry: GitHub Releases
-            name: rctruta/ai-agent-utils
-            url: "https://github.com/rctruta/ai-agent-utils/releases/latest"
         posture_badge:
           img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/ai-agent-utils/badges/sec-posture.json"
           url: "https://github.com/rctruta/ai-agent-utils/actions/workflows/ci.yml"
@@ -287,15 +277,14 @@ sections:
             url: "https://pypi.org/project/sqlbenchdag/"
           - text: "Write-up"
             url: "https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client"
+        package_order: 1
         packages:
           - registry: PyPI
             name: sqlbenchdag
             url: "https://pypi.org/project/sqlbenchdag/"
-            install: "uv add sqlbenchdag"
           - registry: MCP Registry
             name: sqlbenchdag
             url: "https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag"
-            install: "uvx --from sqlbenchdag sqlbench-mcp"
         posture_badge:
           img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/sql-benchmarks-dagster/badges/sec-posture.json"
           url: "https://github.com/rctruta/sql-benchmarks-dagster/actions/workflows/test.yaml"
@@ -397,18 +386,17 @@ sections:
             url: "https://github.com/marketplace/actions/contribeross"
           - text: "MCP Registry"
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fcontribeross/versions/latest"
+        package_order: 2
         packages:
           - registry: PyPI
             name: contribeross
             url: "https://pypi.org/project/contribeross/"
-            install: "uvx contribeross"
           - registry: GitHub Marketplace
             name: contribeross
             url: "https://github.com/marketplace/actions/contribeross"
           - registry: MCP Registry
             name: contribeross
             url: "https://registry.modelcontextprotocol.io/v0/servers?search=contribeross"
-            install: "uvx contribeross mcp"
         posture_badge:
           img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/contribeross/badges/sec-posture.json"
           url: "https://github.com/rctruta/contribeross/actions/workflows/ci.yml"
@@ -453,11 +441,11 @@ sections:
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fashby-location-filter/versions/latest"
           - text: "Why does a job board show more postings for Toronto than for Canada?"
             url: "https://ramonactruta.substack.com/p/why-does-a-job-board-show-more-postings"
+        package_order: 5
         packages:
           - registry: npm
             name: ashby-location-filter
             url: "https://www.npmjs.com/package/ashby-location-filter"
-            install: "npm install ashby-location-filter"
           - registry: MCP Registry
             name: io.github.rctruta/ashby-location-filter
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fashby-location-filter/versions/latest"
