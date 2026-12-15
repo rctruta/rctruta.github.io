@@ -383,9 +383,9 @@ sections:
         description: |
           An embedded graph engine built on [Relate by Neo4j](https://github.com/relatedb/relate) (`relate-db`) that models open-source repositories and cross-repo contributor provenance inside single portable `.rl` files — zero database server, zero Docker, zero external API keys required for querying.
 
-          - **Single-repo preflight (`contribeross ingest` / `ui` / `preflight` / `handoff`):** Connects GitHub issues, PRs, hunk line ranges, comment claims, `GOVERNANCE.md`, `CODEOWNERS`, GitHub Actions workflows, Python/Rust imports, git co-change history, and `ai-sec-gate`/SARIF findings to catch colliding open PRs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.
+          - **Single-repo preflight & DAG audit (`contribeross check` / `graph-audit` / `report` / `ui`):** Connects GitHub issues, PRs, hunk line ranges, comment claims, `GOVERNANCE.md`, `CODEOWNERS`, GitHub Actions workflows, Python/Rust imports, git co-change history, and `ai-sec-gate`/SARIF findings to catch colliding open PRs, post-merge rebase impact, circular code/workflow DAGs, dead-code scripts, hidden Committer/PMC roles, and actionable security issues in milliseconds.
           - **Cross-repo contributor graph portfolio (`contribeross profile`):** Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP `(:Artifact)` nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer — live at [ramonactruta.com/graph/](graph/index.html).
-          - **Dual human + agent surface:** Interactive Web Explorer, 13-tool read-only FastMCP server (`contribeross mcp`), prompt-injection-hardened Markdown handoff briefs (`contribeross handoff`), and direct native `relate` CLI / Bolt / MCP compatibility.
+          - **Human, CI & agent surfaces:** GitHub Marketplace composite action and SHA-pinned reusable workflows (`pr-check`, `morning-digest`, `graph-audit`), interactive Web Explorer, 14-tool read-only FastMCP server (`contribeross mcp`), prompt-injection-hardened Markdown handoff briefs (`contribeross handoff`), and direct native `relate` CLI / Bolt / MCP compatibility.
         links:
           - text: "Interactive Contribution Graph"
             url: "graph/index.html"
@@ -393,6 +393,8 @@ sections:
             url: "https://github.com/rctruta/contribeross"
           - text: "PyPI Package"
             url: "https://pypi.org/project/contribeross/"
+          - text: "GitHub Marketplace"
+            url: "https://github.com/marketplace/actions/contribeross"
           - text: "MCP Registry"
             url: "https://registry.modelcontextprotocol.io/v0/servers/io.github.rctruta%2Fcontribeross/versions/latest"
         packages:
@@ -400,6 +402,9 @@ sections:
             name: contribeross
             url: "https://pypi.org/project/contribeross/"
             install: "uvx contribeross"
+          - registry: GitHub Marketplace
+            name: contribeross
+            url: "https://github.com/marketplace/actions/contribeross"
           - registry: MCP Registry
             name: contribeross
             url: "https://registry.modelcontextprotocol.io/v0/servers?search=contribeross"
