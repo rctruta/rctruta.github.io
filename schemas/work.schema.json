@@ -95,6 +95,11 @@
           },
           "minItems": 0
         },
+        "package_order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional display priority in the Published packages summary (lower numbers appear first)."
+        },
         "posture_badge": {
           "$ref": "#/$defs/posture_badge"
         },

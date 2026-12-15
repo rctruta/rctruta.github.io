@@ -26,6 +26,12 @@ for sec in sections:
             f"#{item.id}",
         )
         published_packages.append({"item": item, "repo_url": repo_url})
+published_packages.sort(
+    key=lambda entry: (
+        entry["item"].package_order is None,
+        entry["item"].package_order or 0,
+    )
+)
 section_tips = {
     sec.id: re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", sec.summary).strip()
     for sec in sections
