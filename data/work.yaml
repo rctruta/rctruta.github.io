@@ -557,7 +557,8 @@ upstream_issues:
     title: 'Add JSONBench Parquet Variant writing benchmarks'
     url: https://github.com/datafusion-contrib/datafusion-variant/pull/226
     date: "2026-12-07"
-    state: open
+    state: merged
+    closed_date: "2026-12-16"
     tags: [datafusion, sql]
   - id: pr-datafusion-28008
     org: Apache DataFusion
