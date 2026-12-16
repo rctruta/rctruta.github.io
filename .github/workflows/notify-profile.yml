@@ -1,0 +1,49 @@
+name: notify profile README sync
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify-profile-readme
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/work.yaml"
+      - "data/writing.yaml"
+      - "data/appearances.yaml"
+      - "data/home.yaml"
+      - "config.yaml"
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger rctruta/rctruta repository_dispatch
+        env:
+          DISPATCH_TOKEN: ${{ secrets.PROFILE_DISPATCH_TOKEN || secrets.SYNC_OSS_TOKEN }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "::error::Missing secret PROFILE_DISPATCH_TOKEN (or SYNC_OSS_TOKEN). Add a fine-grained PAT with Contents: Read & Write on rctruta/rctruta."
+            exit 1
+          fi
+          payload=$(printf '{"event_type":"site-data-updated","client_payload":{"source_repo":"rctruta/rctruta.github.io","source_sha":"%s"}}' "$SOURCE_SHA")
+          http_code=$(curl -sS -o /tmp/dispatch_resp.txt -w "%{http_code}" \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/rctruta/rctruta/dispatches" \
+            -d "$payload")
+          if [ "$http_code" != "204" ]; then
+            echo "::error::repository_dispatch to rctruta/rctruta failed (HTTP $http_code). Ensure SYNC_OSS_TOKEN (or PROFILE_DISPATCH_TOKEN) has Contents: Read & Write permission on rctruta/rctruta."
+            cat /tmp/dispatch_resp.txt >&2 || true
+            exit 1
+          fi
+          echo "Dispatched site-data-updated to rctruta/rctruta (HTTP 204)."
