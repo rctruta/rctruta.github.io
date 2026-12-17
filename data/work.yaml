@@ -541,6 +541,16 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-variant-233
+    org: datafusion-contrib
+    repo: datafusion-contrib/datafusion-variant
+    number: 233
+    title: 'test: support SLT_COMPLETE=1 to update sqllogictest outputs in place'
+    url: https://github.com/datafusion-contrib/datafusion-variant/pull/233
+    date: "2026-12-17"
+    state: merged
+    closed_date: "2026-12-17"
+    tags: [datafusion, rust]
   - id: pr-datafusion-variant-227
     org: datafusion-contrib
     repo: datafusion-contrib/datafusion-variant
