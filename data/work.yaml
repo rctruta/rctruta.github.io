@@ -541,6 +541,24 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-28468
+    org: Apache DataFusion
+    repo: apache/datafusion
+    number: 28468
+    title: 'fix(benchmarks): add bench.sh data branch for array_agg_distinct and check run/data dispatch parity'
+    url: https://github.com/apache/datafusion/pull/28468
+    date: "2026-12-19"
+    state: open
+    tags: [datafusion, python]
+  - id: pr-datafusion-variant-235
+    org: datafusion-contrib
+    repo: datafusion-contrib/datafusion-variant
+    number: 235
+    title: 'fix: accept untyped NULL Variant input in variant_get, try_variant_get, and to_json'
+    url: https://github.com/datafusion-contrib/datafusion-variant/pull/235
+    date: "2026-12-18"
+    state: open
+    tags: [datafusion, rust, sql]
   - id: pr-datafusion-variant-233
     org: datafusion-contrib
     repo: datafusion-contrib/datafusion-variant
