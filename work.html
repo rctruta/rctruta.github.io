@@ -161,6 +161,10 @@
     
     <a class="chip" href="#sqlbenchdag">sqlbenchdag</a>
     
+    <a class="chip" href="#parquet-variant-study">Parquet Variant Study</a>
+    
+    <a class="chip" href="#quack-study">Quack Protocol Study</a>
+    
     <a class="chip" href="#sql-behaviour">SQL Behaviour</a>
     
     <a class="chip" href="#result-transport">Result Transport (ADBC)</a>
@@ -775,20 +779,10 @@ not: those are research in progress, and they are the only thing held back.</p>
   <p class="sub small cat-note">Measuring engines and protocols under conditions stated well enough to reproduce. Every result ships with the experiment that produced it.</p>
   
   <div class="proj" id="sqlbenchdag">
-    <h3>sqlbenchdag — a reproducible benchmarking laboratory</h3>
-    <p>Every experiment is a capsule addressed by an 8-character SHA-256 fingerprint over its config, SQL, and every line of measurement-relevant Python. Change the method and the ID changes. Cold-cache execution, hard row-count assertions, and an integrity seal on every capsule. The four published Quack capsules additionally carry OpenTimestamps proofs anchored to Bitcoin.</p>
-    
-      
-    <figure>
-      <img src="assets/quack-vs-postgres.png" alt="DuckDB-over-Quack vs PostgreSQL, query duration by table size">
-      <figcaption>Capsule <code>902d1277</code> — DuckDB-over-Quack (pushdown) against PostgreSQL: 4.4× at 100K rows, 6.1× at 1M, 13.2× at 10M. Bands are replication min–max, cold cache, arm64, 8 cores, DuckDB 1.5.3. Caveat disclosed in the config: PostgreSQL pays a macOS Docker-VM tax on this bench.</figcaption>
-    </figure>
-      
-    <figure>
-      <img src="assets/quack-execution-modes.png" alt="Quack attach mode vs pushdown vs in-process DuckDB">
-      <figcaption>Capsule <code>b8e2bfaf</code> — attach-mode overhead grows with scan size (2.6× at 100K → 9.5× at 10M); pushdown stays flat at ~2×. Attach mode streams table data client-side; pushdown ships only results. The residual 2× traced to reduced server-side parallelism, not transport (capsule <code>25b0e134</code>).</figcaption>
-    </figure>
-      
+    <h3>sqlbenchdag — a reproducible cross-engine SQL benchmarking laboratory</h3>
+    <p>Single-engine benchmark scripts compare one branch against another on the same engine; <strong>sqlbenchdag</strong> is a cross-engine, cross-format laboratory built to measure database engines, wire protocols, and storage layouts under verifiable conditions.</p>
+
+<p>Every experiment is a self-documenting capsule addressed by an 8-character SHA-256 fingerprint over its parsed YAML config, normalized SQL, and AST-normalized measurement Python. Change the method and the ID changes. Each engine runs in an isolated container or subprocess (<code>PostgreSQL</code>, <code>DuckDB 1.5/2.0</code>, <code>Quack</code>, <code>DataFusion Variant (dfv)</code>, <code>Lance v2.2</code>, <code>ADBC</code>) with hard row-count assertions, a <strong>Pre-Flight Host Quietness Gate</strong> that blocks <code>verified</code> runs on busy CPUs, and a canonical cross-OS SHA-256 <code>integrity.seal</code> verifiable without cloning the repo (<code>uvx sqlbenchdag verify <id></code> / <code>plot <id></code>).</p>
     
 
     <div class="tags">
@@ -808,6 +802,8 @@ not: those are research in progress, and they are the only thing held back.</p>
       <a class="tag" href="tags.html#polars">Polars</a>
       
       <a class="tag" href="tags.html#arrow-adbc">Arrow / ADBC</a>
+      
+      <a class="tag" href="tags.html#datafusion">DataFusion</a>
       
       <a class="tag" href="tags.html#python">Python</a>
       
@@ -864,17 +860,121 @@ not: those are research in progress, and they are the only thing held back.</p>
     
       
         
-    <div class="note"><strong><a href="https://pypi.org/project/sqlbenchdag/" target="_blank" rel="noopener">Published Python package on PyPI</a></strong> — reproducible benchmarking laboratory. Install with <code>uv add sqlbenchdag</code>.</div>
+    <div class="note"><strong><a href="https://pypi.org/project/sqlbenchdag/" target="_blank" rel="noopener">Published Python package on PyPI</a></strong> — zero-clone capsule verification, plotting, and host-quietness CLI (<code>uvx sqlbenchdag verify</code>, <code>plot</code>, <code>host-check</code>).</div>
         
       
         
-    <div class="note"><strong><a href="https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag" target="_blank" rel="noopener">MCP server in the official Model Context Protocol registry</a></strong> — v0.1.2, 10 tools, active since 2026-08-10. Run it with <code>uvx --from sqlbenchdag sqlbench-mcp</code>: the package name is not the command, and <code>uvx sqlbenchdag</code> exits 1.</div>
+    <div class="note"><strong><a href="https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag" target="_blank" rel="noopener">Standalone MCP server in the official Model Context Protocol registry</a></strong> — 16 agent tools (<code>check_host_quietness</code>, <code>list_published_capsules</code>, <code>verify_capsule</code>, <code>compare_experiments</code>, inline <code>plot_capsule</code>, etc.) mounted in-process over ASGI. Run with <code>uvx --from sqlbenchdag sqlbench-mcp</code>.</div>
         
       
         
-    <div class="note"><strong><a href="https://github.com/rctruta/sql-benchmarks-dagster/blob/main/.github/workflows/published_mcp.yml" target="_blank" rel="noopener">One command, cold, with nothing else running</a></strong> — the published server reads the committed capsules directly, so it needs no REST API, no config and no key. A scheduled CI job installs it from PyPI on a clean machine weekly and fails if the handshake or any tool description breaks.</div>
+    <div class="note"><strong><a href="https://github.com/rctruta/sql-benchmarks-dagster/blob/main/.github/workflows/published_mcp.yml" target="_blank" rel="noopener">One command, cold, with nothing else running</a></strong> — the published server reads sealed capsules directly with no REST daemon, config, or API key. A scheduled CI job installs it from PyPI on a clean runner weekly and fails if the handshake or any tool schema breaks.</div>
         
       
+    
+  </div>
+  
+  <div class="proj" id="parquet-variant-study">
+    <h3>Measuring Parquet Variant across Apache DataFusion and DuckDB</h3>
+    <p>A cross-engine study run in <strong>sqlbenchdag</strong> comparing Apache DataFusion Variant (<code>dfv</code>) against DuckDB 1.5.3 and DuckDB 2.0.0 over the exact same 1M-row Bluesky Parquet Variant files, plus a native <code>.duckdb</code> <code>VARIANT</code> storage control.</p>
+
+<p>Parquet Variant shredding pays off only when the reader pushes field access into typed subcolumns: <code>dfv</code> speeds up <strong>2.2×–4.1×</strong> over shared Parquet files, while DuckDB 2.0 external Parquet sees <strong>0×</strong> speedup (even on files DuckDB itself wrote). Moving into native <code>.duckdb</code> storage makes DuckDB 2.0 fastest on Q1/Q3–Q6 (14–39 ms) until mixed <code>COUNT(DISTINCT)</code> breaks pushdown (200–300× regression on Q2/Q7). On writes, 6-field sparse shredding with <code>zstd(3)</code> + <code>rg256k</code> beats 5-field envelope on both speed and size (<code>1.673s</code> / <code>109.1 MiB</code> vs. <code>2.164s</code> / <code>114.9 MiB</code>) &mdash; results that directly accompanied merged upstream PR <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/226" target="_blank" rel="noopener"><code>datafusion-contrib/datafusion-variant#226</code></a>.</p>
+    
+      
+    <figure>
+      <img src="assets/variant-read-dfv-vs-duckdb.png" alt="Cross-engine Parquet Variant read comparison across DataFusion dfv, DuckDB 1.5/2.0 external Parquet, and DuckDB 2.0 native VARIANT storage">
+      <figcaption>Capsules <code>014fb8f6</code> vs. <code>75e5b5b8</code> (<code>snappy_rg64k_sparse</code>, 1M Bluesky rows, 8 cores, replication 3) — generated directly by <code>sqlbenchdag plot --compare</code>. Shows DataFusion Variant subcolumn pushdown vs. DuckDB external Parquet and DuckDB 2.0 native <code>VARIANT</code> storage.</figcaption>
+    </figure>
+      
+    <figure>
+      <img src="assets/variant-write-5dd448c0.png" alt="18-cell Parquet Variant write matrix across shredding depth, compression codec, and row group size">
+      <figcaption>Capsule <code>5dd448c0</code> (18 partitions × 3 reps, quiet host, matching merged <code>datafusion-variant#226</code>) — generated directly by <code>sqlbenchdag plot 5dd448c0</code>. Under <code>zstd(3)</code> + <code>rg256k</code>, 6-field sparse beats 5-field envelope on both latency and output size.</figcaption>
+    </figure>
+      
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#benchmarking">Benchmarking</a>
+      
+      <a class="tag" href="tags.html#content-addressing">Content addressing</a>
+      
+      <a class="tag" href="tags.html#datafusion">DataFusion</a>
+      
+      <a class="tag" href="tags.html#duckdb">DuckDB</a>
+      
+      <a class="tag" href="tags.html#sql">SQL</a>
+      
+    </div>
+    
+    
+    
+    <div class="links">
+      
+      <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/226" target="_blank" rel="noopener">Upstream PR datafusion-variant#226 (merged)</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/014fb8f6" target="_blank" rel="noopener">Read capsule 014fb8f6</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/5dd448c0" target="_blank" rel="noopener">Write capsule 5dd448c0</a>
+      
+      
+      <a href="https://ramonactruta.substack.com/p/measuring-parquet-variant-across" target="_blank" rel="noopener">Article</a>
+      
+    </div>
+    
+    
+    
+    
+  </div>
+  
+  <div class="proj" id="quack-study">
+    <h3>Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL</h3>
+    <p>Controlled cold-cache study in <strong>sqlbenchdag</strong> comparing DuckDB-over-Quack (<code>pushdown</code> vs. <code>attach</code> execution modes) against in-process DuckDB and containerized PostgreSQL from 100K to 10M rows. All four published Quack capsules carry SHA-256 <code>integrity.seal</code> digests and OpenTimestamps proofs anchored to Bitcoin.</p>
+    
+      
+    <figure>
+      <img src="assets/quack-vs-postgres.png" alt="DuckDB-over-Quack vs PostgreSQL, query duration by table size">
+      <figcaption>Capsule <code>902d1277</code> — DuckDB-over-Quack (pushdown) against PostgreSQL: 4.4× at 100K rows, 6.1× at 1M, 13.2× at 10M. Bands are replication min–max, cold cache, arm64, 8 cores, DuckDB 1.5.3. Caveat disclosed in the config: PostgreSQL pays a macOS Docker-VM tax on this bench.</figcaption>
+    </figure>
+      
+    <figure>
+      <img src="assets/quack-execution-modes.png" alt="Quack attach mode vs pushdown vs in-process DuckDB">
+      <figcaption>Capsule <code>b8e2bfaf</code> — attach-mode overhead grows with scan size (2.6× at 100K → 9.5× at 10M); pushdown stays flat at ~2×. Attach mode streams table data client-side; pushdown ships only results. The residual 2× traced to reduced server-side parallelism, not transport (capsule <code>25b0e134</code>).</figcaption>
+    </figure>
+      
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#benchmarking">Benchmarking</a>
+      
+      <a class="tag" href="tags.html#content-addressing">Content addressing</a>
+      
+      <a class="tag" href="tags.html#cold-cache-measurement">Cold-cache measurement</a>
+      
+      <a class="tag" href="tags.html#duckdb">DuckDB</a>
+      
+      <a class="tag" href="tags.html#postgresql">PostgreSQL</a>
+      
+      <a class="tag" href="tags.html#sql">SQL</a>
+      
+    </div>
+    
+    
+    
+    <div class="links">
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/902d1277" target="_blank" rel="noopener">Capsule 902d1277</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf" target="_blank" rel="noopener">Capsule b8e2bfaf</a>
+      
+      
+      <a href="https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client" target="_blank" rel="noopener">Article</a>
+      
+    </div>
+    
+    
+    
     
   </div>
   
