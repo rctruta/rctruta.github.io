@@ -70,7 +70,7 @@
     <h2 id="y2026">2026</h2>
     
       
-    <div class="proj" id="measuring-parquet-variant" data-year="2026" data-topic="benchmarking" data-works="sqlbenchdag">
+    <div class="proj" id="measuring-parquet-variant" data-year="2026" data-topic="benchmarking" data-works="sqlbenchdag,parquet-variant-study">
       <h3><a href="https://ramonactruta.substack.com/p/measuring-parquet-variant-across" target="_blank" rel="noopener">Measuring Parquet Variant Across DataFusion and DuckDB</a>
       <span class="meta">Substack &middot; December 2026</span></h3>
       <p>Parquet Variant shredding pays off only when the reader pushes field access into subcolumns: DataFusion speeds up 2.2×–4.1× over shared Parquet, DuckDB 2.0 leads in native storage (14–39 ms) until mixed COUNT(DISTINCT) breaks pushdown, and 1M-row row groups cost 3×–4.7× read latency on 8 cores.</p>
@@ -92,6 +92,8 @@
         
         
         <a href="work.html#sqlbenchdag">Project: sqlbenchdag</a>
+        
+        <a href="work.html#parquet-variant-study">Project: Parquet Variant Study</a>
         
       </div>
       
@@ -145,7 +147,7 @@
       
     
       
-    <div class="proj" id="measuring-quack" data-year="2026" data-topic="benchmarking" data-works="sqlbenchdag">
+    <div class="proj" id="measuring-quack" data-year="2026" data-topic="benchmarking" data-works="sqlbenchdag,quack-study">
       <h3><a href="https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client" target="_blank" rel="noopener">Measuring Quack: DuckDB&#39;s New Client-Server Protocol</a>
       <span class="meta">Substack &middot; June 2026</span></h3>
       <p>Pushdown holds a bounded ~2x overhead and beats PostgreSQL on analytical aggregations; attach mode does not scale, and cannot join at all.</p>
@@ -167,6 +169,8 @@
         
         
         <a href="work.html#sqlbenchdag">Project: sqlbenchdag</a>
+        
+        <a href="work.html#quack-study">Project: Quack Protocol Study</a>
         
       </div>
       
@@ -583,7 +587,7 @@
     </div>
   </div>
 </div></section>
-<script type="application/json" id="writing-meta">{"years": ["2026", "2025", "2024"], "topics": [{"id": "data-modeling", "label": "Data modeling", "note": "Representing a domain faithfully, so the structure survives contact with the data.", "count": 7}, {"id": "data-quality", "label": "Data quality", "note": "Finding what is wrong in source data, and proving it is wrong.", "count": 1}, {"id": "benchmarking", "label": "Benchmarking", "note": "Measuring a system under conditions stated well enough to reproduce.", "count": 2}, {"id": "ai-evaluation", "label": "AI evaluation", "note": "Deciding whether a model or agent actually did what it claimed.", "count": 3}, {"id": "ai-security", "label": "AI security", "note": "Attacks on what an agent reads, stores, and later trusts.", "count": 5}, {"id": "human-agency", "label": "Human agency", "note": "What people give up to a system, and what it costs them.", "count": 2}], "works": {"harness-bench": "Harness Bench", "malloy-study": "Malloy Publisher Study", "agent-traces": "Bauplan Study", "agent-telemetry": "Agent Telemetry", "rag-accuracy": "Podcast RAG", "music-recommender": "Music Recommender", "ai-sec-gate": "AI Security Gate", "nodes26": "Neo4j NODES26", "agent-tools": "AI Agent Utils", "consensus-contagion": "RLHF Consensus Contagion", "agent-memory": "Semantic Injection", "security-testbed": "AI Security Testbed", "sqlbenchdag": "sqlbenchdag", "sql-behaviour": "SQL Behaviour", "result-transport": "Result Transport (ADBC)", "lakehouse-semantics": "Lakehouse Semantics", "contribeross": "contribeross", "apache-datafusion-pr": "Apache DataFusion PR #27674", "ashby-location-filter": "Ashby Location Filter", "site-infrastructure": "rctruta.github.io", "guelph-migration": "Legacy Data Migration", "name-coding": "Name Dictionary Coding", "age-modeling": "Census Age Modeling", "police-gazette": "Police Gazette OCR", "db2-postgres": "DB2 → PostgreSQL"}, "total": 20}</script>
+<script type="application/json" id="writing-meta">{"years": ["2026", "2025", "2024"], "topics": [{"id": "data-modeling", "label": "Data modeling", "note": "Representing a domain faithfully, so the structure survives contact with the data.", "count": 7}, {"id": "data-quality", "label": "Data quality", "note": "Finding what is wrong in source data, and proving it is wrong.", "count": 1}, {"id": "benchmarking", "label": "Benchmarking", "note": "Measuring a system under conditions stated well enough to reproduce.", "count": 2}, {"id": "ai-evaluation", "label": "AI evaluation", "note": "Deciding whether a model or agent actually did what it claimed.", "count": 3}, {"id": "ai-security", "label": "AI security", "note": "Attacks on what an agent reads, stores, and later trusts.", "count": 5}, {"id": "human-agency", "label": "Human agency", "note": "What people give up to a system, and what it costs them.", "count": 2}], "works": {"harness-bench": "Harness Bench", "malloy-study": "Malloy Publisher Study", "agent-traces": "Bauplan Study", "agent-telemetry": "Agent Telemetry", "rag-accuracy": "Podcast RAG", "music-recommender": "Music Recommender", "ai-sec-gate": "AI Security Gate", "nodes26": "Neo4j NODES26", "agent-tools": "AI Agent Utils", "consensus-contagion": "RLHF Consensus Contagion", "agent-memory": "Semantic Injection", "security-testbed": "AI Security Testbed", "sqlbenchdag": "sqlbenchdag", "parquet-variant-study": "Parquet Variant Study", "quack-study": "Quack Protocol Study", "sql-behaviour": "SQL Behaviour", "result-transport": "Result Transport (ADBC)", "lakehouse-semantics": "Lakehouse Semantics", "contribeross": "contribeross", "apache-datafusion-pr": "Apache DataFusion PR #27674", "ashby-location-filter": "Ashby Location Filter", "site-infrastructure": "rctruta.github.io", "guelph-migration": "Legacy Data Migration", "name-coding": "Name Dictionary Coding", "age-modeling": "Census Age Modeling", "police-gazette": "Police Gazette OCR", "db2-postgres": "DB2 → PostgreSQL"}, "total": 20}</script>
 <script src="assets/writing_view.js" defer></script>
 
 </main>

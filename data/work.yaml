@@ -257,19 +257,14 @@ sections:
     summary: "Measuring engines and protocols under conditions stated well enough to reproduce. Every result ships with the experiment that produced it."
     items:
       - id: sqlbenchdag
-        title: "sqlbenchdag — a reproducible benchmarking laboratory"
+        title: "sqlbenchdag — a reproducible cross-engine SQL benchmarking laboratory"
         short_title: "sqlbenchdag"
         activity: built
-        tags: [benchmarking, content-addressing, cold-cache-measurement, dagster, duckdb, postgresql, polars, arrow-adbc, python, mcp, sql, data-contracts, pre-commit-gates, pypi]
+        tags: [benchmarking, content-addressing, cold-cache-measurement, dagster, duckdb, postgresql, polars, arrow-adbc, datafusion, python, mcp, sql, data-contracts, pre-commit-gates, pypi]
         description: |
-          Every experiment is a capsule addressed by an 8-character SHA-256 fingerprint over its config, SQL, and every line of measurement-relevant Python. Change the method and the ID changes. Cold-cache execution, hard row-count assertions, and an integrity seal on every capsule. The four published Quack capsules additionally carry OpenTimestamps proofs anchored to Bitcoin.
-        figures:
-          - src: "assets/quack-vs-postgres.png"
-            alt: "DuckDB-over-Quack vs PostgreSQL, query duration by table size"
-            caption: "Capsule <code>902d1277</code> — DuckDB-over-Quack (pushdown) against PostgreSQL: 4.4× at 100K rows, 6.1× at 1M, 13.2× at 10M. Bands are replication min–max, cold cache, arm64, 8 cores, DuckDB 1.5.3. Caveat disclosed in the config: PostgreSQL pays a macOS Docker-VM tax on this bench."
-          - src: "assets/quack-execution-modes.png"
-            alt: "Quack attach mode vs pushdown vs in-process DuckDB"
-            caption: "Capsule <code>b8e2bfaf</code> — attach-mode overhead grows with scan size (2.6× at 100K → 9.5× at 10M); pushdown stays flat at ~2×. Attach mode streams table data client-side; pushdown ships only results. The residual 2× traced to reduced server-side parallelism, not transport (capsule <code>25b0e134</code>)."
+          Single-engine benchmark scripts compare one branch against another on the same engine; **sqlbenchdag** is a cross-engine, cross-format laboratory built to measure database engines, wire protocols, and storage layouts under verifiable conditions.
+
+          Every experiment is a self-documenting capsule addressed by an 8-character SHA-256 fingerprint over its parsed YAML config, normalized SQL, and AST-normalized measurement Python. Change the method and the ID changes. Each engine runs in an isolated container or subprocess (`PostgreSQL`, `DuckDB 1.5/2.0`, `Quack`, `DataFusion Variant (dfv)`, `Lance v2.2`, `ADBC`) with hard row-count assertions, a **Pre-Flight Host Quietness Gate** that blocks `verified` runs on busy CPUs, and a canonical cross-OS SHA-256 `integrity.seal` verifiable without cloning the repo (`uvx sqlbenchdag verify <id>` / `plot <id>`).
         links:
           - text: "sql-benchmarks-dagster"
             url: "https://github.com/rctruta/sql-benchmarks-dagster"
@@ -289,13 +284,13 @@ sections:
           alt: "ai-sec-gate live security posture badge for sqlbenchdag"
         notes:
           - label: "Published Python package on PyPI"
-            text: "— reproducible benchmarking laboratory. Install with <code>uv add sqlbenchdag</code>."
+            text: "— zero-clone capsule verification, plotting, and host-quietness CLI (<code>uvx sqlbenchdag verify</code>, <code>plot</code>, <code>host-check</code>)."
             url: "https://pypi.org/project/sqlbenchdag/"
-          - label: "MCP server in the official Model Context Protocol registry"
-            text: "— v0.1.2, 10 tools, active since 2026-08-10. Run it with <code>uvx --from sqlbenchdag sqlbench-mcp</code>: the package name is not the command, and <code>uvx sqlbenchdag</code> exits 1."
+          - label: "Standalone MCP server in the official Model Context Protocol registry"
+            text: "— 16 agent tools (<code>check_host_quietness</code>, <code>list_published_capsules</code>, <code>verify_capsule</code>, <code>compare_experiments</code>, inline <code>plot_capsule</code>, etc.) mounted in-process over ASGI. Run with <code>uvx --from sqlbenchdag sqlbench-mcp</code>."
             url: "https://registry.modelcontextprotocol.io/v0/servers?search=sqlbenchdag"
           - label: "One command, cold, with nothing else running"
-            text: "— the published server reads the committed capsules directly, so it needs no REST API, no config and no key. A scheduled CI job installs it from PyPI on a clean machine weekly and fails if the handshake or any tool description breaks."
+            text: "— the published server reads sealed capsules directly with no REST daemon, config, or API key. A scheduled CI job installs it from PyPI on a clean runner weekly and fails if the handshake or any tool schema breaks."
             url: "https://github.com/rctruta/sql-benchmarks-dagster/blob/main/.github/workflows/published_mcp.yml"
         recognition:
           - who: "mcprush"
@@ -305,6 +300,50 @@ sections:
             terms: "Their scan of a snapshot, under their own methodology. Not a certification."
             badge: "https://mcprush.com/badge/sql-benchmarks-lab-mcp/card.svg"
             badge_alt: "mcprush listing for SQL Benchmarks Lab MCP server: security A, trust score 94 out of 100"
+      - id: parquet-variant-study
+        title: "Measuring Parquet Variant across Apache DataFusion and DuckDB"
+        short_title: "Parquet Variant Study"
+        blurb: "18-cell write and cross-engine read matrices over 1M Bluesky Variant rows: DataFusion speeds up 2.2×–4.1× with shredding, DuckDB 2.0 leads in native storage until COUNT(DISTINCT) breaks pushdown, and upstream PR #226 landed the JSONBench writer benchmark."
+        activity: research
+        tags: [benchmarking, content-addressing, datafusion, duckdb, sql]
+        description: |
+          A cross-engine study run in **sqlbenchdag** comparing Apache DataFusion Variant (`dfv`) against DuckDB 1.5.3 and DuckDB 2.0.0 over the exact same 1M-row Bluesky Parquet Variant files, plus a native `.duckdb` `VARIANT` storage control.
+
+          Parquet Variant shredding pays off only when the reader pushes field access into typed subcolumns: `dfv` speeds up **2.2×–4.1×** over shared Parquet files, while DuckDB 2.0 external Parquet sees **0×** speedup (even on files DuckDB itself wrote). Moving into native `.duckdb` storage makes DuckDB 2.0 fastest on Q1/Q3–Q6 (14–39 ms) until mixed `COUNT(DISTINCT)` breaks pushdown (200–300× regression on Q2/Q7). On writes, 6-field sparse shredding with `zstd(3)` + `rg256k` beats 5-field envelope on both speed and size (`1.673s` / `109.1 MiB` vs. `2.164s` / `114.9 MiB`) — results that directly accompanied merged upstream PR [`datafusion-contrib/datafusion-variant#226`](https://github.com/datafusion-contrib/datafusion-variant/pull/226).
+        figures:
+          - src: "assets/variant-read-dfv-vs-duckdb.png"
+            alt: "Cross-engine Parquet Variant read comparison across DataFusion dfv, DuckDB 1.5/2.0 external Parquet, and DuckDB 2.0 native VARIANT storage"
+            caption: "Capsules <code>014fb8f6</code> vs. <code>75e5b5b8</code> (<code>snappy_rg64k_sparse</code>, 1M Bluesky rows, 8 cores, replication 3) — generated directly by <code>sqlbenchdag plot --compare</code>. Shows DataFusion Variant subcolumn pushdown vs. DuckDB external Parquet and DuckDB 2.0 native <code>VARIANT</code> storage."
+          - src: "assets/variant-write-5dd448c0.png"
+            alt: "18-cell Parquet Variant write matrix across shredding depth, compression codec, and row group size"
+            caption: "Capsule <code>5dd448c0</code> (18 partitions × 3 reps, quiet host, matching merged <code>datafusion-variant#226</code>) — generated directly by <code>sqlbenchdag plot 5dd448c0</code>. Under <code>zstd(3)</code> + <code>rg256k</code>, 6-field sparse beats 5-field envelope on both latency and output size."
+        links:
+          - text: "Upstream PR datafusion-variant#226 (merged)"
+            url: "https://github.com/datafusion-contrib/datafusion-variant/pull/226"
+          - text: "Read capsule 014fb8f6"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/014fb8f6"
+          - text: "Write capsule 5dd448c0"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/5dd448c0"
+      - id: quack-study
+        title: "Measuring Quack — DuckDB's client-server protocol against PostgreSQL"
+        short_title: "Quack Protocol Study"
+        blurb: "Pushdown holds a bounded ~2× overhead and beats PostgreSQL 4.4×–13.2× on analytical aggregations; attach mode degrades from 2.6× to 9.5× with scan size."
+        activity: research
+        tags: [benchmarking, content-addressing, cold-cache-measurement, duckdb, postgresql, sql]
+        description: |
+          Controlled cold-cache study in **sqlbenchdag** comparing DuckDB-over-Quack (`pushdown` vs. `attach` execution modes) against in-process DuckDB and containerized PostgreSQL from 100K to 10M rows. All four published Quack capsules carry SHA-256 `integrity.seal` digests and OpenTimestamps proofs anchored to Bitcoin.
+        figures:
+          - src: "assets/quack-vs-postgres.png"
+            alt: "DuckDB-over-Quack vs PostgreSQL, query duration by table size"
+            caption: "Capsule <code>902d1277</code> — DuckDB-over-Quack (pushdown) against PostgreSQL: 4.4× at 100K rows, 6.1× at 1M, 13.2× at 10M. Bands are replication min–max, cold cache, arm64, 8 cores, DuckDB 1.5.3. Caveat disclosed in the config: PostgreSQL pays a macOS Docker-VM tax on this bench."
+          - src: "assets/quack-execution-modes.png"
+            alt: "Quack attach mode vs pushdown vs in-process DuckDB"
+            caption: "Capsule <code>b8e2bfaf</code> — attach-mode overhead grows with scan size (2.6× at 100K → 9.5× at 10M); pushdown stays flat at ~2×. Attach mode streams table data client-side; pushdown ships only results. The residual 2× traced to reduced server-side parallelism, not transport (capsule <code>25b0e134</code>)."
+        links:
+          - text: "Capsule 902d1277"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/902d1277"
+          - text: "Capsule b8e2bfaf"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf"
       - id: sql-behaviour
         title: "SQL behaviour under measurement"
         short_title: "SQL Behaviour"
