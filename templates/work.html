@@ -59,11 +59,18 @@
       <a class="tag" href="tags.html#{{ t|concept_anchor }}">{{ t|concept_label }}</a>
       {% endfor %}
     </div>
-    {% if item.links %}
+    {% set item_articles = articles_by_work.get(item.id, []) %}
+    {% set existing_urls = (item.links or [])|map(attribute='url')|list %}
+    {% if item.links or item_articles %}
     <div class="links">
-      {% for lnk in item.links %}
+      {% for lnk in item.links or [] %}
       <a href="{{ lnk.url }}" target="_blank" rel="noopener">{{ lnk.text }}</a>
       {% endfor %}
+      {% if item_articles|length == 1 and item_articles[0].url not in existing_urls %}
+      <a href="{{ item_articles[0].url }}" target="_blank" rel="noopener">Article</a>
+      {% elif item_articles|length > 1 %}
+      <a href="writing.html?project={{ item.id }}">Articles ({{ item_articles|length }})</a>
+      {% endif %}
     </div>
     {% endif %}
     {% if item.packages or item.posture_badge %}

@@ -486,3 +486,29 @@ h2.found { font-size:17px; font-weight:700; letter-spacing:0.3px; color:var(--in
 .recognition-list .recognition { margin-top:12px }
 
 .recognition-list .recognition .recognition-badge { margin:0 0 8px }
+
+/* Writing view toggle (Chronological vs. By topic) and project deep-link banner */
+.writing-toolbar { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:28px }
+.writing-toolbar .lede { margin:0; flex:1; min-width:260px }
+.view-toggle { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:var(--panel); flex-shrink:0 }
+.toggle-btn {
+  appearance:none; border:none; background:transparent; color:var(--mid);
+  font:13.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  font-weight:500; padding:8px 14px; cursor:pointer; transition:background 0.15s, color 0.15s;
+}
+.toggle-btn + .toggle-btn { border-left:1px solid var(--line) }
+.toggle-btn:hover { color:var(--ink); background:#eef1f5 }
+.toggle-btn.active { background:var(--ink); color:#fff; cursor:default }
+.filter-banner {
+  display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  background:var(--accent-soft); border:1px solid #c7ddf2; border-left:4px solid var(--accent);
+  border-radius:6px; padding:11px 16px; margin-bottom:28px; font-size:14.5px; color:var(--ink);
+}
+.filter-banner[hidden] { display:none }
+.filter-reset {
+  appearance:none; border:1px solid var(--accent); background:var(--bg); color:var(--accent);
+  border-radius:5px; padding:5px 12px; font-size:13.5px; font-weight:600; cursor:pointer;
+}
+.filter-reset:hover { background:var(--accent); color:#fff }
+.writing-group { margin-bottom:36px }
+.writing-group:last-child { margin-bottom:0 }

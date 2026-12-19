@@ -1,7 +1,7 @@
 """Generate work.html from data/work.yaml using Jinja2 templates."""
 import pathlib
 import re
-from model import load_taxonomy, load_upstream_issues, load_work_sections
+from model import load_articles, load_taxonomy, load_upstream_issues, load_work_sections
 from page import render_template, AUTHOR
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -9,6 +9,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 vocab = load_taxonomy()
 sections = load_work_sections(vocab)
 upstream_issues = load_upstream_issues()
+articles = load_articles(vocab)
+articles_by_work = {}
+for art in articles:
+    for wid in art.work_ids or []:
+        articles_by_work.setdefault(wid, []).append(art)
 upstream_orgs = []
 seen_orgs = set()
 for issue in upstream_issues:
@@ -49,6 +54,7 @@ doc = render_template(
     upstream_issues=upstream_issues,
     upstream_orgs=upstream_orgs,
     work_short_titles=work_short_titles,
+    articles_by_work=articles_by_work,
     section_tips=section_tips
 )
 

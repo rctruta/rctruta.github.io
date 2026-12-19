@@ -2,31 +2,50 @@
 
 {% block content %}
 <section><div class="wrap">
-  <p class="lede">{{ articles|length }} pieces. Each one makes a claim I would defend, and links to the work behind it where there is work behind it.</p>
-
-  {% for y in years %}
-  <h2 id="y{{ y }}">{{ y }}</h2>
-  {% for a in articles %}
-    {% if a.date.startswith(y) %}
-  <div class="proj" id="{{ a.id }}">
-    <h3><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title }}</a>
-    <span class="meta">{{ a.platform }} &middot; {{ a.date|when }}</span></h3>
-    <p>{{ a.argues }}</p>
-    <div class="tags">
-      {% for t in a.tags %}
-      <a class="tag" href="tags.html#{{ t|concept_anchor }}">{{ t|concept_label }}</a>
-      {% endfor %}
+  <div class="writing-toolbar" data-pagefind-ignore>
+    <p class="lede">{{ articles|length }} pieces. Each one makes a claim I would defend, and links to the work behind it where there is work behind it.</p>
+    <div class="view-toggle" role="group" aria-label="Sort writing view">
+      <button type="button" class="toggle-btn active" data-writing-view="chrono" aria-pressed="true">Chronological</button>
+      <button type="button" class="toggle-btn" data-writing-view="topic" aria-pressed="false">By topic</button>
     </div>
-    {% if a.repoURL %}
-    <div class="links">
-      <a href="{{ a.repoURL }}" target="_blank" rel="noopener">Companion repository</a>
-    </div>
-    {% endif %}
   </div>
-    {% endif %}
+  <div class="filter-banner" id="writing-filter-banner" hidden data-pagefind-ignore>
+    <span id="writing-filter-text"></span>
+    <button type="button" class="filter-reset" id="writing-filter-reset">Show all {{ articles|length }}</button>
+  </div>
+
+  <div id="writing-list">
+  {% for y in years %}
+  <div class="writing-group" data-group-kind="year" data-group-key="{{ y }}">
+    <h2 id="y{{ y }}">{{ y }}</h2>
+    {% for a in articles %}
+      {% if a.date.startswith(y) %}
+    <div class="proj" id="{{ a.id }}" data-year="{{ a.date[:4] }}" data-topic="{{ article_topics[a.id] }}" data-works="{{ (a.work_ids or [])|join(',') }}">
+      <h3><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title }}</a>
+      <span class="meta">{{ a.platform }} &middot; {{ a.date|when }}</span></h3>
+      <p>{{ a.argues }}</p>
+      <div class="tags">
+        {% for t in a.tags %}
+        <a class="tag" href="tags.html#{{ t|concept_anchor }}">{{ t|concept_label }}</a>
+        {% endfor %}
+      </div>
+      {% if a.repoURL or a.work_ids %}
+      <div class="links">
+        {% if a.repoURL %}
+        <a href="{{ a.repoURL }}" target="_blank" rel="noopener">Companion repository</a>
+        {% endif %}
+        {% for wid in a.work_ids or [] %}
+        <a href="work.html#{{ wid }}">Project: {{ work_labels[wid] }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+      {% endif %}
+    {% endfor %}
+    <p class="totop"><a href="#top">&uarr; Top</a></p>
+  </div>
   {% endfor %}
-  <p class="totop"><a href="#top">&uarr; Top</a></p>
-  {% endfor %}
+  </div>
 
   <div class="contact-card" style="margin-top: 36px;">
     <div>
@@ -38,4 +57,6 @@
     </div>
   </div>
 </div></section>
+<script type="application/json" id="writing-meta">{{ writing_meta_json|safe }}</script>
+<script src="assets/writing_view.js" defer></script>
 {% endblock %}

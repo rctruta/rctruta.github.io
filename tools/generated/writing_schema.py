@@ -20,6 +20,9 @@ class Article(BaseModel):
         ..., min_length=1
     )
     repoURL: constr(pattern=r'\S', min_length=1, strict=True) | None = None
+    work_ids: (
+        list[constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)] | None
+    ) = Field(None, description='Optional foreign keys referencing project IDs in data/work.yaml.', min_length=1)
 
 
 class PortfolioWritingDocument(RootModel[list[Article]]):
