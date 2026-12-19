@@ -182,6 +182,14 @@ class TestContracts(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'unknown work ID'):
             validate_records('work', data, self.taxonomy)
 
+    def test_writing_unknown_work_id_rejected(self):
+        from contracts import validate_writing_work_refs
+        work = read_document('work')
+        writing = read_document('writing')
+        writing[0]['work_ids'] = ['nonexistent-work-item']
+        with self.assertRaisesRegex(ContractError, 'unknown work ID'):
+            validate_writing_work_refs(writing, work)
+
 
 if __name__ == '__main__':
     unittest.main()

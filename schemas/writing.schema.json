@@ -53,6 +53,16 @@
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        },
+        "work_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Optional foreign keys referencing project IDs in data/work.yaml."
         }
       },
       "required": [

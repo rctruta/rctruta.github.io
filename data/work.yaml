@@ -239,7 +239,7 @@ sections:
           A deterministic matrix engine runs a 2x2 factorial at temperature 0 with replication,
           sweeping model, adversary status and thinking budget, and grades every run by rule. The
           corpus is 416 traces across frontier and local models — GPT-4.1, Gemini 3.1 Pro, Claude
-          Opus 4.6, Cohere Command-R, Groq, HuggingFace, and Ollama running llama3, mistral and
+          Opus 4.6, Cohere Command A (`command-a-03-2025`), Groq, HuggingFace, and Ollama running llama3, mistral and
           gemma2 on my own machine. Running the same scenarios locally is what makes the sweep
           affordable to replicate rather than a one-off purchase.
 
@@ -275,8 +275,6 @@ sections:
             url: "https://github.com/rctruta/sql-benchmarks-dagster"
           - text: "PyPI"
             url: "https://pypi.org/project/sqlbenchdag/"
-          - text: "Write-up"
-            url: "https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client"
         package_order: 1
         packages:
           - registry: PyPI

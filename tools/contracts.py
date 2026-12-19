@@ -256,10 +256,25 @@ def index_records():
     return records
 
 
+def validate_writing_work_refs(writing, work):
+    """Enforce foreign-key integrity from data/writing.yaml work_ids -> data/work.yaml project IDs."""
+    project_ids = {
+        item['id']
+        for section in work['sections']
+        for item in section['items']
+    }
+    for i, record in enumerate(writing):
+        for wid in record.get('work_ids', []):
+            if wid not in project_ids:
+                fail('data/writing.yaml', f'record[{i}] ({record["id"]}).work_ids', f'unknown work ID {wid!r}')
+
+
 def validate_all():
     taxonomy_document()
+    docs = {}
     for name in ('work', 'writing', 'appearances', 'teaching'):
-        content_document(name)
+        docs[name] = content_document(name)
+    validate_writing_work_refs(docs['writing'], docs['work'])
     index_records()
 
 
