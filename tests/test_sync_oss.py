@@ -3,6 +3,8 @@ import base64
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
+import urllib.error
 
 import yaml
 
@@ -291,6 +293,106 @@ class TestSyncOss(unittest.TestCase):
                 "Zero-dependency analyzer for catching semantic bugs.",
                 added["description"].strip(),
             )
+
+    def test_github_get_retries_transient_5xx_and_recovers(self):
+        class _FakeResp:
+            def __init__(self, status, reason, body, retry_after=None):
+                self.status = status
+                self.reason = reason
+                self._body = body
+                self.headers = {"Retry-After": retry_after} if retry_after else {}
+
+            def read(self):
+                return self._body
+
+            def getheader(self, name, default=None):
+                return self.headers.get(name, default)
+
+        responses = [
+            _FakeResp(503, "Service Unavailable", b"{}"),
+            _FakeResp(504, "Gateway Timeout", b"{}", retry_after="2"),
+            _FakeResp(200, "OK", b'{"ok": true}'),
+        ]
+        sleeps = []
+
+        class _FakeConn:
+            def __init__(self, host, port=443, timeout=20):
+                self.closed = False
+
+            def request(self, method, path, headers=None):
+                pass
+
+            def getresponse(self):
+                return responses.pop(0)
+
+            def close(self):
+                self.closed = True
+
+        with mock.patch.object(sync_oss, "HTTPSConnection", _FakeConn):
+            result = sync_oss.github_get(
+                "https://api.github.com/repos/apache/datafusion",
+                max_attempts=4,
+                base_delay=1.0,
+                sleep_fn=sleeps.append,
+            )
+        self.assertEqual({"ok": True}, result)
+        self.assertEqual([1.0, 2.0], sleeps)
+
+    def test_github_get_does_not_retry_client_4xx_and_raises_after_exhausting_5xx(self):
+        class _FakeResp:
+            def __init__(self, status, reason):
+                self.status = status
+                self.reason = reason
+                self.headers = {}
+
+            def read(self):
+                return b"{}"
+
+            def getheader(self, name, default=None):
+                return None
+
+        calls = []
+
+        def _make_conn(status, reason):
+            class _FakeConn:
+                def __init__(self, host, port=443, timeout=20):
+                    calls.append(status)
+
+                def request(self, method, path, headers=None):
+                    pass
+
+                def getresponse(self):
+                    return _FakeResp(status, reason)
+
+                def close(self):
+                    pass
+
+            return _FakeConn
+
+        sleeps = []
+        with mock.patch.object(sync_oss, "HTTPSConnection", _make_conn(404, "Not Found")):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                sync_oss.github_get(
+                    "https://api.github.com/repos/apache/datafusion",
+                    max_attempts=4,
+                    sleep_fn=sleeps.append,
+                )
+        self.assertEqual(404, ctx.exception.code)
+        self.assertEqual([404], calls)
+        self.assertEqual([], sleeps)
+
+        calls.clear()
+        with mock.patch.object(sync_oss, "HTTPSConnection", _make_conn(503, "Service Unavailable")):
+            with self.assertRaises(urllib.error.HTTPError) as ctx2:
+                sync_oss.github_get(
+                    "https://api.github.com/repos/apache/datafusion",
+                    max_attempts=3,
+                    base_delay=0.5,
+                    sleep_fn=sleeps.append,
+                )
+        self.assertEqual(503, ctx2.exception.code)
+        self.assertEqual([503, 503, 503], calls)
+        self.assertEqual([0.5, 1.0], sleeps)
 
 
 if __name__ == "__main__":
