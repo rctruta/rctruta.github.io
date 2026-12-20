@@ -10,32 +10,141 @@
   </div>
 </div></div></div></header>
 
-<section><div class="wrap">
+<section class="praise-band"><div class="wrap">
   <blockquote class="praise">
     <p>&ldquo;{{ home.praise.quote|format_inline|safe }}&rdquo;</p>
     <cite><a href="{{ home.praise.author_url }}" target="_blank" rel="noopener">{{ home.praise.author }}</a>, {{ home.praise.source }} &mdash; <em><a href="{{ home.praise.work_url }}" target="_blank" rel="noopener">{{ home.praise.work }}</a></em></cite>
   </blockquote>
-  <p class="subtext" style="margin-top: -18px; margin-bottom: 30px; font-size: 15px;"><a href="teaching.html#testimonials">{{ testimonial_count }} {{ home.testimonials_link }} &rarr;</a></p>
-<!--
-  {% if recognitions %}
-  <h2 class="found">Found and chosen by others</h2>
-  <div class="recognition-list">
-    {% for e in recognitions %}
-    <div class="recognition">
-      {% if e.r.badge %}
-      <a class="recognition-badge" href="{{ e.r.url }}" target="_blank" rel="noopener"><img src="{{ e.r.badge }}" alt="{{ e.r.badge_alt or e.r.who }}" loading="lazy" width="380" height="200"></a>
-      {% endif %}
-      <span class="recognition-who">{{ e.r.who }}</span>
-      <span class="recognition-date">{{ e.r.date }}</span>
-      on <a href="work.html#{{ e.item.id }}">{{ e.item.title }}</a>
+  <p class="subtext" style="margin-top: -18px; margin-bottom: 0; font-size: 15px;"><a href="teaching.html#testimonials">{{ testimonial_count }} {{ home.testimonials_link }} &rarr;</a></p>
+</div></section>
+
+<section id="selected-work"><div class="wrap">
+  <div class="cs-sec-head">
+    <div>
+      <h2>Selected work</h2>
+      <p class="cs-sec-sub">Problem, engineering decision, and verified outcome &mdash; projected from schema-validated project contracts. <a href="work.html">Full archive &rarr;</a></p>
     </div>
+  </div>
+
+  <div class="cs-grid">
+    {% for card in case_cards %}
+    {% set item = card.item %}
+    {% set cs = item.case_study %}
+    <article class="cs-card{% if card.is_lead %} cs-card--lead{% endif %}" aria-labelledby="card-{{ item.id }}">
+      <div class="cs-head">
+        <span class="cs-idx">{{ card.index_label }} &middot; {{ card.section.title }}</span>
+        {% if item.packages %}
+        <div class="cs-pkgs">
+          {% for pkg in item.packages %}
+          <a class="cs-pkg-pill" href="{{ pkg.url }}" target="_blank" rel="noopener">{{ pkg.registry }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <h3 class="cs-title" id="card-{{ item.id }}"><a href="work.html#{{ item.id }}">{{ item.short_title }}</a></h3>
+
+      {% if cs.metric %}
+      <div class="cs-metric-block">
+        <span class="cs-metric">{{ cs.metric }}</span>
+        {% if cs.metric_sub %}<span class="cs-metric-sub">{{ cs.metric_sub }}</span>{% endif %}
+      </div>
+      {% endif %}
+
+      <dl class="cs-story">
+        <div><dt>Problem</dt><dd>{{ cs.problem|format_inline|safe }}</dd></div>
+        <div><dt>Decision</dt><dd>{{ cs.decision|format_inline|safe }}</dd></div>
+        <div><dt>Outcome</dt><dd>{{ cs.outcome|format_inline|safe }}</dd></div>
+      </dl>
+
+      {% if card.children %}
+      <div class="cs-studies">
+        <div class="cs-studies-head">
+          <span class="cs-studies-label">Studies run in this lab ({{ card.total_children }})</span>
+          {% if card.total_children > card.children|length %}
+          <a class="cs-studies-all" href="work.html#{{ card.section.id }}">View all {{ card.total_children }} studies &rarr;</a>
+          {% endif %}
+        </div>
+        <div class="cs-subgrid">
+          {% for child in card.children %}
+          {% set citem = child.item %}
+          {% set ccs = citem.case_study %}
+          <div class="cs-subcard">
+            <div class="cs-subcard-top">
+              <a class="cs-subcard-title" href="work.html#{{ citem.id }}">{{ citem.short_title }}</a>
+              {% if ccs and ccs.metric %}<span class="cs-subcard-metric">{{ ccs.metric }}</span>{% endif %}
+            </div>
+            <p class="cs-subcard-body">{{ (ccs.outcome if ccs else citem.one_line)|format_inline|safe }}</p>
+            <div class="cs-subcard-links">
+              <a href="work.html#{{ citem.id }}">Study details &rarr;</a>
+              {% if child.articles %}
+              <a href="{{ child.articles[0].url }}" target="_blank" rel="noopener">Article</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if cs.guardrails or cs.wont_do %}
+      <details class="cs-boundaries">
+        <summary>Guardrails &amp; boundaries</summary>
+        <div class="cs-boundaries-body">
+          {% if cs.guardrails %}
+          <div class="cs-b-group">
+            <div class="cs-b-label">Enforced guardrails</div>
+            <ul>{% for g in cs.guardrails %}<li>{{ g|format_inline|safe }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+          {% if cs.wont_do %}
+          <div class="cs-b-group">
+            <div class="cs-b-label">What it won&rsquo;t do</div>
+            <ul>{% for w in cs.wont_do %}<li>{{ w|format_inline|safe }}</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+
+      <div class="cs-foot">
+        <a href="work.html#{{ item.id }}">Full write-up &rarr;</a>
+        {% if card.repo_url %}
+        <a href="{{ card.repo_url }}" target="_blank" rel="noopener">GitHub</a>
+        {% endif %}
+        {% if card.articles|length == 1 %}
+        <a href="{{ card.articles[0].url }}" target="_blank" rel="noopener">Article</a>
+        {% elif card.articles|length > 1 %}
+        <a href="writing.html?project={{ item.id }}">Articles ({{ card.articles|length }})</a>
+        {% endif %}
+      </div>
+    </article>
     {% endfor %}
   </div>
-  {% endif %}
--->
-  <ul class="clean">
-    {% for nav in config.navigation %}
-    <li><span class="what"><a href="{{ nav.href }}"><strong>{{ nav.label }}</strong></a> &mdash; {{ nav.description }}</span></li>
+</div></section>
+
+<section id="upstream"><div class="wrap">
+  <div class="cs-sec-head">
+    <div>
+      <h2>Upstream open-source contributions</h2>
+      <p class="cs-sec-sub">
+        <strong>{{ upstream_summary.merged_count }} merged PRs</strong>{% if upstream_summary.open_pr_count %} &middot; {{ upstream_summary.open_pr_count }} open PRs{% endif %}{% if upstream_summary.issue_count %} &middot; {{ upstream_summary.issue_count }} upstream issues{% endif %} across {{ upstream_summary.repos|length }} repositories.
+      </p>
+    </div>
+    <div class="up-actions">
+      <a href="work.html#upstream-issues">All {{ upstream_summary.total }} tracked &rarr;</a>
+      <a href="graph/index.html">Interactive graph &rarr;</a>
+    </div>
+  </div>
+
+  <ul class="up-strip">
+    {% for pr in upstream_summary.merged_prs %}
+    <li class="up-row">
+      <span class="up-badge">merged</span>
+      <span class="up-repo">{{ pr.repo }}#{{ pr.pr_number or pr.number }}</span>
+      <a class="up-title" href="{{ pr.pr_url or pr.url }}" target="_blank" rel="noopener">{{ pr.title|format_inline|safe }}</a>
+      <span class="up-date">{{ pr.closed_date or pr.date }}</span>
+    </li>
     {% endfor %}
   </ul>
 </div></section>

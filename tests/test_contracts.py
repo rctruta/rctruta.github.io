@@ -190,6 +190,57 @@ class TestContracts(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'unknown work ID'):
             validate_writing_work_refs(writing, work)
 
+    def test_work_parent_id_fk_self_loop_and_depth_rejected(self):
+        # Unknown parent_id
+        data = read_document('work')
+        data['sections'][0]['items'][0]['parent_id'] = 'does-not-exist'
+        with self.assertRaisesRegex(ContractError, 'unknown parent work ID'):
+            validate_records('work', data, self.taxonomy)
+
+        # Self-referencing parent_id
+        data = read_document('work')
+        first = data['sections'][0]['items'][0]
+        first['parent_id'] = first['id']
+        with self.assertRaisesRegex(ContractError, 'cannot reference itself'):
+            validate_records('work', data, self.taxonomy)
+
+        # Depth > 1 (grandchild) rejected
+        data = read_document('work')
+        items = data['sections'][0]['items']
+        items[1]['parent_id'] = items[0]['id']
+        items[2]['parent_id'] = items[1]['id']
+        with self.assertRaisesRegex(ContractError, 'depth > 1'):
+            validate_records('work', data, self.taxonomy)
+
+    def test_work_case_study_order_and_draft_constraints(self):
+        sample_cs = {
+            'problem': 'Concrete problem.',
+            'decision': 'Concrete decision.',
+            'outcome': 'Concrete outcome.',
+        }
+        # Top-level case_study without explicit order rejected
+        data = read_document('work')
+        data['sections'][0]['items'][0]['case_study'] = dict(sample_cs)
+        with self.assertRaisesRegex(ContractError, 'requires explicit order'):
+            validate_records('work', data, self.taxonomy)
+
+        # Duplicate top-level case_study order rejected
+        data = read_document('work')
+        data['sections'][0]['items'][0]['case_study'] = {**sample_cs, 'order': 99}
+        data['sections'][0]['items'][1]['case_study'] = {**sample_cs, 'order': 99}
+        with self.assertRaisesRegex(ContractError, 'duplicate top-level case_study order'):
+            validate_records('work', data, self.taxonomy)
+
+        # Unapproved draft marker in case_study rejected
+        data = read_document('work')
+        data['sections'][0]['items'][0]['case_study'] = {
+            **sample_cs,
+            'order': 99,
+            'decision': '[YOURS: fill in]',
+        }
+        with self.assertRaisesRegex(ContractError, 'unapproved draft'):
+            validate_records('work', data, self.taxonomy)
+
 
 if __name__ == '__main__':
     unittest.main()

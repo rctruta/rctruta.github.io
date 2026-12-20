@@ -190,7 +190,48 @@ def validate_records(name, data, taxonomy):
             if 'badge' in recognition:
                 validate_reference(recognition['badge'], source, path + '.badge', external_only=True)
     if name == 'work':
-        project_ids = {record['id'] for record in records}
+        by_id = {record['id']: record for record in records}
+        project_ids = set(by_id)
+        top_card_orders = {}
+        child_card_orders = {}
+        for i, record in enumerate(records):
+            path = f'record[{i}] ({record["id"]})'
+            pid = record.get('parent_id')
+            if pid is not None:
+                if pid == record['id']:
+                    fail(source, path + '.parent_id', 'project cannot reference itself as parent_id')
+                if pid not in by_id:
+                    fail(source, path + '.parent_id', f'unknown parent work ID {pid!r}')
+                if by_id[pid].get('parent_id') is not None:
+                    fail(source, path + '.parent_id', f'parent hierarchy depth > 1 via {pid!r}')
+            cs = record.get('case_study')
+            if cs is not None:
+                for field in ('metric', 'metric_sub', 'problem', 'decision', 'outcome'):
+                    if '[YOURS' in cs.get(field, ''):
+                        fail(source, f'{path}.case_study.{field}', 'unapproved draft is not exportable text')
+                for field in ('guardrails', 'wont_do'):
+                    if any('[YOURS' in entry for entry in cs.get(field, [])):
+                        fail(source, f'{path}.case_study.{field}', 'unapproved draft is not exportable text')
+                order = cs.get('order')
+                if pid is None:
+                    if order is None:
+                        fail(source, path + '.case_study.order', 'top-level case_study requires explicit order')
+                    if order in top_card_orders:
+                        fail(
+                            source,
+                            path + '.case_study.order',
+                            f'duplicate top-level case_study order {order} (also used by {top_card_orders[order]!r})',
+                        )
+                    top_card_orders[order] = record['id']
+                elif order is not None:
+                    seen_orders = child_card_orders.setdefault(pid, {})
+                    if order in seen_orders:
+                        fail(
+                            source,
+                            path + '.case_study.order',
+                            f'duplicate child case_study order {order} under {pid!r} (also used by {seen_orders[order]!r})',
+                        )
+                    seen_orders[order] = record['id']
         for i, issue in enumerate(data.get('upstream_issues', [])):
             path = f'upstream_issues[{i}] ({issue["repo"]}#{issue["number"]})'
             if issue['id'] in seen:

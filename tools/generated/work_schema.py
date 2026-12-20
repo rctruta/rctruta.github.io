@@ -100,6 +100,27 @@ class UpstreamIssue(BaseModel):
     pr_url: constr(pattern=r'\S', min_length=1, strict=True) | None = None
 
 
+class CaseStudy(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    order: conint(ge=1, strict=True) | None = Field(
+        None,
+        description='Display order among peer case-study cards (required and unique for top-level featured cards).',
+    )
+    metric: constr(pattern=r'\S', min_length=1, strict=True) | None = None
+    metric_sub: constr(pattern=r'\S', min_length=1, strict=True) | None = None
+    problem: constr(pattern=r'\S', min_length=1, strict=True)
+    decision: constr(pattern=r'\S', min_length=1, strict=True)
+    outcome: constr(pattern=r'\S', min_length=1, strict=True)
+    guardrails: list[constr(pattern=r'\S', min_length=1, strict=True)] | None = Field(
+        None, min_length=1
+    )
+    wont_do: list[constr(pattern=r'\S', min_length=1, strict=True)] | None = Field(
+        None, min_length=1
+    )
+
+
 class Project(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -129,6 +150,16 @@ class Project(BaseModel):
     date: StrictStr | None = Field(
         None,
         description='Optional genuine date; never supplied by a default or inferred from build time.',
+    )
+    parent_id: constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True) | None = (
+        Field(
+            None,
+            description='Optional foreign key to a parent project ID (e.g., an empirical study belonging to a parent lab).',
+        )
+    )
+    case_study: CaseStudy | None = Field(
+        None,
+        description='Optional structured Problem -> Decision -> Outcome card for curated homepage and nested study projections.',
     )
 
 
