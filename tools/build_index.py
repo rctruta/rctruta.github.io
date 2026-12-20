@@ -2,6 +2,7 @@
 import html
 import json
 import pathlib
+from urllib.parse import urlparse
 from config_loader import load_config
 from model import (
     count_testimonials,
@@ -39,7 +40,11 @@ upstream_issues = load_upstream_issues()
 
 def _primary_repo_url(item) -> str | None:
     for lnk in item.links or []:
-        if "github.com/" in lnk.url and "/pull/" not in lnk.url and "/issues/" not in lnk.url and "/tree/" not in lnk.url:
+        parsed = urlparse(lnk.url)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() != "github.com":
+            continue
+        parts = [seg for seg in parsed.path.split("/") if seg]
+        if len(parts) == 2:
             return lnk.url
     return None
 
@@ -101,18 +106,26 @@ def _build_case_study_cards(sections, articles, featured_ids=None):
     return top_cards
 
 
+def _github_kind(url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "github.com":
+        return ""
+    parts = [seg for seg in parsed.path.split("/") if seg]
+    return parts[2] if len(parts) >= 4 else ""
+
+
 def _build_upstream_summary(upstream_issues):
     merged_prs = [
         iss for iss in upstream_issues
-        if iss.state == "merged" and ("/pull/" in iss.url or iss.pr_url)
+        if iss.state == "merged" and (_github_kind(iss.url) == "pull" or bool(iss.pr_url))
     ]
     open_prs = [
         iss for iss in upstream_issues
-        if iss.state == "open" and ("/pull/" in iss.url or iss.pr_url)
+        if iss.state == "open" and (_github_kind(iss.url) == "pull" or bool(iss.pr_url))
     ]
     issues_only = [
         iss for iss in upstream_issues
-        if "/issues/" in iss.url and not (iss.state == "merged" and iss.pr_url)
+        if _github_kind(iss.url) == "issues" and not (iss.state == "merged" and iss.pr_url)
     ]
     repos = list(dict.fromkeys(iss.repo for iss in upstream_issues))
     return {
