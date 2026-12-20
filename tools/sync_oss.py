@@ -14,12 +14,14 @@ Preserves all existing prose, comments, indentation, and curated fields untouche
 """
 import argparse
 import base64
+import http.client
 from http.client import HTTPSConnection
 import json
 import os
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 
@@ -64,9 +66,22 @@ def default_author_from_config():
 
 
 ALLOWED_API_HOSTS = frozenset({"api.github.com"})
+TRANSIENT_HTTP_STATUS = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_DELAY_SECONDS = 30.0
 
 
-def github_get(url, token=None):
+def _retry_delay_seconds(attempt, base_delay, retry_after_header=None):
+    if retry_after_header:
+        try:
+            parsed = float(str(retry_after_header).strip())
+            if parsed >= 0:
+                return min(parsed, MAX_RETRY_DELAY_SECONDS)
+        except ValueError:
+            pass
+    return min(float(base_delay) * (2**attempt), MAX_RETRY_DELAY_SECONDS)
+
+
+def github_get(url, token=None, max_attempts=4, base_delay=1.0, sleep_fn=time.sleep):
     parsed = urllib.parse.urlsplit(str(url))
     host = (parsed.hostname or "").lower()
     if parsed.scheme != "https" or host not in ALLOWED_API_HOSTS:
@@ -81,18 +96,38 @@ def github_get(url, token=None):
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    conn = HTTPSConnection(host, port=parsed.port or 443, timeout=20)
-    try:
-        conn.request("GET", req_path, headers=headers)
-        resp = conn.getresponse()
-        body = resp.read()
-        if resp.status >= 400:
-            raise urllib.error.HTTPError(str(url), resp.status, resp.reason, resp.headers, None)
-        if resp.status >= 300:
-            raise urllib.error.URLError(f"Unexpected redirect HTTP {resp.status} from {host}")
-        return json.loads(body.decode("utf-8"))
-    finally:
-        conn.close()
+
+    attempts = max(1, int(max_attempts))
+    for attempt in range(attempts):
+        conn = HTTPSConnection(host, port=parsed.port or 443, timeout=20)
+        try:
+            conn.request("GET", req_path, headers=headers)
+            resp = conn.getresponse()
+            body = resp.read()
+            if resp.status in TRANSIENT_HTTP_STATUS and attempt < attempts - 1:
+                delay = _retry_delay_seconds(
+                    attempt, base_delay, resp.getheader("Retry-After")
+                )
+                sleep_fn(delay)
+                continue
+            if resp.status >= 400:
+                raise urllib.error.HTTPError(
+                    str(url), resp.status, resp.reason, resp.headers, None
+                )
+            if resp.status >= 300:
+                raise urllib.error.URLError(
+                    f"Unexpected redirect HTTP {resp.status} from {host}"
+                )
+            return json.loads(body.decode("utf-8"))
+        except urllib.error.URLError:
+            raise
+        except (http.client.HTTPException, OSError, TimeoutError) as exc:
+            if attempt < attempts - 1:
+                sleep_fn(_retry_delay_seconds(attempt, base_delay))
+                continue
+            raise urllib.error.URLError(str(exc)) from exc
+        finally:
+            conn.close()
 
 
 def iso_date(timestamp):
