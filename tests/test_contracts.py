@@ -213,18 +213,13 @@ class TestContracts(unittest.TestCase):
             validate_records('work', data, self.taxonomy)
 
     def test_work_case_study_order_and_draft_constraints(self):
+        from contracts import validate_home_featured_work
         sample_cs = {
             'problem': 'Concrete problem.',
             'decision': 'Concrete decision.',
             'outcome': 'Concrete outcome.',
         }
-        # Top-level case_study without explicit order rejected
-        data = read_document('work')
-        data['sections'][0]['items'][0]['case_study'] = dict(sample_cs)
-        with self.assertRaisesRegex(ContractError, 'requires explicit order'):
-            validate_records('work', data, self.taxonomy)
-
-        # Duplicate top-level case_study order rejected
+        # Duplicate optional top-level case_study order rejected
         data = read_document('work')
         data['sections'][0]['items'][0]['case_study'] = {**sample_cs, 'order': 99}
         data['sections'][0]['items'][1]['case_study'] = {**sample_cs, 'order': 99}
@@ -235,11 +230,19 @@ class TestContracts(unittest.TestCase):
         data = read_document('work')
         data['sections'][0]['items'][0]['case_study'] = {
             **sample_cs,
-            'order': 99,
             'decision': '[YOURS: fill in]',
         }
         with self.assertRaisesRegex(ContractError, 'unapproved draft'):
             validate_records('work', data, self.taxonomy)
+
+        # home.yaml featured_work FK validation (unknown ID, child item, item without case_study)
+        work = read_document('work')
+        with self.assertRaisesRegex(ContractError, 'unknown work ID'):
+            validate_home_featured_work({'featured_work': ['nonexistent']}, work)
+        with self.assertRaisesRegex(ContractError, 'cannot be featured at top level'):
+            validate_home_featured_work({'featured_work': ['parquet-variant-study']}, work)
+        with self.assertRaisesRegex(ContractError, 'has no case_study block'):
+            validate_home_featured_work({'featured_work': ['site-infrastructure']}, work)
 
 
 if __name__ == '__main__':

@@ -18,3 +18,12 @@ testimonials_link: "testimonials from students, engineers and faculty"
 google_site_verification: "8588ZYaFgT2ic6Kd_lzVDzthAJbSs46iDN_cd0h7c8I"
 
 job_title: "Independent Researcher & Solutions Architect"
+
+featured_work:
+  - sqlbenchdag
+  - contribeross
+  - ashby-location-filter
+  - ai-sec-gate
+  - agent-tools
+  - nodes26
+  - harness-bench

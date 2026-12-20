@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, constr
+from pydantic import BaseModel, ConfigDict, Field, constr
 
 
 class Praise(BaseModel):
@@ -29,3 +29,6 @@ class PortfolioHomeDocument(BaseModel):
     google_site_verification: constr(pattern=r'\S', min_length=1, strict=True)
     job_title: constr(pattern=r'\S', min_length=1, strict=True)
     praise: Praise
+    featured_work: (
+        list[constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)] | None
+    ) = Field(None, description='Ordered list of top-level work.yaml project IDs projected as homepage Case Study cards (auto-numbered 01..N).', min_length=1)

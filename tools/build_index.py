@@ -44,14 +44,15 @@ def _primary_repo_url(item) -> str | None:
     return None
 
 
-def _build_case_study_cards(sections, articles):
+def _build_case_study_cards(sections, articles, featured_ids=None):
     articles_by_work = {}
     for art in articles:
         for wid in art.work_ids or []:
             articles_by_work.setdefault(wid, []).append(art)
 
     children_by_parent = {}
-    top_cards = []
+    top_by_id = {}
+    default_order = []
     for sec in sections:
         for item in sec.items:
             if item.parent_id:
@@ -63,26 +64,36 @@ def _build_case_study_cards(sections, articles):
                     }
                 )
             elif item.case_study is not None:
-                top_cards.append(
-                    {
-                        "item": item,
-                        "section": sec,
-                        "repo_url": _primary_repo_url(item),
-                        "articles": articles_by_work.get(item.id, []),
-                    }
-                )
+                entry = {
+                    "item": item,
+                    "section": sec,
+                    "repo_url": _primary_repo_url(item),
+                    "articles": articles_by_work.get(item.id, []),
+                }
+                top_by_id[item.id] = entry
+                default_order.append(entry)
 
-    top_cards.sort(key=lambda c: c["item"].case_study.order)
+    if featured_ids:
+        top_cards = [top_by_id[wid] for wid in featured_ids if wid in top_by_id]
+    else:
+        default_order.sort(
+            key=lambda c: (
+                c["item"].case_study.order is None,
+                c["item"].case_study.order if c["item"].case_study.order is not None else 999,
+            )
+        )
+        top_cards = default_order
+
     for idx, card in enumerate(top_cards, start=1):
         pid = card["item"].id
         kids = children_by_parent.get(pid, [])
-        kids.sort(
-            key=lambda ch: (
-                ch["item"].case_study is None or ch["item"].case_study.order is None,
-                ch["item"].case_study.order if (ch["item"].case_study and ch["item"].case_study.order is not None) else 999,
-                ch["item"].short_title.lower(),
+        if any(ch["item"].case_study and ch["item"].case_study.order is not None for ch in kids):
+            kids.sort(
+                key=lambda ch: (
+                    ch["item"].case_study is None or ch["item"].case_study.order is None,
+                    ch["item"].case_study.order if (ch["item"].case_study and ch["item"].case_study.order is not None) else 999,
+                )
             )
-        )
         card["index_label"] = f"{idx:02d}"
         card["children"] = kids[:INLINE_CHILD_LIMIT]
         card["total_children"] = len(kids)
@@ -146,7 +157,7 @@ social.append(
 )
 social_html = "\n".join(social)
 
-case_cards = _build_case_study_cards(sections, articles)
+case_cards = _build_case_study_cards(sections, articles, featured_ids=home.featured_work)
 upstream_summary = _build_upstream_summary(upstream_issues)
 
 base_url = SITE_URL.rstrip("/")

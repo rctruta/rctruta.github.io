@@ -36,7 +36,6 @@ sections:
           - text: "harness-bench"
             url: "https://github.com/rctruta/harness-bench"
         case_study:
-          order: 6
           metric: "20.7×"
           metric_sub: "lower token cost via specialist state machine vs. monolith across 110+ graded runs"
           problem: "Agent deployments ship with prompts, skills, and MCP tools whose real token cost and failure modes are assumed rather than measured before rollout."
@@ -163,7 +162,6 @@ sections:
           url: "https://github.com/rctruta/ai-sec-gate/actions/workflows/ci.yml"
           alt: "ai-sec-gate live security posture badge for ai-sec-gate"
         case_study:
-          order: 4
           metric: "Level 4"
           metric_sub: "verified repository maturity across Python, JS/TS, Rust & SHA-pinned CI"
           problem: "Standard linters catch weak primitives like md5 or eval, yet miss semantic AI coding failures — plain sha256 password hashing, non-constant-time digest comparisons, unpinned CI actions, or hooks that fail open."
@@ -192,7 +190,6 @@ sections:
           - text: "Agent source-verification failure — issue #392"
             url: "https://github.com/neo4j-labs/agent-memory/issues/392"
         case_study:
-          order: 7
           metric: "16 / 17"
           metric_sub: "agent provenance calls silently returned 'Sources (0)' despite 4 stored graph links"
           problem: "Graph-backed agent memory is often assumed to prevent hallucination, yet schema-typed entities can still carry fabricated claims into downstream answers."
@@ -233,7 +230,6 @@ sections:
           url: "https://github.com/rctruta/ai-agent-utils/actions/workflows/ci.yml"
           alt: "ai-sec-gate live security posture badge for ai-agent-utils"
         case_study:
-          order: 5
           metric: "2 layers"
           metric_sub: "mechanical local git hooks + SHA-pinned remote CI backstop"
           problem: "Prose instructions in AGENTS.md or CLAUDE.md are routinely ignored by coding agents under context pressure, letting secrets, path leaks, and unverified numbers slip into commits."
@@ -348,9 +344,8 @@ sections:
             badge: "https://mcprush.com/badge/sql-benchmarks-lab-mcp/card.svg"
             badge_alt: "mcprush listing for SQL Benchmarks Lab MCP server: security A, trust score 94 out of 100"
         case_study:
-          order: 1
-          metric: "76 sealed capsules"
-          metric_sub: "across PostgreSQL, DuckDB, Apache DataFusion, Lance & TypeDB — SHA-256 verified via uvx"
+          metric: "SHA-256 sealed"
+          metric_sub: "every experiment capsule is content-addressed over config, SQL & measurement AST — verifiable offline via uvx"
           problem: "SQL engine benchmarks routinely drift across undocumented configs, shared-process warm caches, and busy host CPUs — leaving published performance claims impossible to reproduce or audit."
           decision: "Built an isolated cross-engine Dagster laboratory where every capsule is addressed by a SHA-256 fingerprint over its YAML config, normalized SQL, and measurement AST — paired with a Host Quietness Gate, ABBA interleaved runs, and a loopback HTTP/S3 range-read proxy."
           outcome: "Ships on PyPI and the official MCP Registry (16 agent tools), verifies sealed capsules offline without cloning (uvx sqlbenchdag verify), and backed merged upstream PR datafusion-contrib/datafusion-variant#226."
@@ -385,7 +380,6 @@ sections:
           - text: "Write capsule 5dd448c0"
             url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/5dd448c0"
         case_study:
-          order: 1
           metric: "2.2×–4.1×"
           metric_sub: "DataFusion Variant read speedup over shared Parquet (0× on DuckDB external Parquet)"
           problem: "Parquet Variant shredding promises faster semi-structured scans, but real gains depend on whether each engine pushes field access into typed subcolumns."
@@ -413,7 +407,6 @@ sections:
           - text: "Capsule b8e2bfaf"
             url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf"
         case_study:
-          order: 2
           metric: "4.4×–13.2×"
           metric_sub: "DuckDB-over-Quack pushdown vs. PostgreSQL from 100K to 10M rows"
           problem: "DuckDB's Quack client-server protocol exposes pushdown and attach modes with sharply different network scaling costs invisible on small tables."
@@ -514,7 +507,6 @@ sections:
           url: "https://github.com/rctruta/contribeross/actions/workflows/ci.yml"
           alt: "ai-sec-gate live security posture badge for contribeross"
         case_study:
-          order: 2
           metric: "<20 ms"
           metric_sub: "local graph preflight for PR collisions, dead code, hidden maintainers & cross-repo refs"
           problem: "Contributors and coding agents routinely waste review cycles on colliding open PRs, dead scripts referencing deleted CI workflows, or hidden GOVERNANCE.md maintainers that flat GitHub search misses."
@@ -588,7 +580,6 @@ sections:
             url: "https://mcprush.com/to/ashby-location-filter-mcp-2"
             text: '<a class="recognition-badge" href="https://mcprush.com/to/ashby-location-filter-mcp-2" target="_blank" rel="noopener"><img src="https://mcprush.com/badge/ashby-location-filter-mcp-2/card.svg" alt="mcprush listing for Ashby Location Filter MCP server: security A, trust score 99 out of 100" loading="lazy" width="380" height="200"></a>'
         case_study:
-          order: 3
           metric: "38 → 84"
           metric_sub: "Canada-eligible roles found on Cohere's public feed vs. naive label filtering"
           problem: "Public Ashby job boards mix country, region, metro, and remote labels inconsistently — causing country filters like 'Canada' to miss more than half of eligible roles."

@@ -213,25 +213,24 @@ def validate_records(name, data, taxonomy):
                     if any('[YOURS' in entry for entry in cs.get(field, [])):
                         fail(source, f'{path}.case_study.{field}', 'unapproved draft is not exportable text')
                 order = cs.get('order')
-                if pid is None:
-                    if order is None:
-                        fail(source, path + '.case_study.order', 'top-level case_study requires explicit order')
-                    if order in top_card_orders:
-                        fail(
-                            source,
-                            path + '.case_study.order',
-                            f'duplicate top-level case_study order {order} (also used by {top_card_orders[order]!r})',
-                        )
-                    top_card_orders[order] = record['id']
-                elif order is not None:
-                    seen_orders = child_card_orders.setdefault(pid, {})
-                    if order in seen_orders:
-                        fail(
-                            source,
-                            path + '.case_study.order',
-                            f'duplicate child case_study order {order} under {pid!r} (also used by {seen_orders[order]!r})',
-                        )
-                    seen_orders[order] = record['id']
+                if order is not None:
+                    if pid is None:
+                        if order in top_card_orders:
+                            fail(
+                                source,
+                                path + '.case_study.order',
+                                f'duplicate top-level case_study order {order} (also used by {top_card_orders[order]!r})',
+                            )
+                        top_card_orders[order] = record['id']
+                    else:
+                        seen_orders = child_card_orders.setdefault(pid, {})
+                        if order in seen_orders:
+                            fail(
+                                source,
+                                path + '.case_study.order',
+                                f'duplicate child case_study order {order} under {pid!r} (also used by {seen_orders[order]!r})',
+                            )
+                        seen_orders[order] = record['id']
         for i, issue in enumerate(data.get('upstream_issues', [])):
             path = f'upstream_issues[{i}] ({issue["repo"]}#{issue["number"]})'
             if issue['id'] in seen:
@@ -310,12 +309,30 @@ def validate_writing_work_refs(writing, work):
                 fail('data/writing.yaml', f'record[{i}] ({record["id"]}).work_ids', f'unknown work ID {wid!r}')
 
 
+def validate_home_featured_work(home, work):
+    """Enforce foreign-key integrity from data/home.yaml featured_work -> top-level case_study items in data/work.yaml."""
+    by_id = {
+        item['id']: item
+        for section in work['sections']
+        for item in section['items']
+    }
+    for i, wid in enumerate(home.get('featured_work', [])):
+        item = by_id.get(wid)
+        if item is None:
+            fail('data/home.yaml', f'featured_work[{i}]', f'unknown work ID {wid!r}')
+        if item.get('parent_id') is not None:
+            fail('data/home.yaml', f'featured_work[{i}]', f'child work item {wid!r} cannot be featured at top level')
+        if item.get('case_study') is None:
+            fail('data/home.yaml', f'featured_work[{i}]', f'featured work item {wid!r} has no case_study block')
+
+
 def validate_all():
     taxonomy_document()
     docs = {}
     for name in ('work', 'writing', 'appearances', 'teaching'):
         docs[name] = content_document(name)
     validate_writing_work_refs(docs['writing'], docs['work'])
+    validate_home_featured_work(read_document('home'), docs['work'])
     index_records()
 
 
