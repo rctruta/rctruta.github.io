@@ -121,6 +121,15 @@
           "type": "string",
           "format": "date",
           "description": "Optional genuine date; never supplied by a default or inferred from build time."
+        },
+        "parent_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Optional foreign key to a parent project ID (e.g., an empirical study belonging to a parent lab)."
+        },
+        "case_study": {
+          "$ref": "#/$defs/case_study",
+          "description": "Optional structured Problem -> Decision -> Outcome card for curated homepage and nested study projections."
         }
       },
       "required": [
@@ -463,6 +472,70 @@
         ],
         "pr_url": [
           "pr_number"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "case_study": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Display order among peer case-study cards (required and unique for top-level featured cards)."
+        },
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "metric_sub": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "problem": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "guardrails": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        },
+        "wont_do": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "problem",
+        "decision",
+        "outcome"
+      ],
+      "dependentRequired": {
+        "metric_sub": [
+          "metric"
         ]
       },
       "additionalProperties": false

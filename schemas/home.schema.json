@@ -78,6 +78,16 @@
         "work_url"
       ],
       "additionalProperties": false
+    },
+    "featured_work": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Ordered list of top-level work.yaml project IDs projected as homepage Case Study cards (auto-numbered 01..N)."
     }
   },
   "required": [

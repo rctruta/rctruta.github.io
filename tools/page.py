@@ -150,10 +150,14 @@ def render_template(
     elif description is None:
         raise ValueError(f"{here_page}.html has no navigation entry, so it needs an explicit description")
 
+    base_url = SITE_URL.rstrip("/")
+    canonical_url = f"{base_url}/" if here_page == "index" else f"{base_url}/{here_page}.html"
+
     template = env.get_template(template_name)
     return template.render(
         title=title,
         description=description,
+        canonical_url=canonical_url,
         here_page=here_page,
         generator_name=generator_name,
         source_yaml=source_yaml,
