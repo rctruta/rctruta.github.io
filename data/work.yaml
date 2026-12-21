@@ -674,7 +674,8 @@ upstream_issues:
     title: 'fix(benchmarks): add bench.sh data branch for array_agg_distinct'
     url: https://github.com/apache/datafusion/pull/28468
     date: "2026-12-19"
-    state: open
+    state: merged
+    closed_date: "2026-12-21"
     tags: [datafusion, rust]
   - id: pr-datafusion-variant-235
     org: datafusion-contrib
