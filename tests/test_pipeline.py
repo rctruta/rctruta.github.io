@@ -70,3 +70,12 @@ class TestSitePipeline(unittest.TestCase):
         if (ROOT / "tags.html").exists():
             tags_html = (ROOT / "tags.html").read_text(encoding="utf-8")
             self.assertIn('<ol class="tag-list">', tags_html, "tags.html must use <ol class=\"tag-list\"> for items")
+
+    def test_build_work_github_url_check_rejects_spoofed_hosts(self):
+        """Verify build_work._is_github_url parses scheme and hostname strictly."""
+        from build_work import _is_github_url
+
+        self.assertTrue(_is_github_url("https://github.com/rctruta/sql-benchmarks-dagster"))
+        self.assertFalse(_is_github_url("https://evil.example/github.com/rctruta/repo"))
+        self.assertFalse(_is_github_url("http://github.com/rctruta/repo"))
+        self.assertFalse(_is_github_url("https://github.com/"))
