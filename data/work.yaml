@@ -667,6 +667,15 @@ sections:
           Led the Computer Science department's move off DB2: platform evaluation, rewriting the course materials that depended on it, retraining instructors, and supporting students through the change. A migration whose hardest constraint was that several hundred people had to keep working through it.
 
 upstream_issues:
+  - id: pr-datafusion-28618
+    org: Apache DataFusion
+    repo: apache/datafusion
+    number: 28618
+    title: 'fix: guard recursive schema helpers and forward recursive_protection in sql and expr'
+    url: https://github.com/apache/datafusion/pull/28618
+    date: "2026-12-23"
+    state: open
+    tags: [datafusion, rust]
   - id: pr-datafusion-28468
     org: Apache DataFusion
     repo: apache/datafusion
