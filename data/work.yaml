@@ -741,7 +741,8 @@ upstream_issues:
     title: 'fix: report invalid input string on 1-arg to_date parse failure'
     url: https://github.com/apache/datafusion/pull/27842
     date: "2026-11-29"
-    state: open
+    state: merged
+    closed_date: "2026-12-24"
     tags: [datafusion, rust, sql]
   - id: pr-datafusion-27831
     org: Apache DataFusion
