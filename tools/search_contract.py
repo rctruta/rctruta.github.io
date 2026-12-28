@@ -6,9 +6,19 @@ import re
 
 from contracts import ROOT, ContractError
 
-PAGES = ('index.html', 'work.html', 'teaching.html', 'speaking.html',
+PAGES = ('index.html', 'studies.html', 'work.html', 'teaching.html', 'speaking.html',
          'writing.html', 'tags.html', 'contact.html')
 MANIFEST = 'build-manifest.json'
+
+
+def indexed_pages(root=ROOT):
+    """Return every root page plus every generated study page indexed by Pagefind."""
+    studies_dir = root / 'studies'
+    study_pages = []
+    if studies_dir.is_dir():
+        for path in sorted(studies_dir.glob('*/index.html')):
+            study_pages.append(f'studies/{path.parent.name}/index.html')
+    return PAGES + tuple(study_pages)
 
 
 def digest(data):
@@ -17,7 +27,7 @@ def digest(data):
 
 def inputs(root=ROOT):
     result = {}
-    for name in PAGES:
+    for name in indexed_pages(root):
         text = (root / name).read_text()
         text = re.sub(r'<!-- search:start -->.*?<!-- search:end -->\n?', '', text, flags=re.S)
         result[name] = digest(text.encode())

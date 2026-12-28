@@ -3,6 +3,7 @@ import html
 import json
 import pathlib
 from urllib.parse import urlparse
+from build_studies import load_and_validate_study_specs
 from config_loader import load_config
 from model import (
     count_testimonials,
@@ -49,23 +50,27 @@ def _primary_repo_url(item) -> str | None:
     return None
 
 
-def _build_case_study_cards(sections, articles, featured_ids=None):
+def _build_case_study_cards(sections, articles, featured_ids=None, study_url_by_work_id=None):
     articles_by_work = {}
     for art in articles:
         for wid in art.work_ids or []:
             articles_by_work.setdefault(wid, []).append(art)
 
+    study_map = study_url_by_work_id or {}
     children_by_parent = {}
     top_by_id = {}
     default_order = []
     for sec in sections:
         for item in sec.items:
             if item.parent_id:
+                study_url = study_map.get(item.id)
                 children_by_parent.setdefault(item.parent_id, []).append(
                     {
                         "item": item,
                         "section": sec,
                         "articles": articles_by_work.get(item.id, []),
+                        "study_url": study_url,
+                        "primary_url": study_url or f"work.html#{item.id}",
                     }
                 )
             elif item.case_study is not None:
@@ -102,6 +107,7 @@ def _build_case_study_cards(sections, articles, featured_ids=None):
         card["index_label"] = f"{idx:02d}"
         card["children"] = kids[:INLINE_CHILD_LIMIT]
         card["total_children"] = len(kids)
+        card["has_interactive_studies"] = any(ch.get("study_url") for ch in kids)
         card["is_lead"] = bool(kids)
     return top_cards
 
@@ -170,7 +176,16 @@ social.append(
 )
 social_html = "\n".join(social)
 
-case_cards = _build_case_study_cards(sections, articles, featured_ids=home.featured_work)
+study_url_by_work_id = {
+    spec["work_id"]: f"studies/{spec['slug']}/index.html"
+    for spec in load_and_validate_study_specs()
+}
+case_cards = _build_case_study_cards(
+    sections,
+    articles,
+    featured_ids=home.featured_work,
+    study_url_by_work_id=study_url_by_work_id,
+)
 upstream_summary = _build_upstream_summary(upstream_issues)
 
 base_url = SITE_URL.rstrip("/")

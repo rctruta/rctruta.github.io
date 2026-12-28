@@ -35,6 +35,13 @@ class TestReleaseArtifacts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = package_site(pathlib.Path(directory) / 'site')
             self.assertTrue((target / 'index.html').is_file())
+            self.assertTrue((target / 'studies.html').is_file())
+            self.assertTrue((target / 'studies/index.html').is_file())
+            self.assertTrue((target / 'studies/study.js').is_file())
+            self.assertTrue((target / 'studies/parquet-variant/index.html').is_file())
+            self.assertTrue((target / 'studies/quack-protocol/index.html').is_file())
+            self.assertTrue((target / 'sitemap.xml').is_file())
+            self.assertTrue((target / 'robots.txt').is_file())
             self.assertTrue((target / 'graph/index.html').is_file())
             self.assertTrue((target / 'pagefind/build-manifest.json').is_file())
             self.assertFalse((target / '.git').exists())

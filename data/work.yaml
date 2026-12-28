@@ -373,6 +373,8 @@ sections:
             alt: "18-cell Parquet Variant write matrix across shredding depth, compression codec, and row group size"
             caption: "Capsule <code>5dd448c0</code> (18 partitions × 3 reps, quiet host, matching merged <code>datafusion-variant#226</code>) — generated directly by <code>sqlbenchdag plot 5dd448c0</code>. Under <code>zstd(3)</code> + <code>rg256k</code>, 6-field sparse beats 5-field envelope on both latency and output size."
         links:
+          - text: "Interactive Study (6 sealed capsules)"
+            url: "studies/parquet-variant/index.html"
           - text: "Upstream PR datafusion-variant#226 (merged)"
             url: "https://github.com/datafusion-contrib/datafusion-variant/pull/226"
           - text: "Read capsule 014fb8f6"
@@ -402,6 +404,8 @@ sections:
             alt: "Quack attach mode vs pushdown vs in-process DuckDB"
             caption: "Capsule <code>b8e2bfaf</code> — attach-mode overhead grows with scan size (2.6× at 100K → 9.5× at 10M); pushdown stays flat at ~2×. Attach mode streams table data client-side; pushdown ships only results. The residual 2× traced to reduced server-side parallelism, not transport (capsule <code>25b0e134</code>)."
         links:
+          - text: "Interactive Study (4 sealed capsules)"
+            url: "studies/quack-protocol/index.html"
           - text: "Capsule 902d1277"
             url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/902d1277"
           - text: "Capsule b8e2bfaf"

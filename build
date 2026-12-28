@@ -11,6 +11,9 @@ fi
 echo "generate Pydantic models <- schemas/"
 "$PYTHON" -m datamodel_code_generator
 
+echo "0/10 studies       <- data/studies/*.yaml + studies/*/data/*.csv"
+"$PYTHON" tools/build_studies.py
+
 echo "validate source contracts"
 "$PYTHON" tools/validate_site.py --sources-only
 

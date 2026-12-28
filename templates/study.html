@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ study.title }} — {{ site.author.name }}</title>
+  <meta name="description" content="{{ study.description }}">
+  <link rel="canonical" href="{{ study.canonical_url }}">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{{ study.canonical_url }}">
+  <meta property="og:title" content="{{ study.title }}">
+  <meta property="og:description" content="{{ study.description }}">
+  <meta property="og:image" content="{{ study.og_image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ study.title }}">
+  <meta name="twitter:description" content="{{ study.description }}">
+  <meta name="twitter:image" content="{{ study.og_image }}">
+  <link rel="stylesheet" href="../study.css?v={{ study.css_v }}">
+  <script src="../study.js?v={{ study.js_v }}" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to study</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">{{ site.author.name }}</a>
+    <nav class="top-nav" aria-label="Site">
+      {% for nav in navigation %}
+      <a href="../../{{ nav.href }}"{% if nav.id == 'studies' %} class="here"{% endif %} data-tip="{{ nav.description }}">{{ nav.label }}</a>
+      {% endfor %}
+      <button type="button" class="searchbtn" aria-label="{{ site.search_label }}" data-tip="{{ site.search_label }}" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="jump-bar">
+    <label for="jump">Chapter</label>
+    <select id="jump">
+      <option value="top">Jump to chapter…</option>
+      {% for grp in study.toc_groups %}
+      <optgroup label="{{ grp.label }}">
+        {% for ch in grp.chapters %}
+        <option value="{{ ch.id }}">{{ ch.num }} · {{ ch.short_title }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow">{{ study.eyebrow }}</div>
+      <h1>{{ study.hero_title }}<span class="period">.</span></h1>
+      <p class="hero-lead">{{ study.hero_lead }}</p>
+      <div class="hero-links">
+        {% for act in study.hero_actions %}
+        <a class="btn-{{ act.style }}" href="{{ act.href }}">{{ act.label }}</a>
+        {% endfor %}
+      </div>
+      {% if study.quick_links %}
+      <nav class="reader-door" aria-label="Quick entry">
+        <span>Jump to:</span>
+        {% for ql in study.quick_links %}
+        <a href="{{ ql.href }}"{% if ql.external %} target="_blank" rel="noopener"{% endif %}>{{ ql.label }}{% if ql.external %} ↗{% endif %}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+    </div>
+
+    <figure class="first-sql">
+      <div class="eyebrow">{{ study.hero_sql_kicker }}</div>
+      <pre><code>{{ study.hero_sql_html|safe }}</code></pre>
+      <figcaption>{{ study.hero_sql_caption|safe }}</figcaption>
+    </figure>
+  </section>
+
+  <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
+    <span class="seal-pill">SHA-256 · {{ study.capsules|length }} Capsules</span>
+    <span class="matrix-strip-label">Measured scope:</span>
+    {% for m in study.matrix_breakdown %}
+    <span class="matrix-chip"><strong>{{ m.count }}</strong> {{ m.label }}</span>
+    {% endfor %}
+  </div>
+
+  <section class="claim-triad wrap" id="claim-summary" aria-label="Hypothesis, observed findings, and falsified claims">
+    <div class="triad-card triad-hyp">
+      <div class="triad-kicker">01 · Hypothesis</div>
+      <p>{{ study.claim_summary.hypothesis }}</p>
+    </div>
+    <div class="triad-card triad-obs">
+      <div class="triad-kicker">02 · What Was Observed</div>
+      <p>{{ study.claim_summary.observed }}</p>
+    </div>
+    <div class="triad-card triad-fal">
+      <div class="triad-kicker">03 · What Was Falsified / Bounded</div>
+      <p>{{ study.claim_summary.falsified }}</p>
+    </div>
+  </section>
+
+  <div class="stat-strip wrap" aria-label="Measured headlines">
+    {% for stat in study.stats %}
+    <div class="stat-card">
+      <div class="stat-num {{ stat.tone }}">{{ stat.value }}</div>
+      <div class="stat-label">{{ stat.label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="wrap reading">
+    <aside class="toc" aria-label="Chapters" data-pagefind-ignore>
+      <nav>
+        {% for grp in study.toc_groups %}
+        <div class="toc-group">{{ grp.label }}</div>
+        {% for ch in grp.chapters %}
+        <a href="#{{ ch.id }}"><span>{{ ch.num }}</span>{{ ch.short_title }}</a>
+        {% endfor %}
+        {% endfor %}
+      </nav>
+    </aside>
+
+    <article class="article">
+      {% for ch in study.chapters %}
+      <section class="chapter" id="{{ ch.id }}">
+        <div class="chapter-kicker">Chapter {{ ch.num }} · {{ ch.group }}</div>
+        <h2>{{ ch.title }}</h2>
+        {{ ch.body_html|safe }}
+      </section>
+      {% endfor %}
+    </article>
+  </div>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/{{ study.slug }}.yaml</code> and sealed <code>{{ study.package }}</code> CSVs.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;2026 {{ site.author.name }}
+      &middot; <a href="{{ site.copyright_license_url }}" rel="license">{{ site.copyright_license }}</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="study-data" type="application/json">{{ study.explorers_json|safe }}</script>
+</body>
+</html>

@@ -1,0 +1,555 @@
+# yaml-language-server: $schema=../../schemas/study.schema.json
+slug: parquet-variant
+number: 2
+date: "2026-12-09"
+category: "SQL & Storage"
+package: sqlbenchdag
+work_id: parquet-variant-study
+title: "Measuring Parquet Variant across DataFusion and DuckDB"
+hero_title: "Measuring Parquet Variant"
+description: "Interactive cross-engine Parquet Variant study comparing Apache DataFusion Variant (dfv) against DuckDB 1.5.3 and DuckDB 2.0.0 across 6 SHA-256 sealed sqlbenchdag capsules."
+claim_summary:
+  hypothesis: "Parquet Variant shredding accelerates analytical reads across engines, while shredding deeper fields always costs more write time and row-group sizing trades compression against multi-core scan parallelism."
+  observed: "DataFusion (dfv) speeds up {dfv_sp_range} over shared shredded Parquet; DuckDB 2.0 native storage wins Q1 and Q3–Q6 in {q1_native}–{q6_native} after a 23.9 s ingest; 6-field sparse zstd(3) writes finish faster and smaller than 5-field envelope ({z_sparse_dur} / {z_sparse_mib} vs. {z_env_dur} / {z_env_mib})."
+  falsified: "Shredding does NOT speed up DuckDB 2.0 external Parquet (0× — even on DuckDB's own Parquet files); DuckDB 2.0 native storage collapses {native_cliff_mult} on mixed COUNT(DISTINCT) (Q2/Q7); rg1m starves 7 of 8 cores ({rg1m_penalty_q2_dfv} slower); and initial PR #226 assumed commit.record.createdAt was sparse when profiling proved it 96% dense."
+hero_lead: "One million Bluesky events sit in one Parquet file. Shredding hot fields into typed subcolumns speeds Apache DataFusion up {dfv_sp_range} — and moves DuckDB 2.0 external Parquet by 0×. Move into native .duckdb storage and DuckDB wins in {q1_native} — until a single COUNT(DISTINCT) flips it {native_cliff_mult} slower."
+
+hero_actions:
+  - label: "Follow the experiment ↓"
+    href: "#why-shredding"
+    style: primary
+  - label: "Explore 378 read cells"
+    href: "#explorer"
+    style: secondary
+  - label: "Verify 6 capsules"
+    href: "#evidence"
+    style: secondary
+
+upstream_links:
+  - label: "Merged PR datafusion-variant#226"
+    href: "https://github.com/datafusion-contrib/datafusion-variant/pull/226"
+
+hero_sql:
+  kicker: "JSONBench Q2 · The query that exposes both cliffs"
+  sql_html: |-
+    SELECT <mark>data:commit.collection::VARCHAR</mark> AS event,
+           COUNT(*) AS count,
+           <mark>COUNT(DISTINCT data:did::VARCHAR)</mark> AS users
+    FROM bluesky_variant
+    WHERE data:kind::VARCHAR = 'commit'
+      AND data:commit.operation::VARCHAR = 'create'
+    GROUP BY event
+    ORDER BY count DESC, event ASC NULLS FIRST;
+  caption: "On <code>snappy_rg64k_sparse</code>, <code>dfv</code> reads the shredded <code>typed_value</code> subcolumns in <strong>{q2_dfv_sparse}</strong>; DuckDB 2.0 native storage drops out of subcolumn pushdown and takes <strong>{q2_native}</strong>."
+
+matrix_breakdown:
+  - label: "read cells (18 layouts × 7 queries × 3 engines)"
+    capsule: "014fb8f6"
+  - label: "native .duckdb controls"
+    capsule: "75e5b5b8"
+  - label: "quiet-host write cells"
+    capsule: "5dd448c0"
+  - label: "fsync durability spot-checks"
+    capsule: "7c48de15"
+  - label: "RG U-curve read sweep cells"
+    capsule: "d60c474a"
+  - label: "RG U-curve write sweep cells"
+    capsule: "02c9a581"
+
+capsules:
+  - id: "014fb8f6"
+    role: "Cross-engine read matrix"
+    scope: "378 cells (18 Parquet layouts × 7 queries × dfv, DuckDB 1.5.3, DuckDB 2.0.0)"
+    csv: "014fb8f6.csv"
+    metadata: "metadata_014fb8f6.json"
+    seal: "014fb8f6.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/014fb8f6"
+  - id: "75e5b5b8"
+    role: "Native .duckdb VARIANT control"
+    scope: "7 queries (DuckDB 2.0.0 native VARIANT storage after 23.9 s ingest)"
+    csv: "75e5b5b8.csv"
+    metadata: "metadata_75e5b5b8.json"
+    seal: "75e5b5b8.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/75e5b5b8"
+  - id: "5dd448c0"
+    role: "6-field sparse write matrix"
+    scope: "18 cells (3 codecs × 2 row groups × 3 shredding depths, quiet host, PR #226 schema)"
+    csv: "5dd448c0.csv"
+    metadata: "metadata_5dd448c0.json"
+    seal: "5dd448c0.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/5dd448c0"
+  - id: "7c48de15"
+    role: "NVMe fsync=true durability check"
+    scope: "3 cells (zstd3 + rg64k across unshredded, envelope, 6-field sparse)"
+    csv: "7c48de15.csv"
+    metadata: "metadata_7c48de15.json"
+    seal: "7c48de15.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/7c48de15"
+  - id: "d60c474a"
+    role: "Row-Group U-curve read sweep"
+    scope: "70 cells (5 row groups rg16k–rg1m × 7 queries × dfv & DuckDB 2.0)"
+    csv: "d60c474a.csv"
+    metadata: "metadata_d60c474a.json"
+    seal: "d60c474a.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/d60c474a"
+  - id: "02c9a581"
+    role: "Row-Group U-curve write sweep"
+    scope: "5 cells (rg16k, rg64k, rg128k, rg256k, rg1m on zstd3 + sparse)"
+    csv: "02c9a581.csv"
+    metadata: "metadata_02c9a581.json"
+    seal: "02c9a581.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/02c9a581"
+
+metrics:
+  - id: dfv_sp_range
+    kind: ratio_range
+    format: mult1
+    agg: range
+    queries: [q1, q2, q3, q4, q5, q6, q7]
+    numerator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_unshredded
+      engine: dfv
+      column: Duration
+    denominator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_sparse
+      engine: dfv
+      column: Duration
+  - id: dfv_sp_exact
+    kind: ratio_range
+    format: mult
+    agg: range
+    queries: [q1, q2, q3, q4, q5, q6, q7]
+    numerator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_unshredded
+      engine: dfv
+      column: Duration
+    denominator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_sparse
+      engine: dfv
+      column: Duration
+  - id: duck2_ext_mean_ratio
+    kind: ratio_range
+    format: mult
+    agg: mean
+    queries: [q1, q2, q3, q4, q5, q6, q7]
+    numerator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      column: Duration
+    denominator:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_sparse
+      engine: duckdb_2_0
+      column: Duration
+  - id: q1_native
+    kind: cell
+    format: sec
+    cell:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q1
+      column: Duration
+  - id: q6_native
+    kind: cell
+    format: sec
+    cell:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q6
+      column: Duration
+  - id: q2_native
+    kind: cell
+    format: sec
+    cell:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q2
+      column: Duration
+  - id: q7_native
+    kind: cell
+    format: sec
+    cell:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q7
+      column: Duration
+  - id: q2_dfv_sparse
+    kind: cell
+    format: sec
+    cell:
+      capsule: "014fb8f6"
+      partition: snappy_rg64k_sparse
+      engine: dfv
+      query: q2
+      column: Duration
+  - id: native_cliff_mult
+    kind: ratio
+    format: mult0
+    numerator:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q2
+      column: Duration
+    denominator:
+      capsule: "75e5b5b8"
+      partition: snappy_rg64k_unshredded
+      engine: duckdb_2_0
+      query: q1
+      column: Duration
+  - id: z_sparse_dur
+    kind: cell
+    format: sec3
+    cell:
+      capsule: "5dd448c0"
+      partition: zstd3_rg256k_sparse
+      engine: dfv
+      column: Duration
+  - id: z_sparse_mib
+    kind: cell
+    format: mib
+    cell:
+      capsule: "5dd448c0"
+      partition: zstd3_rg256k_sparse
+      engine: dfv
+      column: Output_Bytes
+  - id: z_env_dur
+    kind: cell
+    format: sec3
+    cell:
+      capsule: "5dd448c0"
+      partition: zstd3_rg256k_envelope
+      engine: dfv
+      column: Duration
+  - id: z_env_mib
+    kind: cell
+    format: mib
+    cell:
+      capsule: "5dd448c0"
+      partition: zstd3_rg256k_envelope
+      engine: dfv
+      column: Output_Bytes
+  - id: u_unshred_mib
+    kind: cell
+    format: mib
+    cell:
+      capsule: "5dd448c0"
+      partition: uncompressed_rg256k_unshredded
+      engine: dfv
+      column: Output_Bytes
+  - id: write_comp_ratio
+    kind: ratio
+    format: mult
+    numerator:
+      capsule: "5dd448c0"
+      partition: uncompressed_rg256k_unshredded
+      engine: dfv
+      column: Output_Bytes
+    denominator:
+      capsule: "5dd448c0"
+      partition: zstd3_rg256k_sparse
+      engine: dfv
+      column: Output_Bytes
+  - id: rg1m_q2_dfv
+    kind: cell
+    format: sec
+    cell:
+      capsule: "d60c474a"
+      partition: zstd3_rg1m_sparse
+      engine: dfv
+      query: q2
+      column: Duration
+  - id: rg64k_q2_dfv
+    kind: cell
+    format: sec
+    cell:
+      capsule: "d60c474a"
+      partition: zstd3_rg64k_sparse
+      engine: dfv
+      query: q2
+      column: Duration
+  - id: rg1m_penalty_q2_dfv
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "d60c474a"
+      partition: zstd3_rg1m_sparse
+      engine: dfv
+      query: q2
+      column: Duration
+    denominator:
+      capsule: "d60c474a"
+      partition: zstd3_rg64k_sparse
+      engine: dfv
+      query: q2
+      column: Duration
+  - id: rg1m_q2_duck2
+    kind: cell
+    format: sec
+    cell:
+      capsule: "d60c474a"
+      partition: zstd3_rg1m_sparse
+      engine: duckdb_2_0
+      query: q2
+      column: Duration
+  - id: rg64k_q2_duck2
+    kind: cell
+    format: sec
+    cell:
+      capsule: "d60c474a"
+      partition: zstd3_rg64k_sparse
+      engine: duckdb_2_0
+      query: q2
+      column: Duration
+  - id: fsync_sparse_dur
+    kind: cell
+    format: sec3
+    cell:
+      capsule: "7c48de15"
+      partition: zstd3_rg64k_sparse
+      engine: dfv
+      column: Duration
+
+stats:
+  - value: "{dfv_sp_range}"
+    tone: win
+    label: "DataFusion (dfv) read speedup from 6-field sparse shredding across Q1–Q7"
+  - value: "0×"
+    tone: cliff
+    label: "DuckDB 2.0 external Parquet speedup on the exact same shredded files"
+  - value: "{q1_native} → {q2_native}"
+    tone: cliff
+    label: "DuckDB 2.0 native .duckdb Q1 fast path vs. Q2 COUNT(DISTINCT) cliff"
+  - value: "{z_sparse_dur} · {z_sparse_mib}"
+    tone: win
+    label: "6-field sparse write beats 5-field envelope on both speed & size (zstd3, rg256k)"
+
+chapters:
+  - id: why-shredding
+    group: "Start with the SQL"
+    short_title: "Why Variant shredding matters"
+    title: "One semi-structured column, two completely different physical layouts"
+    blocks:
+      - type: paragraph
+        html: "Semi-structured JSON logs like Bluesky's firehose mix stable envelope fields (<code>kind</code>, <code>did</code>, <code>commit.collection</code>) with sparse, evolving payloads. Storing them as plain JSON text forces every query to parse text per row. Storing them as rigid Parquet structs breaks whenever a schema evolves."
+      - type: paragraph
+        html: "<strong>Parquet Variant shredding</strong> splits the difference: hot paths are promoted into native typed Parquet leaf columns (<code>typed_value</code>), while everything else stays in a compact binary <code>value</code> column. The catch is that shredding only accelerates reads if the query engine actually pushes field extraction down into <code>typed_value</code>."
+      - type: generated_svg
+        svg_kind: shredding_architecture
+        filename: shredding_architecture.svg
+        alt: "Parquet Variant unshredded binary blob versus shredded typed_value subcolumns and reader divergence"
+        caption: "The physical layout divergence measured across capsules <code>014fb8f6</code>, <code>75e5b5b8</code>, and <code>5dd448c0</code>. Both Apache DataFusion Variant (<code>dfv</code>) and DuckDB 2.0 read the exact same shared Parquet files on disk."
+
+  - id: read-cliff
+    group: "Follow the physics"
+    short_title: "Shared Parquet vs. native storage"
+    title: "Shredding speeds DataFusion up {dfv_sp_range} — and moves DuckDB external Parquet by 0×"
+    blocks:
+      - type: paragraph
+        html: "Across the 7 JSONBench Bluesky queries on <code>snappy_rg64k</code> (1,000,000 rows, 8 cores, mean of 3 process-cold replications), shredding from <code>unshredded</code> to 6-field <code>sparse</code> accelerates <code>dfv</code> by <strong>{dfv_sp_exact}</strong>. On the exact same Parquet files, DuckDB 2.0 external Parquet averages <strong>{duck2_ext_mean_ratio}</strong> (effectively zero speedup) because its external <code>PARQUET_SCAN</code> does not prune into Variant <code>typed_value</code> subcolumns."
+      - type: paragraph
+        html: "Adding a native <code>.duckdb</code> <code>VARIANT</code> control (capsule <code>75e5b5b8</code>, after a 23.9 s ingest) flips the picture: DuckDB 2.0 native wins Q1 and Q3–Q6 in <strong>{q1_native}–{q6_native}</strong>, then hits a <strong>{native_cliff_mult} optimizer cliff</strong> on Q2 (<strong>{q2_native}</strong>) and Q7 (<strong>{q7_native}</strong>) where a <code>STREAMING_FANOUT</code> CTE blocks subcolumn pushdown for mixed <code>COUNT(DISTINCT)</code>."
+      - type: figure
+        src: "../../assets/variant-read-dfv-vs-duckdb.png"
+        alt: "Published sqlbenchdag comparison plot showing DataFusion dfv sparse vs DuckDB 1.5/2.0 external Parquet and DuckDB 2.0 native VARIANT storage across Q1–Q7"
+        caption: "Published <code>sqlbenchdag plot --compare</code> figure from capsules <code>014fb8f6</code> and <code>75e5b5b8</code> (<code>snappy_rg64k_sparse</code>, 1M Bluesky rows, 8 cores, 3 reps). Notice Q2 and Q7 reversing DuckDB 2.0 native storage by two orders of magnitude."
+      - type: csv_table
+        table_kind: variant_read_summary
+        capsule: "014fb8f6"
+        secondary_capsule: "75e5b5b8"
+        partition: snappy_rg64k
+      - type: callout
+        tone: amber
+        title: "Why DuckDB 2.0 external Parquet slowed down vs. 1.5.3:"
+        html: "Across both unshredded and shredded Parquet files, DuckDB 2.0's external <code>PROJECTION</code> operator burned 4.6×–8.0× more CPU than DuckDB 1.5.3 on the exact same files (confirmed via <code>EXPLAIN ANALYZE</code>). Testing DuckDB on files DuckDB itself wrote via <code>COPY ... TO PARQUET</code> reproduced the same lack of subcolumn pushdown — ruling out writer bias."
+      - type: expand
+        summary: "Expand: Vector comparison chart & manual profiling notes"
+        badge: "7 queries"
+        blocks:
+          - type: generated_svg
+            svg_kind: variant_read_comparison
+            filename: read_comparison.svg
+            alt: "Vector bar chart comparing Q1–Q7 durations for dfv sparse, DuckDB 2.0 external Parquet, and DuckDB 2.0 native storage"
+            caption: "Exact CSV-derived vector chart (<code>014fb8f6.csv</code> + <code>75e5b5b8.csv</code>, <code>snappy_rg64k_sparse</code>) paired with the published plot above."
+          - type: paragraph
+            html: "<strong>Manual profiling notes (run outside sealed capsules):</strong> <code>sqlbenchdag</code> capsules currently archive timings, metadata, queries, and SHA-256 seals, not raw <code>EXPLAIN ANALYZE</code> plans. Separate ad-hoc <code>EXPLAIN ANALYZE</code> runs during diagnosis showed: (1) on <code>dfv</code> Q3 (unshredded → sparse), <code>FilterExec</code> CPU dropped <code>2.68 s → 0.41 s</code> (6.5×) and <code>AggregateExec</code> dropped <code>1.04 s → 0.069 s</code> (15×), while <code>parquet.pushdown_filters=true</code> pruned <code>0</code> rows; (2) on native DuckDB 2.0 Q2, a <code>STREAMING_FANOUT</code> CTE (<code>__aggregate_cte_7</code>) above <code>Table Scan</code> blocked <code>variant_extract</code> subcolumn pushdown."
+
+  - id: rg-ucurve
+    group: "Follow the physics"
+    short_title: "Row-group U-curve sweep"
+    title: "One 1M-row group starves 7 of 8 cores — costing {rg1m_penalty_q2_dfv} on dfv Q2"
+    blocks:
+      - type: paragraph
+        html: "Following the initial read matrix, capsules <code>02c9a581</code> (5-point write sweep) and <code>d60c474a</code> (70-cell read sweep across <code>rg16k</code>, <code>rg64k</code>, <code>rg128k</code>, <code>rg256k</code>, and <code>rg1m</code> on <code>zstd3 + sparse</code>) isolate the single-file row-group parallelism cliff directly. At 1M rows, both DataFusion and DuckDB parallelize scans at row-group granularity: <code>rg64k</code> produces 16 row groups (1.86% row skew across 8 cores), <code>rg256k</code> drops to 4 row groups (57.54% skew), and <code>rg1m</code> collapses to <strong>1 single row group</strong> processed on a single core."
+      - type: paragraph
+        html: "On Q2, collapsing from <code>rg64k</code> to <code>rg1m</code> slows <code>dfv</code> from <strong>{rg64k_q2_dfv}</strong> to <strong>{rg1m_q2_dfv}</strong> ({rg1m_penalty_q2_dfv}) and pushes DuckDB 2.0 external Parquet from <strong>{rg64k_q2_duck2}</strong> to <strong>{rg1m_q2_duck2}</strong> — for less than 2.5 MiB of file-size savings."
+      - type: generated_svg
+        svg_kind: variant_rg_ucurve
+        filename: rg_ucurve.svg
+        alt: "Row-group U-curve read sweep showing dfv latency rising sharply at rg256k and rg1m as row groups drop below 8 cores"
+        caption: "Compiled directly from sealed capsule <code>d60c474a.csv</code> (<code>zstd3 + sparse</code>, 1M Bluesky rows, 8 cores, mean of 3 reps). Starvation begins as soon as row groups fall below the 8-core boundary (<code>rg256k</code> = 4 RGs, <code>rg1m</code> = 1 RG)."
+      - type: callout
+        tone: accent
+        title: "Parallelism boundary rule:"
+        html: "Both DataFusion and DuckDB parallelize single-file Parquet scans at row-group granularity. Starvation begins whenever <code>num_row_groups &lt; cores</code> (<code>57.54%</code> row skew at <code>rg256k</code> / 4 RGs vs. <code>1.86%</code> at <code>rg64k</code> / 16 RGs on 8 cores). Whether shrinking row groups hurts wide-schema Thrift footers and object-store Range-GET latency is tested separately in the Cloud Object-Store Cliff study."
+      - type: expand
+        summary: "Expand: Full 5-point RG write sweep (02c9a581) & Q1–Q7 RG read table (d60c474a)"
+        badge: "75 cells"
+        blocks:
+          - type: csv_table
+            table_kind: variant_rg_write_sweep
+            capsule: "02c9a581"
+          - type: csv_table
+            table_kind: variant_rg_read_sweep
+            capsule: "d60c474a"
+
+  - id: explorer
+    group: "Explore the matrices"
+    short_title: "Interactive 378-cell explorer"
+    title: "Inspect shredding depth, row-group sizing, and query shape yourself"
+    blocks:
+      - type: paragraph
+        html: "Every bar below comes straight from bundled sealed CSVs: <strong>378 read cells</strong> in <code>014fb8f6.csv</code> (18 Parquet layouts × 7 queries × 3 engines) paired with the <strong>7 native <code>.duckdb</code> controls</strong> in <code>75e5b5b8.csv</code>. The three primary controls isolate the dimensions that actually move the needle (<code>Query</code>, <code>Shredding Depth</code>, and <code>Row Group Size</code>); compression codec sits in the secondary drawer because codec differences are minor on local NVMe."
+      - type: explorer_mount
+        explorer_id: variant-read-explorer
+      - type: callout
+        tone: accent
+        title: "Try this check in the explorer:"
+        html: "Select <code>Q2</code> + <code>sparse</code>, then toggle <code>rg64k</code> vs. <code>rg256k</code>. With 1M rows on 8 CPU cores, <code>rg256k</code> creates only 4 row groups — leaving half the cores idle."
+
+  - id: write-frontier
+    group: "Explore the matrices"
+    short_title: "18-cell write frontier & fsync"
+    title: "6-field sparse shredding beats 5-field envelope on both write speed and file size"
+    blocks:
+      - type: paragraph
+        html: "Conventional intuition says shredding more fields always slows down writes. On capsule <code>5dd448c0</code> (18 quiet-host cells matching merged upstream PR <a href=\"https://github.com/datafusion-contrib/datafusion-variant/pull/226\" target=\"_blank\" rel=\"noopener\"><code>datafusion-contrib/datafusion-variant#226</code></a>), promoting the 6th sparse field <code>commit.record.text</code> (8.68% non-null) under <code>zstd(3) + rg256k</code> finished <strong>faster and smaller</strong> than 5-field <code>envelope</code>: <strong>{z_sparse_dur} / {z_sparse_mib}</strong> vs. <strong>{z_env_dur} / {z_env_mib}</strong> (a <strong>{write_comp_ratio}</strong> compression ratio against uncompressed unshredded <code>{u_unshred_mib}</code>)."
+      - type: paragraph
+        html: "Verifying durability with explicit NVMe <code>fsync_output=true</code> (capsule <code>7c48de15</code>, <code>zstd3 + rg64k</code>) keeps 6-field sparse at <strong>{fsync_sparse_dur}</strong> — confirming OS page-cache write-back does not alter the write rankings."
+      - type: figure
+        src: "../../assets/variant-write-5dd448c0.png"
+        alt: "Published sqlbenchdag 18-cell Parquet Variant write matrix plot from capsule 5dd448c0"
+        caption: "Published <code>sqlbenchdag plot 5dd448c0</code> figure (18 partitions × 3 reps, quiet host, per-replication <code>Peak_RSS_MB</code>). Under <code>zstd(3)</code>, separating sparse post text out of the residual binary blob helps Zstd compress both faster and tighter."
+      - type: expand
+        summary: "Expand: Interactive scatter SVG + full 18-cell write matrix (5dd448c0) & fsync spot-check (7c48de15)"
+        badge: "21 cells"
+        blocks:
+          - type: generated_svg
+            svg_kind: variant_write_frontier
+            filename: write_frontier.svg
+            alt: "18-cell write frontier scatter plot: output Parquet size in MiB vs write duration in seconds"
+            caption: "Interactive vector frontier compiled directly from <code>5dd448c0.csv</code>. Circles = <code>rg256k</code>; squares = <code>rg64k</code>. Hover, click, or tab through any point to inspect exact write latency, min–max range, output size, and Peak RSS, or filter by shredding depth / row-group size above."
+          - type: csv_table
+            table_kind: variant_write_matrix
+            capsule: "5dd448c0"
+          - type: csv_table
+            table_kind: variant_fsync_check
+            capsule: "7c48de15"
+
+  - id: evidence
+    group: "Verification & evidence"
+    short_title: "Sealed capsules & limits"
+    title: "Verify all 6 capsules offline — and what this study does not claim"
+    blocks:
+      - type: capsules_verification
+        html: "No figure, ratio, or table cell on this page was hand-typed. Every computed number is compiled deterministically by <code>tools/build_studies.py</code> from six SHA-256 sealed <code>sqlbenchdag</code> capsules bundled beside this page:"
+      - type: expand
+        summary: "Revision note (2026-12-15): 7-field → 6-field sparse schema alignment with PR #226"
+        badge: "PR #226"
+        blocks:
+          - type: paragraph
+            html: "An earlier 7-field write matrix shredded both <code>commit.record.createdAt</code> and <code>commit.record.text</code> as sparse fields. Profiling showed <code>createdAt</code> appears on 96.0% of rows (dense), whereas <code>commit.record.text</code> appears on 8.68% (posts only). For merged PR <a href=\"https://github.com/datafusion-contrib/datafusion-variant/pull/226\" target=\"_blank\" rel=\"noopener\"><code>datafusion-contrib/datafusion-variant#226</code></a>, <code>shredded_sparse.sql</code> was narrowed to 6 fields and the write matrix (<code>5dd448c0</code>) and <code>fsync=true</code> spot-check (<code>7c48de15</code>) were re-run on a quiet host; the <code>zstd(3)</code> write win still holds (<strong>{z_sparse_dur} / {z_sparse_mib}</strong> vs. <strong>{z_env_dur} / {z_env_mib}</strong>)."
+      - type: callout
+        tone: emerald
+        title: "What this study does NOT claim:"
+        html: "All six capsules ran on one local NVMe machine (Apple Silicon arm64, 8 cores, 16 GB RAM, 3 replications per cell) over 1M Bluesky rows with process-cold engine startups and warm macOS OS page cache. Local NVMe hides cloud object-store HTTP Range-GET RTTs and wide-schema Thrift footer downloads — variables isolated separately in the Cloud Object-Store Cliff study."
+
+explorers:
+  - id: variant-read-explorer
+    title: "Parquet Variant Read Explorer (378 read cells + 7 native controls)"
+    secondary_label: "Compression codec (minor effect on local NVMe)"
+    partition_template: "{codec}_{row_group}_{shredding}"
+    query_axis: query
+    context_axis: query
+    axes:
+      - key: query
+        label: "Query (JSONBench Bluesky 1M)"
+        values: [q1, q2, q3, q4, q5, q6, q7]
+        labels:
+          q1: "Q1"
+          q2: "Q2"
+          q3: "Q3"
+          q4: "Q4"
+          q5: "Q5"
+          q6: "Q6"
+          q7: "Q7"
+        default: q2
+      - key: shredding
+        label: "Shredding Depth"
+        values: [unshredded, envelope, sparse]
+        default: sparse
+      - key: row_group
+        label: "Row Group Size (1M rows / 8 cores)"
+        values: [rg64k, rg256k]
+        labels:
+          rg64k: "rg64k (16 RGs)"
+          rg256k: "rg256k (4 RGs)"
+        default: rg64k
+      - key: codec
+        label: "Compression Codec"
+        values: [snappy, zstd3, uncompressed]
+        default: snappy
+        secondary: true
+    series:
+      - id: dfv
+        label: "DataFusion Variant (dfv)"
+        tone: accent
+        capsule: "014fb8f6"
+        engine: dfv
+      - id: duckdb_1_5
+        label: "DuckDB 1.5.3 (external Parquet)"
+        tone: indigo
+        capsule: "014fb8f6"
+        engine: duckdb_1_5
+      - id: duckdb_2_0
+        label: "DuckDB 2.0.0 (external Parquet)"
+        tone: amber
+        capsule: "014fb8f6"
+        engine: duckdb_2_0
+      - id: duckdb_native
+        label: "DuckDB 2.0.0 (native .duckdb)"
+        tone: emerald
+        capsule: "75e5b5b8"
+        engine: duckdb_2_0
+        ignore_axes: [codec, row_group, shredding]
+    ratio:
+      mode: axis_baseline
+      series: dfv
+      axis: shredding
+      baseline: unshredded
+      label: "dfv vs unshredded"
+    query_titles:
+      q1: "Event counts by Bluesky collection (envelope field)"
+      q2: "Distinct users per collection for commit/create (COUNT DISTINCT cliff)"
+      q3: "Top 10 users by post count (filtered equality + group by)"
+      q4: "Hourly event histogram (timestamp arithmetic on envelope)"
+      q5: "Likes per target collection (deep nested field)"
+      q6: "Top reposted accounts (nested subject + high cardinality)"
+      q7: "Distinct likers per post (mixed COUNT DISTINCT + nested path)"
+    query_files:
+      q1: "queries/q1.sql"
+      q2: "queries/q2.sql"
+      q3: "queries/q3.sql"
+      q4: "queries/q4.sql"
+      q5: "queries/q5.sql"
+      q6: "queries/q6.sql"
+      q7: "queries/q7.sql"

@@ -1,0 +1,331 @@
+/* Shared zero-dependency interactive runtime for /studies/ pages.
+   - Sticky TOC scroll-spy + mobile chapter jump menu
+   - Generic axis-driven interactive matrix explorer (supports N explorers per page,
+     pure DOM API, zero innerHTML, zero study-specific hardcoding) */
+(() => {
+  "use strict";
+
+  function initNavigation() {
+    const tocLinks = Array.from(document.querySelectorAll(".toc a[href^='#']"));
+    const jump = document.getElementById("jump");
+    const chapters = Array.from(document.querySelectorAll("section.chapter[id]"));
+
+    if (jump) {
+      jump.addEventListener("change", () => {
+        const targetId = jump.value;
+        if (!targetId || targetId === "top") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+
+    if (!chapters.length || !tocLinks.length || !("IntersectionObserver" in window)) {
+      return;
+    }
+
+    const linkById = new Map();
+    tocLinks.forEach((a) => {
+      const id = a.getAttribute("href").slice(1);
+      linkById.set(id, a);
+    });
+
+    const setActive = (id) => {
+      tocLinks.forEach((a) => a.classList.remove("active"));
+      const activeLink = linkById.get(id);
+      if (activeLink) activeLink.classList.add("active");
+      if (jump && Array.from(jump.options || []).some((opt) => opt.value === id)) {
+        jump.value = id;
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-18% 0px -68% 0px", threshold: 0.01 }
+    );
+
+    chapters.forEach((ch) => observer.observe(ch));
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function formatDuration(sec) {
+    if (sec === null || sec === undefined) return "n/a";
+    if (sec < 1.0) return `${(sec * 1000).toFixed(1)} ms`;
+    return `${sec.toFixed(2)} s`;
+  }
+
+  function mountExplorer(root, payload) {
+    const controlsEl = root.querySelector("[data-controls]");
+    const secondaryEl = root.querySelector("[data-secondary]");
+    const headlineEl = root.querySelector("[data-headline]");
+    const metaEl = root.querySelector("[data-meta]");
+    const barsEl = root.querySelector("[data-bars]");
+    const sqlEl = root.querySelector("[data-sql]");
+
+    const axes = payload.axes || [];
+    const axisKeys = axes.map((a) => a.key);
+    const state = {};
+    axes.forEach((a) => {
+      state[a.key] = a.default;
+    });
+
+    const buttonsByAxis = new Map();
+
+    function makeAxisGroup(axis) {
+      const grp = document.createElement("div");
+      grp.className = "ctrl-group";
+      const lbl = document.createElement("label");
+      lbl.textContent = axis.label;
+      grp.appendChild(lbl);
+
+      const row = document.createElement("div");
+      row.className = "pill-row";
+      const btns = [];
+      const labelMap = axis.labels || {};
+      axis.values.forEach((val) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill";
+        btn.textContent = labelMap[val] || val;
+        btn.setAttribute("aria-pressed", String(state[axis.key] === val));
+        btn.addEventListener("click", () => {
+          state[axis.key] = val;
+          render();
+        });
+        btns.push({ val, btn });
+        row.appendChild(btn);
+      });
+      buttonsByAxis.set(axis.key, btns);
+      grp.appendChild(row);
+      return grp;
+    }
+
+    function buildControls() {
+      clearNode(controlsEl);
+      if (secondaryEl) clearNode(secondaryEl);
+
+      const primaryAxes = axes.filter((a) => !a.secondary);
+      const secondaryAxes = axes.filter((a) => Boolean(a.secondary));
+
+      primaryAxes.forEach((axis) => {
+        controlsEl.appendChild(makeAxisGroup(axis));
+      });
+
+      if (secondaryAxes.length > 0 && secondaryEl) {
+        const details = document.createElement("details");
+        details.className = "expand expand-compact";
+        const summary = document.createElement("summary");
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "expand-title";
+        titleSpan.textContent = payload.secondary_label || "Secondary parameters";
+        summary.appendChild(titleSpan);
+        details.appendChild(summary);
+
+        const body = document.createElement("div");
+        body.className = "expand-body";
+        secondaryAxes.forEach((axis) => {
+          body.appendChild(makeAxisGroup(axis));
+        });
+        details.appendChild(body);
+        secondaryEl.appendChild(details);
+      }
+    }
+
+    function signatureFor(overrideMap) {
+      return axisKeys
+        .map((k) => (overrideMap && overrideMap[k] !== undefined ? overrideMap[k] : state[k]))
+        .join("|");
+    }
+
+    function computeRatioNote(slice) {
+      const ratio = payload.ratio;
+      if (!ratio) return "";
+      if (ratio.mode === "axis_baseline") {
+        if (state[ratio.axis] === ratio.baseline) return "";
+        const baseSlice = payload.records[signatureFor({ [ratio.axis]: ratio.baseline })] || {};
+        const curRec = slice[ratio.series];
+        const baseRec = baseSlice[ratio.series];
+        if (curRec && baseRec && curRec.duration > 0) {
+          const mult = baseRec.duration / curRec.duration;
+          return ` · ${ratio.label}: ${mult.toFixed(2)}×`;
+        }
+      } else if (ratio.mode === "series_pair") {
+        const numRec = slice[ratio.numerator_series];
+        const denRec = slice[ratio.denominator_series];
+        if (numRec && denRec && denRec.duration > 0) {
+          const mult = numRec.duration / denRec.duration;
+          return ` · ${ratio.label}: ${mult.toFixed(1)}×`;
+        }
+      }
+      return "";
+    }
+
+    function render() {
+      axes.forEach((axis) => {
+        const list = buttonsByAxis.get(axis.key) || [];
+        list.forEach(({ val, btn }) => {
+          btn.setAttribute("aria-pressed", String(state[axis.key] === val));
+        });
+      });
+
+      const sig = signatureFor(null);
+      const slice = (payload.records && payload.records[sig]) || {};
+
+      const rows = (payload.series || [])
+        .map((s) => ({
+          label: s.label,
+          tone: s.tone || "accent",
+          rec: slice[s.id],
+        }))
+        .filter((r) => r.rec && typeof r.rec.duration === "number");
+
+      const maxDur = rows.reduce((m, r) => Math.max(m, r.rec.duration), 0.0001);
+
+      const ctxAxis = payload.context_axis;
+      const ctxKey = ctxAxis ? state[ctxAxis] : null;
+      const ctxItem = ctxKey && payload.context_items ? payload.context_items[ctxKey] : null;
+
+      if (headlineEl) {
+        if (ctxItem && ctxItem.title) {
+          headlineEl.textContent = ctxItem.title;
+        } else {
+          headlineEl.textContent = payload.title || "Matrix slice";
+        }
+      }
+      if (metaEl) {
+        const activePairs = axisKeys.map((k) => `${k}=${state[k]}`).join(" · ");
+        metaEl.textContent = `${activePairs}${computeRatioNote(slice)}`;
+      }
+
+      clearNode(barsEl);
+      if (rows.length === 0) {
+        const emptyEl = document.createElement("div");
+        emptyEl.className = "bars-empty";
+        emptyEl.textContent = "No measured runs recorded for this parameter combination.";
+        barsEl.appendChild(emptyEl);
+      }
+      rows.forEach((item) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "bar-row";
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "bar-label";
+        labelEl.textContent = item.label;
+
+        const trackEl = document.createElement("div");
+        trackEl.className = "bar-track";
+        const fillEl = document.createElement("div");
+        fillEl.className = `bar-fill ${item.tone}`;
+        const pct = Math.max(1.5, (item.rec.duration / maxDur) * 100);
+        fillEl.style.width = `${pct.toFixed(1)}%`;
+        trackEl.appendChild(fillEl);
+
+        const valEl = document.createElement("div");
+        valEl.className = "bar-val";
+        valEl.textContent = `${formatDuration(item.rec.duration)} (${formatDuration(item.rec.min)}–${formatDuration(item.rec.max)})`;
+
+        rowEl.appendChild(labelEl);
+        rowEl.appendChild(trackEl);
+        rowEl.appendChild(valEl);
+        barsEl.appendChild(rowEl);
+      });
+
+      if (sqlEl) {
+        const sql = ctxItem && ctxItem.sql ? ctxItem.sql : "";
+        sqlEl.textContent = sql;
+        sqlEl.style.display = sql ? "block" : "none";
+      }
+    }
+
+    buildControls();
+    render();
+  }
+
+  function initExplorers() {
+    const dataEl = document.getElementById("study-data");
+    if (!dataEl) return;
+
+    let allPayloads;
+    try {
+      allPayloads = JSON.parse(dataEl.textContent || "{}");
+    } catch (_err) {
+      return;
+    }
+
+    const roots = Array.from(document.querySelectorAll(".explorer[data-explorer-id]"));
+    roots.forEach((root) => {
+      const eid = root.getAttribute("data-explorer-id");
+      if (eid && allPayloads[eid]) {
+        mountExplorer(root, allPayloads[eid]);
+      }
+    });
+  }
+
+  function initScatters() {
+    const wraps = Array.from(document.querySelectorAll("[data-scatter]"));
+    wraps.forEach((wrap) => {
+      const points = Array.from(wrap.querySelectorAll(".scatter-pt"));
+      const readout = wrap.querySelector("[data-scatter-readout]");
+      const filterBtns = Array.from(wrap.querySelectorAll("[data-scatter-filter]"));
+      if (!points.length || !readout) return;
+
+      const selectPoint = (pt) => {
+        points.forEach((p) => p.classList.remove("is-active"));
+        pt.classList.add("is-active");
+        const part = pt.getAttribute("data-partition") || "";
+        const dur = pt.getAttribute("data-dur") || "";
+        const range = pt.getAttribute("data-range") || "";
+        const mib = pt.getAttribute("data-mib") || "";
+        const rss = pt.getAttribute("data-rss") || "";
+        const shred = pt.getAttribute("data-shred") || "";
+        const rg = pt.getAttribute("data-rg") || "";
+        readout.textContent = `${part} · ${dur} (range ${range}) · ${mib} · Peak RSS ${rss} · ${shred} · ${rg}`;
+      };
+
+      points.forEach((pt) => {
+        pt.addEventListener("mouseenter", () => selectPoint(pt));
+        pt.addEventListener("focus", () => selectPoint(pt));
+        pt.addEventListener("click", () => selectPoint(pt));
+      });
+
+      const initial = wrap.querySelector(".scatter-pt.is-active") || points[0];
+      if (initial) selectPoint(initial);
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const spec = btn.getAttribute("data-scatter-filter") || "all";
+          filterBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          points.forEach((pt) => {
+            if (spec === "all") {
+              pt.classList.remove("is-dim");
+              return;
+            }
+            const [kind, val] = spec.split(":");
+            const match = kind === "shred"
+              ? pt.getAttribute("data-shred") === val
+              : pt.getAttribute("data-rg") === val;
+            pt.classList.toggle("is-dim", !match);
+          });
+        });
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initNavigation();
+    initExplorers();
+    initScatters();
+  });
+})();
