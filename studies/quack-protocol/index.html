@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL — Ramona C. Truta</title>
+  <meta name="description" content="Controlled cold-cache study comparing DuckDB-over-Quack (attach vs. pushdown) against in-process DuckDB and PostgreSQL from 1K to 10M rows across 4 SHA-256 + OpenTimestamps sealed capsules.">
+  <link rel="canonical" href="https://ramonactruta.com/studies/quack-protocol/">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="Ramona C. Truta">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ramonactruta.com/studies/quack-protocol/">
+  <meta property="og:title" content="Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL">
+  <meta property="og:description" content="Controlled cold-cache study comparing DuckDB-over-Quack (attach vs. pushdown) against in-process DuckDB and PostgreSQL from 1K to 10M rows across 4 SHA-256 + OpenTimestamps sealed capsules.">
+  <meta property="og:image" content="https://ramonactruta.com/assets/quack-vs-postgres.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL">
+  <meta name="twitter:description" content="Controlled cold-cache study comparing DuckDB-over-Quack (attach vs. pushdown) against in-process DuckDB and PostgreSQL from 1K to 10M rows across 4 SHA-256 + OpenTimestamps sealed capsules.">
+  <meta name="twitter:image" content="https://ramonactruta.com/assets/quack-vs-postgres.png">
+  <link rel="stylesheet" href="../study.css?v=68d78a7e">
+  <script src="../study.js?v=5b7a5d45" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to study</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">Ramona C. Truta</a>
+    <nav class="top-nav" aria-label="Site">
+
+      <a href="../../studies.html" class="here" data-tip="Empirical systems, database, and AI evaluation studies — hypotheses tested under isolated, reproducible conditions.">Studies</a>
+
+      <a href="../../work.html" data-tip="AI evaluation, AI security, benchmarking, and data engineering. Where the work is public, the experiment is attached.">Work</a>
+
+      <a href="../../teaching.html" data-tip="Teaching philosophy, course design, student testimonials, materials, and academic leadership.">Teaching</a>
+
+      <a href="../../speaking.html" data-tip="Conference talks and podcast appearances, as guest and as guest host.">Speaking</a>
+
+      <a href="../../writing.html" data-tip="Essays on data modeling, AI evaluation, security and the people using these systems. Each piece published with its repository when there is one.">Writing</a>
+
+      <a href="../../tags.html" data-tip="Every tag used on this site, and all the work it points to.">Index</a>
+
+      <a href="../../contact.html" data-tip="Open to consulting, contracting, project scoping &amp; development, speaking engagements, research advisory, and conversations that don&#39;t have a job attached.">Contact</a>
+
+      <button type="button" class="searchbtn" aria-label="Search this site — every page, project, article and talk (⌘K)" data-tip="Search this site — every page, project, article and talk (⌘K)" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="jump-bar">
+    <label for="jump">Chapter</label>
+    <select id="jump">
+      <option value="top">Jump to chapter…</option>
+
+      <optgroup label="Start with the mechanism">
+
+        <option value="modes-divergence">01 · Attach vs. pushdown vs. Postgres</option>
+
+      </optgroup>
+
+      <optgroup label="Explore the matrices">
+
+        <option value="modes-explorer">02 · Interactive scale explorer</option>
+
+      </optgroup>
+
+      <optgroup label="Isolate the root cause">
+
+        <option value="thread-probe">03 · Why pushdown is ~2× slower</option>
+
+        <option value="selectivity-test">04 · Predicate pushdown test</option>
+
+      </optgroup>
+
+      <optgroup label="Verification &amp; evidence">
+
+        <option value="evidence">05 · Sealed capsules &amp; limits</option>
+
+      </optgroup>
+
+    </select>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow">sqlbenchdag · Study 01 · June 2026</div>
+      <h1>Measuring Quack<span class="period">.</span></h1>
+      <p class="hero-lead">DuckDB&#39;s Quack protocol offers two ways to query a remote database. Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows while holding a bounded ~1.9× gap against in-process DuckDB. Attach mode streams table scans over HTTP — growing from 2.6× at 100K rows to 9.5× at 10M rows — and stays completely flat across 0.1%–20% filter selectivity.</p>
+      <div class="hero-links">
+
+        <a class="btn-primary" href="#modes-divergence">Follow the experiment ↓</a>
+
+        <a class="btn-secondary" href="#modes-explorer">Explore 12 mode cells</a>
+
+        <a class="btn-secondary" href="#evidence">Verify 4 capsules</a>
+
+      </div>
+
+      <nav class="reader-door" aria-label="Quick entry">
+        <span>Jump to:</span>
+
+        <a href="#claim-summary">Hypothesis &amp; Outcome</a>
+
+        <a href="#modes-explorer">Interactive scale explorer</a>
+
+        <a href="#selectivity-test">Predicate pushdown test</a>
+
+        <a href="#evidence">Sealed Capsules</a>
+
+        <a href="https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client" target="_blank" rel="noopener">Substack Essay ↗</a>
+
+      </nav>
+
+    </div>
+
+    <figure class="first-sql">
+      <div class="eyebrow">analytical_wall.sql · Constant 12-row output across 1K → 10M input rows</div>
+      <pre><code>SELECT region, category,
+       COUNT(*) AS transaction_count,
+       ROUND(SUM(price * quantity * (1 - discount)), 2) AS net_revenue
+FROM <mark>analytical_data</mark>
+GROUP BY region, category
+ORDER BY net_revenue DESC;</code></pre>
+      <figcaption>Because the output is always 12 rows regardless of input size, any latency gap that grows with table scale isolates <strong>client-side scan streaming</strong> vs. <strong>server-side execution</strong>.</figcaption>
+    </figure>
+  </section>
+
+  <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
+    <span class="seal-pill">SHA-256 · 4 Capsules</span>
+    <span class="matrix-strip-label">Measured scope:</span>
+
+    <span class="matrix-chip"><strong>12</strong> head-to-head cells (Quack pushdown vs. PostgreSQL)</span>
+
+    <span class="matrix-chip"><strong>12</strong> execution-mode cells (attach vs. pushdown vs. in-process)</span>
+
+    <span class="matrix-chip"><strong>16</strong> thread-scaling probe cells (1–8 threads × 1M/10M)</span>
+
+    <span class="matrix-chip"><strong>48</strong> selectivity cells (0.1%–64% × 4 engines × 1M/10M)</span>
+
+  </div>
+
+  <section class="claim-triad wrap" id="claim-summary" aria-label="Hypothesis, observed findings, and falsified claims">
+    <div class="triad-card triad-hyp">
+      <div class="triad-kicker">01 · Hypothesis</div>
+      <p>In Quack attach mode the client plans queries and streams table pages over HTTP (scaling with scan size), whereas pushdown executes server-side and ships only the 12-row result set — holding a flat overhead over in-process DuckDB.</p>
+    </div>
+    <div class="triad-card triad-obs">
+      <div class="triad-kicker">02 · What Was Observed</div>
+      <p>Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows (155.0 ms vs. 2.05 s) while holding a flat ~1.9× factor vs. in-process DuckDB; attach degrades 2.6× → 9.5× across 100K → 10M rows.</p>
+    </div>
+    <div class="triad-card triad-fal">
+      <div class="triad-kicker">03 · What Was Falsified / Bounded</div>
+      <p>The residual ~1.9× pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, 25.4× slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax.</p>
+    </div>
+  </section>
+
+  <div class="stat-strip wrap" aria-label="Measured headlines">
+
+    <div class="stat-card">
+      <div class="stat-num win">4.4×–13.2×</div>
+      <div class="stat-label">Quack pushdown vs. PostgreSQL speedup from 100K to 10M rows (macOS Docker caveat)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num cliff">2.6× → 9.5×</div>
+      <div class="stat-label">Quack attach-mode overhead vs. in-process DuckDB as table grows 100K → 10M</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num neutral">~1.9×</div>
+      <div class="stat-label">Flat Quack pushdown overhead at 10M rows — traced to server thread cap, not transport</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num cliff">25.4×</div>
+      <div class="stat-label">Attach vs. pushdown gap at 0.1% selectivity (10M rows) — proving no predicate pushdown</div>
+    </div>
+
+  </div>
+
+  <div class="wrap reading">
+    <aside class="toc" aria-label="Chapters" data-pagefind-ignore>
+      <nav>
+
+        <div class="toc-group">Start with the mechanism</div>
+
+        <a href="#modes-divergence"><span>01</span>Attach vs. pushdown vs. Postgres</a>
+
+
+        <div class="toc-group">Explore the matrices</div>
+
+        <a href="#modes-explorer"><span>02</span>Interactive scale explorer</a>
+
+
+        <div class="toc-group">Isolate the root cause</div>
+
+        <a href="#thread-probe"><span>03</span>Why pushdown is ~2× slower</a>
+
+        <a href="#selectivity-test"><span>04</span>Predicate pushdown test</a>
+
+
+        <div class="toc-group">Verification &amp; evidence</div>
+
+        <a href="#evidence"><span>05</span>Sealed capsules &amp; limits</a>
+
+
+      </nav>
+    </aside>
+
+    <article class="article">
+
+      <section class="chapter" id="modes-divergence">
+        <div class="chapter-kicker">Chapter 01 · Start with the mechanism</div>
+        <h2>Pushdown stays flat; attach mode grows with every row you scan</h2>
+        <p>Because <code>analytical_wall.sql</code> aggregates millions of rows down to a constant <strong>12-row result set</strong>, a true client-server engine should pay only a fixed round-trip + serialization tax. Capsule <code>b8e2bfaf</code> tests both Quack execution paths against in-process DuckDB from 1K to 10M rows (5 cold-cache replications per cell): <strong>pushdown</strong> holds a bounded <strong>1.9×</strong> factor at 10M rows, while <strong>attach mode</strong> degrades from <strong>2.6×</strong> at 100K rows to <strong>9.5×</strong> at 10M rows because the client streams table pages over HTTP and aggregates locally.</p>
+<p>In the client-server head-to-head against PostgreSQL (capsule <code>902d1277</code>), Quack pushdown leads by <strong>4.4×</strong> at 100K rows, <strong>6.1×</strong> at 1M rows, and <strong>13.2×</strong> at 10M rows (<strong>155.0 ms</strong> vs. <strong>2.05 s</strong>).</p>
+<figure class="study-fig"><img src="../../assets/quack-vs-postgres.png" alt="Published sqlbenchdag plot comparing DuckDB-over-Quack pushdown vs PostgreSQL from 1K to 10M rows" loading="lazy"><figcaption>Capsule <code>902d1277</code> — Quack pushdown against PostgreSQL and in-process DuckDB (5 cold-cache reps, arm64, 8 cores). Caveat disclosed in the config: PostgreSQL runs inside macOS Docker's VM and pays filesystem-virtualization overhead.</figcaption></figure>
+<figure class="study-fig"><img src="../../assets/quack-execution-modes.png" alt="Published sqlbenchdag plot comparing Quack attach mode, Quack pushdown, and in-process DuckDB across scale" loading="lazy"><figcaption>Capsule <code>b8e2bfaf</code> — attach-mode latency tracks input table size (2.6× → 9.5×) despite a 12-row output; pushdown stays bounded around ~1.9×.</figcaption></figure>
+      </section>
+
+      <section class="chapter" id="modes-explorer">
+        <div class="chapter-kicker">Chapter 02 · Explore the matrices</div>
+        <h2>Compare all four execution paths from 1K to 10M rows</h2>
+        <p>Toggle table scale below to compare in-process DuckDB, Quack pushdown, Quack attach, and containerized PostgreSQL directly from sealed capsules <code>902d1277.csv</code> and <code>b8e2bfaf.csv</code>.</p>
+<div class="explorer" id="quack-scale-explorer" data-explorer-id="quack-scale-explorer">  <div class="explorer-controls" data-controls></div>  <div class="explorer-secondary-slot" data-secondary></div>  <div class="explorer-summary">    <div class="explorer-headline" data-headline></div>    <div class="explorer-meta" data-meta></div>  </div>  <div class="bars-wrap" data-bars></div>  <div class="sql-preview" data-sql></div></div>
+<details class="expand"><summary><span class="expand-title">Expand: Full head-to-head (902d1277) and execution-mode (b8e2bfaf) tables</span><span class="expand-badge">24 cells</span></summary><div class="expand-body"><h4>Quack Pushdown vs. PostgreSQL Head-to-Head (902d1277)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Rows</th><th class="num">DuckDB in-proc</th><th class="num">Quack pushdown</th><th class="num">PostgreSQL (Docker)</th><th class="num">Postgres / Pushdown</th></tr></thead><tbody><tr><td><code>1K</code></td><td class="num">2.6 ms</td><td class="num">6.3 ms</td><td class="num">5.6 ms</td><td class="num"><strong>0.9×</strong></td></tr><tr><td><code>100K</code></td><td class="num">7.2 ms</td><td class="num">15.1 ms</td><td class="num">67.0 ms</td><td class="num"><strong>4.4×</strong></td></tr><tr><td><code>1M</code></td><td class="num">12.3 ms</td><td class="num">28.3 ms</td><td class="num">173.7 ms</td><td class="num"><strong>6.1×</strong></td></tr><tr class="highlight"><td><code>10M</code></td><td class="num">86.4 ms</td><td class="num">155.0 ms</td><td class="num">2.05 s</td><td class="num"><strong>13.2×</strong></td></tr></tbody></table></div>
+<h4>Quack Execution Modes: Attach vs. Pushdown vs. In-Process (b8e2bfaf)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Rows</th><th class="num">DuckDB in-proc</th><th class="num">Quack pushdown (ratio)</th><th class="num">Quack attach (ratio)</th></tr></thead><tbody><tr><td><code>1K</code></td><td class="num">2.6 ms</td><td class="num">6.0 ms (2.3×)</td><td class="num"><strong>4.0 ms</strong> (1.6×)</td></tr><tr><td><code>100K</code></td><td class="num">7.5 ms</td><td class="num">14.9 ms (2.0×)</td><td class="num"><strong>19.6 ms</strong> (2.6×)</td></tr><tr><td><code>1M</code></td><td class="num">14.1 ms</td><td class="num">24.6 ms (1.7×)</td><td class="num"><strong>65.8 ms</strong> (4.7×)</td></tr><tr class="cliff-row"><td><code>10M</code></td><td class="num">82.2 ms</td><td class="num">159.2 ms (1.9×)</td><td class="num"><strong>778.8 ms</strong> (9.5×)</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="thread-probe">
+        <div class="chapter-kicker">Chapter 03 · Isolate the root cause</div>
+        <h2>The residual ~2× overhead is server-side parallelism, not network transport</h2>
+        <p>If pushdown only ships 12 rows over localhost, why does it still run ~2× slower than in-process DuckDB at 10M rows (<strong>162.2 ms</strong> vs. <strong>80.6 ms</strong>)? Capsule <code>25b0e134</code> tests the hypothesis directly by sweeping <code>duckdb.threads</code> across <code>1, 2, 4, 8</code> on 1M and 10M rows.</p>
+<p>In-process DuckDB scales monotonically from <strong>433.3 ms</strong> (1 thread) down to <strong>80.6 ms</strong> (8 threads). Quack pushdown stays completely flat at ~154–169 ms regardless of the client thread setting — matching ~3-thread in-process execution. The ~2× gap is a server-side HTTP handler concurrency limit, not HTTP serialization overhead.</p>
+<figure class="study-fig"><img src="figures/quack_thread_probe.svg" alt="Thread-scaling probe showing in-process DuckDB scaling from 1 to 8 threads while Quack pushdown stays flat"><figcaption>Compiled directly from sealed capsule <code>25b0e134.csv</code> (10M rows, 5 cold-cache replications). Flat Quack pushdown timings across client thread counts isolate the bottleneck to server-side parallelism.</figcaption></figure>
+<details class="expand"><summary><span class="expand-title">Expand: Full 16-cell thread-scaling table (25b0e134)</span><span class="expand-badge">16 cells</span></summary><div class="expand-body"><h4>Thread-Scaling Probe (25b0e134 · 1M &amp; 10M Rows)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Rows</th><th class="num">Client Threads</th><th class="num">DuckDB in-proc</th><th class="num">Quack pushdown</th><th class="num">Pushdown / In-proc</th></tr></thead><tbody><tr><td><code>1M</code></td><td class="num">1</td><td class="num">47.7 ms</td><td class="num">26.7 ms</td><td class="num">0.56×</td></tr><tr><td><code>1M</code></td><td class="num">2</td><td class="num">24.3 ms</td><td class="num">25.0 ms</td><td class="num">1.03×</td></tr><tr><td><code>1M</code></td><td class="num">4</td><td class="num">14.3 ms</td><td class="num">25.8 ms</td><td class="num">1.80×</td></tr><tr><td><code>1M</code></td><td class="num">8</td><td class="num">12.6 ms</td><td class="num">24.4 ms</td><td class="num">1.94×</td></tr><tr><td><code>10M</code></td><td class="num">1</td><td class="num">433.3 ms</td><td class="num">162.9 ms</td><td class="num">0.38×</td></tr><tr><td><code>10M</code></td><td class="num">2</td><td class="num">219.6 ms</td><td class="num">153.8 ms</td><td class="num">0.70×</td></tr><tr><td><code>10M</code></td><td class="num">4</td><td class="num">121.6 ms</td><td class="num">169.0 ms</td><td class="num">1.39×</td></tr><tr class="highlight"><td><code>10M</code></td><td class="num">8</td><td class="num">80.6 ms</td><td class="num">162.2 ms</td><td class="num">2.01×</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="selectivity-test">
+        <div class="chapter-kicker">Chapter 04 · Isolate the root cause</div>
+        <h2>Attach mode stays flat at 0.1% selectivity — proving it streams the full table</h2>
+        <p>Capsule <code>461beee8</code> closes the open boundary from <code>analytical_wall</code> by adding selective <code>WHERE selectivity_code = ...</code> filters from 0.1% to 20% plus a 63.9% filler bucket (48 cells across 1M and 10M rows, with a B-tree index for PostgreSQL). At 10M rows and 0.1% selectivity, Quack pushdown finishes in <strong>14.0 ms</strong> while attach mode takes <strong>355.7 ms</strong> (<strong>25.4×</strong> slower) — and stays flat around 260–355 ms across every selectivity slice.</p>
+<div class="explorer" id="quack-selectivity-explorer" data-explorer-id="quack-selectivity-explorer">  <div class="explorer-controls" data-controls></div>  <div class="explorer-secondary-slot" data-secondary></div>  <div class="explorer-summary">    <div class="explorer-headline" data-headline></div>    <div class="explorer-meta" data-meta></div>  </div>  <div class="bars-wrap" data-bars></div>  <div class="sql-preview" data-sql></div></div>
+<details class="expand"><summary><span class="expand-title">Expand: Full 48-cell selectivity table (461beee8)</span><span class="expand-badge">48 cells</span></summary><div class="expand-body"><h4>Predicate Pushdown Selectivity Sweep (461beee8 · 48 cells)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Rows</th><th>Selectivity</th><th class="num">DuckDB</th><th class="num">Quack pushdown</th><th class="num">Quack attach (vs pushdown)</th><th class="num">PostgreSQL (B-tree)</th></tr></thead><tbody><tr><td><code>1M</code></td><td>0.1%</td><td class="num">2.1 ms</td><td class="num">4.1 ms</td><td class="num"><strong>32.3 ms</strong> (7.9×)</td><td class="num">26.4 ms</td></tr><tr><td><code>1M</code></td><td>1%</td><td class="num">1.6 ms</td><td class="num">4.5 ms</td><td class="num"><strong>35.4 ms</strong> (7.8×)</td><td class="num">89.9 ms</td></tr><tr><td><code>1M</code></td><td>5%</td><td class="num">1.6 ms</td><td class="num">4.4 ms</td><td class="num"><strong>32.2 ms</strong> (7.3×)</td><td class="num">146.3 ms</td></tr><tr><td><code>1M</code></td><td>10%</td><td class="num">2.3 ms</td><td class="num">6.1 ms</td><td class="num"><strong>34.5 ms</strong> (5.7×)</td><td class="num">201.3 ms</td></tr><tr><td><code>1M</code></td><td>20%</td><td class="num">2.8 ms</td><td class="num">6.1 ms</td><td class="num"><strong>32.6 ms</strong> (5.3×)</td><td class="num">90.0 ms</td></tr><tr><td><code>1M</code></td><td>63.9% (filler)</td><td class="num">2.7 ms</td><td class="num">6.1 ms</td><td class="num"><strong>32.6 ms</strong> (5.4×)</td><td class="num">75.7 ms</td></tr><tr class="cliff-row"><td><code>10M</code></td><td>0.1%</td><td class="num">6.6 ms</td><td class="num">14.0 ms</td><td class="num"><strong>355.7 ms</strong> (25.4×)</td><td class="num">123.8 ms</td></tr><tr><td><code>10M</code></td><td>1%</td><td class="num">6.9 ms</td><td class="num">15.4 ms</td><td class="num"><strong>304.4 ms</strong> (19.7×)</td><td class="num">384.9 ms</td></tr><tr><td><code>10M</code></td><td>5%</td><td class="num">6.7 ms</td><td class="num">15.6 ms</td><td class="num"><strong>261.1 ms</strong> (16.8×)</td><td class="num">915.9 ms</td></tr><tr><td><code>10M</code></td><td>10%</td><td class="num">12.3 ms</td><td class="num">28.6 ms</td><td class="num"><strong>299.2 ms</strong> (10.5×)</td><td class="num">664.8 ms</td></tr><tr><td><code>10M</code></td><td>20%</td><td class="num">12.5 ms</td><td class="num">27.0 ms</td><td class="num"><strong>269.5 ms</strong> (10.0×)</td><td class="num">611.3 ms</td></tr><tr><td><code>10M</code></td><td>63.9% (filler)</td><td class="num">12.9 ms</td><td class="num">27.2 ms</td><td class="num"><strong>269.0 ms</strong> (9.9×)</td><td class="num">723.8 ms</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="evidence">
+        <div class="chapter-kicker">Chapter 05 · Verification &amp; evidence</div>
+        <h2>Verify all 4 Bitcoin-timestamped capsules offline — and study limits</h2>
+        <p>Every ratio, chart, and interactive bar on this page is derived from four SHA-256 sealed <code>sqlbenchdag</code> capsules (each also anchored via OpenTimestamps <code>.ots</code> proofs in the repository):</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Capsule</th><th>Role &amp; Scope</th><th>Hardware &amp; Generator</th><th>Raw Files</th></tr></thead><tbody><tr><td><code>902d1277</code> <span class="ots-pill" title="OpenTimestamps Bitcoin anchor">OTS</span></td><td><strong>Quack vs. PostgreSQL head-to-head</strong><br>12 cells (1K, 100K, 1M, 10M rows × DuckDB in-process, Quack pushdown, PostgreSQL, rep=5)</td><td>Darwin 24.4.0 arm64, 8 cores, 16.0 GB · <code>sqlbenchdag@1eeedce</code></td><td><a href="data/902d1277.csv">902d1277.csv</a> · <a href="data/metadata_902d1277.json">metadata</a> · <a href="data/902d1277.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/902d1277" target="_blank" rel="noopener">GitHub ↗</a></td></tr><tr><td><code>b8e2bfaf</code> <span class="ots-pill" title="OpenTimestamps Bitcoin anchor">OTS</span></td><td><strong>Execution modes (attach vs. pushdown)</strong><br>12 cells (1K, 100K, 1M, 10M rows × DuckDB in-process, Quack attach, Quack pushdown, rep=5)</td><td>Darwin 24.4.0 arm64, 8 cores, 16.0 GB · <code>sqlbenchdag@1eeedce</code></td><td><a href="data/b8e2bfaf.csv">b8e2bfaf.csv</a> · <a href="data/metadata_b8e2bfaf.json">metadata</a> · <a href="data/b8e2bfaf.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf" target="_blank" rel="noopener">GitHub ↗</a></td></tr><tr><td><code>25b0e134</code> <span class="ots-pill" title="OpenTimestamps Bitcoin anchor">OTS</span></td><td><strong>Pushdown thread-scaling probe</strong><br>16 cells (1, 2, 4, 8 threads × 1M &amp; 10M rows × DuckDB in-process vs. Quack pushdown, rep=5)</td><td>Darwin 24.4.0 arm64, 8 cores, 16.0 GB · <code>sqlbenchdag@1eeedce</code></td><td><a href="data/25b0e134.csv">25b0e134.csv</a> · <a href="data/metadata_25b0e134.json">metadata</a> · <a href="data/25b0e134.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/25b0e134" target="_blank" rel="noopener">GitHub ↗</a></td></tr><tr><td><code>461beee8</code> <span class="ots-pill" title="OpenTimestamps Bitcoin anchor">OTS</span></td><td><strong>Predicate pushdown selectivity sweep</strong><br>48 cells (0.1%, 1%, 5%, 10%, 20%, filler × 1M &amp; 10M rows × 4 engines, rep=5)</td><td>Darwin 24.4.0 arm64, 8 cores, 16.0 GB · <code>sqlbenchdag@27ce4e4</code></td><td><a href="data/461beee8.csv">461beee8.csv</a> · <a href="data/metadata_461beee8.json">metadata</a> · <a href="data/461beee8.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/461beee8" target="_blank" rel="noopener">GitHub ↗</a></td></tr></tbody></table></div><h3>Verify locally without cloning</h3><pre class="code-block"><code>uvx sqlbenchdag verify 902d1277
+uvx sqlbenchdag verify b8e2bfaf
+uvx sqlbenchdag verify 25b0e134
+uvx sqlbenchdag verify 461beee8</code></pre><details class="expand"><summary><span class="expand-title">Expand: Canonical SHA-256 integrity.seal digests</span><span class="expand-badge">4 seals</span></summary><div class="expand-body"><p class="seal-list"><code>902d1277</code>: <code>873a9f13d20836ee67bd88acacf7674937d8967efc78b042abada6e0f77fe38c</code><br><code>b8e2bfaf</code>: <code>d86a363fc658be5f610dc286e09ea93deaef2ebeadf65cb8c0b06d59106b1c33</code><br><code>25b0e134</code>: <code>f5632bb0a5ce6e83449b70539e5a2a250d7547dea7404d650648414edae04ad1</code><br><code>461beee8</code>: <code>4e19c7771ab57f68faa0a7af18e3ece969bd8167807f531d0e5e876c586a4f06</code></p></div></details>
+<div class="callout emerald"><strong>What this study does NOT claim:</strong> PostgreSQL ran inside Docker Desktop on macOS (arm64, 8 cores, 16 GB RAM) while DuckDB and Quack ran natively, so PostgreSQL pays a VM filesystem virtualization tax. Compare the Quack-vs-DuckDB scaling shapes directly, and treat the PostgreSQL ratios as macOS-Docker baselines rather than bare-metal Linux ceilings.</div>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/quack-protocol.yaml</code> and sealed <code>sqlbenchdag</code> CSVs.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;2026 Ramona C. Truta
+      &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="study-data" type="application/json">{"quack-scale-explorer":{"axes":[{"default":"large","key":"scale","label":"Table Size (analytical_data)","labels":{"large":"10M rows (large)","medium":"1M rows (medium)","small":"100K rows (small)","tiny":"1K rows (tiny)"},"values":["tiny","small","medium","large"]}],"context_axis":"scale","context_items":{"large":{"sql":"-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;","title":"10,000,000 rows \u00b7 12-row GROUP BY output"},"medium":{"sql":"-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;","title":"1,000,000 rows \u00b7 12-row GROUP BY output"},"small":{"sql":"-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;","title":"100,000 rows \u00b7 12-row GROUP BY output"},"tiny":{"sql":"-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;","title":"1,000 rows \u00b7 12-row GROUP BY output"}},"id":"quack-scale-explorer","ratio":{"denominator_series":"quack_pushdown","label":"Postgres vs Quack pushdown","mode":"series_pair","numerator_series":"postgres"},"records":{"large":{"duckdb":{"duration":0.0822329044342041,"max":0.10076189041137695,"min":0.07581782341003418},"postgres":{"duration":2.0492202281951903,"max":2.166341781616211,"min":1.958620309829712},"quack_attach":{"duration":0.7788288116455078,"max":0.8564658164978027,"min":0.7452220916748047},"quack_pushdown":{"duration":0.15921125411987305,"max":0.18012285232543945,"min":0.14393186569213867}},"medium":{"duckdb":{"duration":0.014140939712524414,"max":0.017311811447143555,"min":0.011593818664550781},"postgres":{"duration":0.1736734390258789,"max":0.21146607398986816,"min":0.15052294731140137},"quack_attach":{"duration":0.06579995155334473,"max":0.06826996803283691,"min":0.06484293937683105},"quack_pushdown":{"duration":0.024599599838256835,"max":0.02682971954345703,"min":0.023714065551757812}},"small":{"duckdb":{"duration":0.007478046417236328,"max":0.008103132247924805,"min":0.007021903991699219},"postgres":{"duration":0.06704182624816894,"max":0.07335782051086426,"min":0.062229156494140625},"quack_attach":{"duration":0.01955714225769043,"max":0.02089095115661621,"min":0.018445968627929688},"quack_pushdown":{"duration":0.01486063003540039,"max":0.015273094177246094,"min":0.014284133911132812}},"tiny":{"duckdb":{"duration":0.002556896209716797,"max":0.003275156021118164,"min":0.0022830963134765625},"postgres":{"duration":0.005631351470947265,"max":0.006453990936279297,"min":0.004449129104614258},"quack_attach":{"duration":0.004034757614135742,"max":0.0049610137939453125,"min":0.0037670135498046875},"quack_pushdown":{"duration":0.005957221984863282,"max":0.006103992462158203,"min":0.005739927291870117}}},"secondary_label":"Secondary parameters","series":[{"id":"duckdb","label":"DuckDB 1.5.3 (in-process floor)","tone":"emerald"},{"id":"quack_pushdown","label":"Quack (pushdown mode)","tone":"accent"},{"id":"quack_attach","label":"Quack (attach mode)","tone":"amber"},{"id":"postgres","label":"PostgreSQL (macOS Docker)","tone":"indigo"}],"title":"Execution Modes & Postgres Head-to-Head Explorer"},"quack-selectivity-explorer":{"axes":[{"default":"large","key":"scale","label":"Table Size (skewed_data)","labels":{"large":"10M rows","medium":"1M rows"},"values":["medium","large"]},{"default":"q_0_1_percent","key":"selectivity","label":"Filter Selectivity","labels":{"q_0_1_percent":"0.1%","q_10_percent":"10%","q_1_percent":"1%","q_20_percent":"20%","q_5_percent":"5%","q_filler":"63.9% (filler)"},"values":["q_0_1_percent","q_1_percent","q_5_percent","q_10_percent","q_20_percent","q_filler"]}],"context_axis":"selectivity","context_items":{"q_0_1_percent":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'sel_0_1';","title":"0.1% selectivity filter (COUNT(*))"},"q_10_percent":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'sel_10';","title":"10% selectivity filter (COUNT(*))"},"q_1_percent":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'sel_1';","title":"1% selectivity filter (COUNT(*))"},"q_20_percent":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'sel_20';","title":"20% selectivity filter (COUNT(*))"},"q_5_percent":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'sel_5';","title":"5% selectivity filter (COUNT(*))"},"q_filler":{"sql":"SELECT count(*) FROM {{ skewed_data_table }} WHERE selectivity_code = 'filler';","title":"63.9% filler bucket (COUNT(*))"}},"id":"quack-selectivity-explorer","ratio":{"denominator_series":"quack_pushdown","label":"attach vs pushdown","mode":"series_pair","numerator_series":"quack_attach"},"records":{"large|q_0_1_percent":{"duckdb":{"duration":0.006598758697509766,"max":0.007733821868896484,"min":0.005825042724609375},"postgres":{"duration":0.12383852005004883,"max":0.15962576866149902,"min":0.06766605377197266},"quack_attach":{"duration":0.3557400703430176,"max":0.4337291717529297,"min":0.26905012130737305},"quack_pushdown":{"duration":0.014020681381225586,"max":0.01667308807373047,"min":0.01217198371887207}},"large|q_10_percent":{"duckdb":{"duration":0.012328386306762695,"max":0.013763904571533203,"min":0.011754989624023438},"postgres":{"duration":0.6647550106048584,"max":0.8991780281066895,"min":0.5391349792480469},"quack_attach":{"duration":0.2992375373840332,"max":0.4082212448120117,"min":0.2534611225128174},"quack_pushdown":{"duration":0.028601694107055663,"max":0.03176093101501465,"min":0.025539159774780273}},"large|q_1_percent":{"duckdb":{"duration":0.006909799575805664,"max":0.007501840591430664,"min":0.0064258575439453125},"postgres":{"duration":0.38489203453063964,"max":0.42371106147766113,"min":0.3476681709289551},"quack_attach":{"duration":0.30443687438964845,"max":0.3824751377105713,"min":0.23575210571289062},"quack_pushdown":{"duration":0.015434837341308594,"max":0.017455101013183594,"min":0.01441502571105957}},"large|q_20_percent":{"duckdb":{"duration":0.01247997283935547,"max":0.0137939453125,"min":0.011810779571533203},"postgres":{"duration":0.6113342761993408,"max":0.6285171508789062,"min":0.5855166912078857},"quack_attach":{"duration":0.2694695949554443,"max":0.3297858238220215,"min":0.22628092765808105},"quack_pushdown":{"duration":0.027047157287597656,"max":0.02821803092956543,"min":0.02527928352355957}},"large|q_5_percent":{"duckdb":{"duration":0.006709003448486328,"max":0.007707834243774414,"min":0.006412029266357422},"postgres":{"duration":0.9158520221710205,"max":1.1388542652130127,"min":0.7796351909637451},"quack_attach":{"duration":0.26107282638549806,"max":0.34345102310180664,"min":0.20816516876220703},"quack_pushdown":{"duration":0.015560674667358398,"max":0.016043663024902344,"min":0.014904260635375977}},"large|q_filler":{"duckdb":{"duration":0.012946176528930663,"max":0.013740062713623047,"min":0.012295007705688477},"postgres":{"duration":0.7238287925720215,"max":0.7518610954284668,"min":0.6793169975280762},"quack_attach":{"duration":0.2689767360687256,"max":0.28819990158081055,"min":0.2560899257659912},"quack_pushdown":{"duration":0.02724156379699707,"max":0.029893875122070312,"min":0.02554917335510254}},"medium|q_0_1_percent":{"duckdb":{"duration":0.002130603790283203,"max":0.0047299861907958984,"min":0.0014209747314453125},"postgres":{"duration":0.026354074478149414,"max":0.08762598037719727,"min":0.0077800750732421875},"quack_attach":{"duration":0.03229069709777832,"max":0.0326540470123291,"min":0.03196597099304199},"quack_pushdown":{"duration":0.004111814498901367,"max":0.004770040512084961,"min":0.0036020278930664062}},"medium|q_10_percent":{"duckdb":{"duration":0.0023157596588134766,"max":0.002538919448852539,"min":0.002135038375854492},"postgres":{"duration":0.20133185386657715,"max":0.2915990352630615,"min":0.1270887851715088},"quack_attach":{"duration":0.03445277214050293,"max":0.03892922401428223,"min":0.03222084045410156},"quack_pushdown":{"duration":0.006092453002929687,"max":0.006852865219116211,"min":0.005288124084472656}},"medium|q_1_percent":{"duckdb":{"duration":0.0015981197357177734,"max":0.0018367767333984375,"min":0.0014750957489013672},"postgres":{"duration":0.0899278163909912,"max":0.16851401329040527,"min":0.06014204025268555},"quack_attach":{"duration":0.035375118255615234,"max":0.04303598403930664,"min":0.031935930252075195},"quack_pushdown":{"duration":0.004538679122924804,"max":0.004737138748168945,"min":0.004431962966918945}},"medium|q_20_percent":{"duckdb":{"duration":0.002758646011352539,"max":0.00405120849609375,"min":0.0022962093353271484},"postgres":{"duration":0.09000120162963868,"max":0.12218213081359863,"min":0.06688499450683594},"quack_attach":{"duration":0.032649660110473634,"max":0.034949302673339844,"min":0.03178596496582031},"quack_pushdown":{"duration":0.0061149120330810545,"max":0.006418943405151367,"min":0.005647897720336914}},"medium|q_5_percent":{"duckdb":{"duration":0.0016204833984375,"max":0.0018961429595947266,"min":0.0014531612396240234},"postgres":{"duration":0.14633240699768066,"max":0.2022559642791748,"min":0.10860705375671387},"quack_attach":{"duration":0.03216342926025391,"max":0.03291010856628418,"min":0.03119206428527832},"quack_pushdown":{"duration":0.004390811920166016,"max":0.004930973052978516,"min":0.00415802001953125}},"medium|q_filler":{"duckdb":{"duration":0.002689695358276367,"max":0.003631114959716797,"min":0.0023589134216308594},"postgres":{"duration":0.07570090293884277,"max":0.12510395050048828,"min":0.04741406440734863},"quack_attach":{"duration":0.0325897216796875,"max":0.033444881439208984,"min":0.03191494941711426},"quack_pushdown":{"duration":0.006068563461303711,"max":0.006487846374511719,"min":0.0055980682373046875}}},"secondary_label":"Secondary parameters","series":[{"id":"duckdb","label":"DuckDB 1.5.3 (in-process)","tone":"emerald"},{"id":"quack_pushdown","label":"Quack (pushdown mode)","tone":"accent"},{"id":"quack_attach","label":"Quack (attach mode)","tone":"amber"},{"id":"postgres","label":"PostgreSQL (B-tree indexed)","tone":"indigo"}],"title":"Selectivity Sweep Explorer (48 cells \u00b7 Capsule 461beee8)"}}</script>
+<!-- search:start -->
+<div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
+  <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
+    <button type="button" class="searchmodal__close" aria-label="Close search" data-search-close>&times;</button>
+    <div id="search"></div>
+  </div>
+</div>
+<link href="../../pagefind/pagefind-ui.css" rel="stylesheet">
+<script src="../../pagefind/pagefind-ui.js"></script>
+<script>
+(() => {
+  const modal = document.getElementById('searchmodal');
+  let ui = null;
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!ui) {
+      ui = new PagefindUI({
+        element: '#search',
+        bundlePath: "../../pagefind/",
+        showSubResults: true,
+        showImages: false,
+        pageSize: 8,
+        highlightParam: "highlight",
+        translations: {
+          placeholder: 'Search this site',
+          zero_results: 'Nothing found for [SEARCH_TERM]'
+        }
+      });
+    }
+    const saved = sessionStorage.getItem('pagefind_query');
+    const input = modal.querySelector('input');
+    if (input) {
+      if (saved && !input.value) {
+        ui.triggerSearch(saved);
+      }
+      input.focus();
+    }
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+  document.querySelectorAll('[data-search-close]').forEach(b => b.addEventListener('click', close));
+
+  modal.addEventListener('input', e => {
+    if (e.target && e.target.tagName === 'INPUT') {
+      sessionStorage.setItem('pagefind_query', e.target.value);
+    }
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) close();
+    const link = e.target.closest('a');
+    if (link && link.getAttribute('href')) {
+      close();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); modal.hidden ? open() : close(); }
+  });
+})();
+</script>
+<!-- search:end -->
+</body>
+</html>

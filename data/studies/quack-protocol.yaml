@@ -1,0 +1,455 @@
+# yaml-language-server: $schema=../../schemas/study.schema.json
+slug: quack-protocol
+number: 1
+date: "2026-06-22"
+category: "SQL & Storage"
+package: sqlbenchdag
+work_id: quack-study
+title: "Measuring Quack — DuckDB's client-server protocol against PostgreSQL"
+hero_title: "Measuring Quack"
+description: "Controlled cold-cache study comparing DuckDB-over-Quack (attach vs. pushdown) against in-process DuckDB and PostgreSQL from 1K to 10M rows across 4 SHA-256 + OpenTimestamps sealed capsules."
+claim_summary:
+  hypothesis: "In Quack attach mode the client plans queries and streams table pages over HTTP (scaling with scan size), whereas pushdown executes server-side and ships only the 12-row result set — holding a flat overhead over in-process DuckDB."
+  observed: "Pushdown beats PostgreSQL {pg_vs_pushdown_small} at 100K rows and {pg_vs_pushdown_large} at 10M rows ({pushdown_10m_dur} vs. {postgres_10m_dur}) while holding a flat ~{pushdown_vs_inproc_large} factor vs. in-process DuckDB; attach degrades {attach_vs_inproc_small} → {attach_vs_inproc_large} across 100K → 10M rows."
+  falsified: "The residual ~{pushdown_vs_inproc_large} pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, {attach_vs_pushdown_sel01_10m} slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax."
+hero_lead: "DuckDB's Quack protocol offers two ways to query a remote database. Pushdown beats PostgreSQL {pg_vs_pushdown_small} at 100K rows and {pg_vs_pushdown_large} at 10M rows while holding a bounded ~{pushdown_vs_inproc_large} gap against in-process DuckDB. Attach mode streams table scans over HTTP — growing from {attach_vs_inproc_small} at 100K rows to {attach_vs_inproc_large} at 10M rows — and stays completely flat across 0.1%–20% filter selectivity."
+
+hero_actions:
+  - label: "Follow the experiment ↓"
+    href: "#modes-divergence"
+    style: primary
+  - label: "Explore 12 mode cells"
+    href: "#modes-explorer"
+    style: secondary
+  - label: "Verify 4 capsules"
+    href: "#evidence"
+    style: secondary
+
+hero_sql:
+  kicker: "analytical_wall.sql · Constant 12-row output across 1K → 10M input rows"
+  sql_html: |-
+    SELECT region, category,
+           COUNT(*) AS transaction_count,
+           ROUND(SUM(price * quantity * (1 - discount)), 2) AS net_revenue
+    FROM <mark>analytical_data</mark>
+    GROUP BY region, category
+    ORDER BY net_revenue DESC;
+  caption: "Because the output is always 12 rows regardless of input size, any latency gap that grows with table scale isolates <strong>client-side scan streaming</strong> vs. <strong>server-side execution</strong>."
+
+matrix_breakdown:
+  - label: "head-to-head cells (Quack pushdown vs. PostgreSQL)"
+    capsule: "902d1277"
+  - label: "execution-mode cells (attach vs. pushdown vs. in-process)"
+    capsule: "b8e2bfaf"
+  - label: "thread-scaling probe cells (1–8 threads × 1M/10M)"
+    capsule: "25b0e134"
+  - label: "selectivity cells (0.1%–64% × 4 engines × 1M/10M)"
+    capsule: "461beee8"
+
+capsules:
+  - id: "902d1277"
+    role: "Quack vs. PostgreSQL head-to-head"
+    scope: "12 cells (1K, 100K, 1M, 10M rows × DuckDB in-process, Quack pushdown, PostgreSQL, rep=5)"
+    csv: "902d1277.csv"
+    metadata: "metadata_902d1277.json"
+    seal: "902d1277.seal"
+    ots: true
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/902d1277"
+  - id: "b8e2bfaf"
+    role: "Execution modes (attach vs. pushdown)"
+    scope: "12 cells (1K, 100K, 1M, 10M rows × DuckDB in-process, Quack attach, Quack pushdown, rep=5)"
+    csv: "b8e2bfaf.csv"
+    metadata: "metadata_b8e2bfaf.json"
+    seal: "b8e2bfaf.seal"
+    ots: true
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf"
+  - id: "25b0e134"
+    role: "Pushdown thread-scaling probe"
+    scope: "16 cells (1, 2, 4, 8 threads × 1M & 10M rows × DuckDB in-process vs. Quack pushdown, rep=5)"
+    csv: "25b0e134.csv"
+    metadata: "metadata_25b0e134.json"
+    seal: "25b0e134.seal"
+    ots: true
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/25b0e134"
+  - id: "461beee8"
+    role: "Predicate pushdown selectivity sweep"
+    scope: "48 cells (0.1%, 1%, 5%, 10%, 20%, filler × 1M & 10M rows × 4 engines, rep=5)"
+    csv: "461beee8.csv"
+    metadata: "metadata_461beee8.json"
+    seal: "461beee8.seal"
+    ots: true
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/461beee8"
+
+metrics:
+  - id: pg_vs_pushdown_small
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "902d1277"
+      partition: small
+      engine: postgres
+      column: Duration
+    denominator:
+      capsule: "902d1277"
+      partition: small
+      engine: quack_pushdown
+      column: Duration
+  - id: pg_vs_pushdown_med
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "902d1277"
+      partition: medium
+      engine: postgres
+      column: Duration
+    denominator:
+      capsule: "902d1277"
+      partition: medium
+      engine: quack_pushdown
+      column: Duration
+  - id: pg_vs_pushdown_large
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "902d1277"
+      partition: large
+      engine: postgres
+      column: Duration
+    denominator:
+      capsule: "902d1277"
+      partition: large
+      engine: quack_pushdown
+      column: Duration
+  - id: attach_vs_inproc_small
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "b8e2bfaf"
+      partition: small
+      engine: quack
+      column: Duration
+    denominator:
+      capsule: "b8e2bfaf"
+      partition: small
+      engine: duckdb
+      column: Duration
+  - id: attach_vs_inproc_large
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "b8e2bfaf"
+      partition: large
+      engine: quack
+      column: Duration
+    denominator:
+      capsule: "b8e2bfaf"
+      partition: large
+      engine: duckdb
+      column: Duration
+  - id: pushdown_vs_inproc_large
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "b8e2bfaf"
+      partition: large
+      engine: quack_pushdown
+      column: Duration
+    denominator:
+      capsule: "b8e2bfaf"
+      partition: large
+      engine: duckdb
+      column: Duration
+  - id: pushdown_10m_dur
+    kind: cell
+    format: sec
+    cell:
+      capsule: "902d1277"
+      partition: large
+      engine: quack_pushdown
+      column: Duration
+  - id: postgres_10m_dur
+    kind: cell
+    format: sec
+    cell:
+      capsule: "902d1277"
+      partition: large
+      engine: postgres
+      column: Duration
+  - id: attach_sel01_10m
+    kind: cell
+    format: sec
+    cell:
+      capsule: "461beee8"
+      partition: large
+      engine: quack
+      query: q_0_1_percent
+      column: Duration
+  - id: pushdown_sel01_10m
+    kind: cell
+    format: sec
+    cell:
+      capsule: "461beee8"
+      partition: large
+      engine: quack_pushdown
+      query: q_0_1_percent
+      column: Duration
+  - id: attach_vs_pushdown_sel01_10m
+    kind: ratio
+    format: mult1
+    numerator:
+      capsule: "461beee8"
+      partition: large
+      engine: quack
+      query: q_0_1_percent
+      column: Duration
+    denominator:
+      capsule: "461beee8"
+      partition: large
+      engine: quack_pushdown
+      query: q_0_1_percent
+      column: Duration
+  - id: inproc_1t_10m
+    kind: cell
+    format: sec
+    cell:
+      capsule: "25b0e134"
+      partition: "1_large"
+      engine: duckdb
+      column: Duration
+  - id: inproc_8t_10m
+    kind: cell
+    format: sec
+    cell:
+      capsule: "25b0e134"
+      partition: "8_large"
+      engine: duckdb
+      column: Duration
+  - id: pushdown_8t_10m
+    kind: cell
+    format: sec
+    cell:
+      capsule: "25b0e134"
+      partition: "8_large"
+      engine: quack_pushdown
+      column: Duration
+
+stats:
+  - value: "{pg_vs_pushdown_small}–{pg_vs_pushdown_large}"
+    tone: win
+    label: "Quack pushdown vs. PostgreSQL speedup from 100K to 10M rows (macOS Docker caveat)"
+  - value: "{attach_vs_inproc_small} → {attach_vs_inproc_large}"
+    tone: cliff
+    label: "Quack attach-mode overhead vs. in-process DuckDB as table grows 100K → 10M"
+  - value: "~{pushdown_vs_inproc_large}"
+    tone: neutral
+    label: "Flat Quack pushdown overhead at 10M rows — traced to server thread cap, not transport"
+  - value: "{attach_vs_pushdown_sel01_10m}"
+    tone: cliff
+    label: "Attach vs. pushdown gap at 0.1% selectivity (10M rows) — proving no predicate pushdown"
+
+chapters:
+  - id: modes-divergence
+    group: "Start with the mechanism"
+    short_title: "Attach vs. pushdown vs. Postgres"
+    title: "Pushdown stays flat; attach mode grows with every row you scan"
+    blocks:
+      - type: paragraph
+        html: "Because <code>analytical_wall.sql</code> aggregates millions of rows down to a constant <strong>12-row result set</strong>, a true client-server engine should pay only a fixed round-trip + serialization tax. Capsule <code>b8e2bfaf</code> tests both Quack execution paths against in-process DuckDB from 1K to 10M rows (5 cold-cache replications per cell): <strong>pushdown</strong> holds a bounded <strong>{pushdown_vs_inproc_large}</strong> factor at 10M rows, while <strong>attach mode</strong> degrades from <strong>{attach_vs_inproc_small}</strong> at 100K rows to <strong>{attach_vs_inproc_large}</strong> at 10M rows because the client streams table pages over HTTP and aggregates locally."
+      - type: paragraph
+        html: "In the client-server head-to-head against PostgreSQL (capsule <code>902d1277</code>), Quack pushdown leads by <strong>{pg_vs_pushdown_small}</strong> at 100K rows, <strong>{pg_vs_pushdown_med}</strong> at 1M rows, and <strong>{pg_vs_pushdown_large}</strong> at 10M rows (<strong>{pushdown_10m_dur}</strong> vs. <strong>{postgres_10m_dur}</strong>)."
+      - type: figure
+        src: "../../assets/quack-vs-postgres.png"
+        alt: "Published sqlbenchdag plot comparing DuckDB-over-Quack pushdown vs PostgreSQL from 1K to 10M rows"
+        caption: "Capsule <code>902d1277</code> — Quack pushdown against PostgreSQL and in-process DuckDB (5 cold-cache reps, arm64, 8 cores). Caveat disclosed in the config: PostgreSQL runs inside macOS Docker's VM and pays filesystem-virtualization overhead."
+      - type: figure
+        src: "../../assets/quack-execution-modes.png"
+        alt: "Published sqlbenchdag plot comparing Quack attach mode, Quack pushdown, and in-process DuckDB across scale"
+        caption: "Capsule <code>b8e2bfaf</code> — attach-mode latency tracks input table size ({attach_vs_inproc_small} → {attach_vs_inproc_large}) despite a 12-row output; pushdown stays bounded around ~{pushdown_vs_inproc_large}."
+
+  - id: modes-explorer
+    group: "Explore the matrices"
+    short_title: "Interactive scale explorer"
+    title: "Compare all four execution paths from 1K to 10M rows"
+    blocks:
+      - type: paragraph
+        html: "Toggle table scale below to compare in-process DuckDB, Quack pushdown, Quack attach, and containerized PostgreSQL directly from sealed capsules <code>902d1277.csv</code> and <code>b8e2bfaf.csv</code>."
+      - type: explorer_mount
+        explorer_id: quack-scale-explorer
+      - type: expand
+        summary: "Expand: Full head-to-head (902d1277) and execution-mode (b8e2bfaf) tables"
+        badge: "24 cells"
+        blocks:
+          - type: csv_table
+            table_kind: quack_head_to_head
+            capsule: "902d1277"
+          - type: csv_table
+            table_kind: quack_execution_modes
+            capsule: "b8e2bfaf"
+
+  - id: thread-probe
+    group: "Isolate the root cause"
+    short_title: "Why pushdown is ~2× slower"
+    title: "The residual ~2× overhead is server-side parallelism, not network transport"
+    blocks:
+      - type: paragraph
+        html: "If pushdown only ships 12 rows over localhost, why does it still run ~2× slower than in-process DuckDB at 10M rows (<strong>{pushdown_8t_10m}</strong> vs. <strong>{inproc_8t_10m}</strong>)? Capsule <code>25b0e134</code> tests the hypothesis directly by sweeping <code>duckdb.threads</code> across <code>1, 2, 4, 8</code> on 1M and 10M rows."
+      - type: paragraph
+        html: "In-process DuckDB scales monotonically from <strong>{inproc_1t_10m}</strong> (1 thread) down to <strong>{inproc_8t_10m}</strong> (8 threads). Quack pushdown stays completely flat at ~154–169 ms regardless of the client thread setting — matching ~3-thread in-process execution. The ~2× gap is a server-side HTTP handler concurrency limit, not HTTP serialization overhead."
+      - type: generated_svg
+        svg_kind: quack_thread_probe
+        filename: quack_thread_probe.svg
+        alt: "Thread-scaling probe showing in-process DuckDB scaling from 1 to 8 threads while Quack pushdown stays flat"
+        caption: "Compiled directly from sealed capsule <code>25b0e134.csv</code> (10M rows, 5 cold-cache replications). Flat Quack pushdown timings across client thread counts isolate the bottleneck to server-side parallelism."
+      - type: expand
+        summary: "Expand: Full 16-cell thread-scaling table (25b0e134)"
+        badge: "16 cells"
+        blocks:
+          - type: csv_table
+            table_kind: quack_thread_probe
+            capsule: "25b0e134"
+
+  - id: selectivity-test
+    group: "Isolate the root cause"
+    short_title: "Predicate pushdown test"
+    title: "Attach mode stays flat at 0.1% selectivity — proving it streams the full table"
+    blocks:
+      - type: paragraph
+        html: "Capsule <code>461beee8</code> closes the open boundary from <code>analytical_wall</code> by adding selective <code>WHERE selectivity_code = ...</code> filters from 0.1% to 20% plus a 63.9% filler bucket (48 cells across 1M and 10M rows, with a B-tree index for PostgreSQL). At 10M rows and 0.1% selectivity, Quack pushdown finishes in <strong>{pushdown_sel01_10m}</strong> while attach mode takes <strong>{attach_sel01_10m}</strong> (<strong>{attach_vs_pushdown_sel01_10m}</strong> slower) — and stays flat around 260–355 ms across every selectivity slice."
+      - type: explorer_mount
+        explorer_id: quack-selectivity-explorer
+      - type: expand
+        summary: "Expand: Full 48-cell selectivity table (461beee8)"
+        badge: "48 cells"
+        blocks:
+          - type: csv_table
+            table_kind: quack_selectivity
+            capsule: "461beee8"
+
+  - id: evidence
+    group: "Verification & evidence"
+    short_title: "Sealed capsules & limits"
+    title: "Verify all 4 Bitcoin-timestamped capsules offline — and study limits"
+    blocks:
+      - type: capsules_verification
+        html: "Every ratio, chart, and interactive bar on this page is derived from four SHA-256 sealed <code>sqlbenchdag</code> capsules (each also anchored via OpenTimestamps <code>.ots</code> proofs in the repository):"
+      - type: callout
+        tone: emerald
+        title: "What this study does NOT claim:"
+        html: "PostgreSQL ran inside Docker Desktop on macOS (arm64, 8 cores, 16 GB RAM) while DuckDB and Quack ran natively, so PostgreSQL pays a VM filesystem virtualization tax. Compare the Quack-vs-DuckDB scaling shapes directly, and treat the PostgreSQL ratios as macOS-Docker baselines rather than bare-metal Linux ceilings."
+
+explorers:
+  - id: quack-scale-explorer
+    title: "Execution Modes & Postgres Head-to-Head Explorer"
+    partition_template: "{scale}"
+    context_axis: scale
+    axes:
+      - key: scale
+        label: "Table Size (analytical_data)"
+        values: [tiny, small, medium, large]
+        labels:
+          tiny: "1K rows (tiny)"
+          small: "100K rows (small)"
+          medium: "1M rows (medium)"
+          large: "10M rows (large)"
+        default: large
+    series:
+      - id: duckdb
+        label: "DuckDB 1.5.3 (in-process floor)"
+        tone: emerald
+        capsule: "b8e2bfaf"
+        engine: duckdb
+      - id: quack_pushdown
+        label: "Quack (pushdown mode)"
+        tone: accent
+        capsule: "b8e2bfaf"
+        engine: quack_pushdown
+      - id: quack_attach
+        label: "Quack (attach mode)"
+        tone: amber
+        capsule: "b8e2bfaf"
+        engine: quack
+      - id: postgres
+        label: "PostgreSQL (macOS Docker)"
+        tone: indigo
+        capsule: "902d1277"
+        engine: postgres
+    ratio:
+      mode: series_pair
+      numerator_series: postgres
+      denominator_series: quack_pushdown
+      label: "Postgres vs Quack pushdown"
+    query_titles:
+      tiny: "1,000 rows · 12-row GROUP BY output"
+      small: "100,000 rows · 12-row GROUP BY output"
+      medium: "1,000,000 rows · 12-row GROUP BY output"
+      large: "10,000,000 rows · 12-row GROUP BY output"
+    query_files:
+      tiny: "queries/analytical_wall.sql"
+      small: "queries/analytical_wall.sql"
+      medium: "queries/analytical_wall.sql"
+      large: "queries/analytical_wall.sql"
+
+  - id: quack-selectivity-explorer
+    title: "Selectivity Sweep Explorer (48 cells · Capsule 461beee8)"
+    partition_template: "{scale}"
+    query_axis: selectivity
+    context_axis: selectivity
+    axes:
+      - key: scale
+        label: "Table Size (skewed_data)"
+        values: [medium, large]
+        labels:
+          medium: "1M rows"
+          large: "10M rows"
+        default: large
+      - key: selectivity
+        label: "Filter Selectivity"
+        values: [q_0_1_percent, q_1_percent, q_5_percent, q_10_percent, q_20_percent, q_filler]
+        labels:
+          q_0_1_percent: "0.1%"
+          q_1_percent: "1%"
+          q_5_percent: "5%"
+          q_10_percent: "10%"
+          q_20_percent: "20%"
+          q_filler: "63.9% (filler)"
+        default: q_0_1_percent
+    series:
+      - id: duckdb
+        label: "DuckDB 1.5.3 (in-process)"
+        tone: emerald
+        capsule: "461beee8"
+        engine: duckdb
+      - id: quack_pushdown
+        label: "Quack (pushdown mode)"
+        tone: accent
+        capsule: "461beee8"
+        engine: quack_pushdown
+      - id: quack_attach
+        label: "Quack (attach mode)"
+        tone: amber
+        capsule: "461beee8"
+        engine: quack
+      - id: postgres
+        label: "PostgreSQL (B-tree indexed)"
+        tone: indigo
+        capsule: "461beee8"
+        engine: postgres
+    ratio:
+      mode: series_pair
+      numerator_series: quack_attach
+      denominator_series: quack_pushdown
+      label: "attach vs pushdown"
+    query_titles:
+      q_0_1_percent: "0.1% selectivity filter (COUNT(*))"
+      q_1_percent: "1% selectivity filter (COUNT(*))"
+      q_5_percent: "5% selectivity filter (COUNT(*))"
+      q_10_percent: "10% selectivity filter (COUNT(*))"
+      q_20_percent: "20% selectivity filter (COUNT(*))"
+      q_filler: "63.9% filler bucket (COUNT(*))"
+    query_files:
+      q_0_1_percent: "queries/q_0_1_percent.sql"
+      q_1_percent: "queries/q_1_percent.sql"
+      q_5_percent: "queries/q_5_percent.sql"
+      q_10_percent: "queries/q_10_percent.sql"
+      q_20_percent: "queries/q_20_percent.sql"
+      q_filler: "queries/q_filler.sql"

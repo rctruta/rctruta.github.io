@@ -8,7 +8,7 @@ from . import ROOT
 class TestNavigationIntegrity(unittest.TestCase):
     """Check navigation labels and anchor destinations."""
 
-    PAGES = ["index.html", "work.html", "teaching.html", "speaking.html",
+    PAGES = ["index.html", "studies.html", "work.html", "teaching.html", "speaking.html",
              "writing.html", "tags.html", "contact.html"]
 
     def test_subnav_labels_match_their_headings(self):

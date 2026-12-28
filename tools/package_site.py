@@ -15,9 +15,9 @@ def package_site(destination):
         raise ContractError('The repository output directory must be dist/.')
     validate_outputs()
     config = load_config()
-    files = ['index.html', 'style.css', 'CNAME', '.nojekyll']
+    files = ['index.html', 'style.css', 'CNAME', '.nojekyll', 'sitemap.xml', 'robots.txt']
     files += [item['href'] for item in config['navigation']]
-    directories = ['assets', 'graph', 'schemas', 'pagefind']
+    directories = ['assets', 'graph', 'studies', 'schemas', 'pagefind']
     for name in files + directories:
         path = ROOT / name
         if not path.exists():

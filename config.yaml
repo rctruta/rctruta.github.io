@@ -19,6 +19,11 @@ site:
     calendly: "https://calendly.com/ramonactruta/30min"
 
 navigation:
+  - id: studies
+    label: "Studies"
+    description: "Empirical systems, database, and AI evaluation studies — hypotheses tested under isolated, reproducible conditions."
+    href: "studies.html"
+    enabled: true
   - id: work
     label: "Work"
     description: "AI evaluation, AI security, benchmarking, and data engineering. Where the work is public, the experiment is attached."

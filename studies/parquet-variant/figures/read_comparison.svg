@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 572" role="img" aria-label="Cross-engine read latency across Q1 to Q7">
+  <rect width="860" height="572" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Cross-Engine Read Latency (snappy_rg64k_sparse, 1M Bluesky rows, mean of 3 reps)</text>
+  <rect x="20" y="40" width="12" height="12" rx="2" fill="#1c5d99"/>
+  <text x="38" y="50" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">DataFusion (dfv sparse)</text>
+  <rect x="205" y="40" width="12" height="12" rx="2" fill="#b45309"/>
+  <text x="223" y="50" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">DuckDB 2.0 (external Parquet)</text>
+  <rect x="425" y="40" width="12" height="12" rx="2" fill="#047857"/>
+  <text x="443" y="50" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">DuckDB 2.0 (native .duckdb — 23.9s ingest)</text>
+  <line x1="20" y1="64" x2="840" y2="64" stroke="#e2e8f0"/>
+  <text x="24" y="102" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q1</text>
+  <rect x="74" y="74" width="12.9" height="13" rx="3" fill="#1c5d99"/>
+  <text x="94.9" y="85" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">124.0 ms</text>
+  <rect x="74" y="92" width="203.8" height="13" rx="3" fill="#b45309"/>
+  <text x="285.8" y="103" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">1.97 s</text>
+  <rect x="74" y="110" width="4.0" height="13" rx="3" fill="#047857"/>
+  <text x="86.0" y="121" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">17.0 ms</text>
+  <line x1="20" y1="132" x2="840" y2="132" stroke="#e2e8f0"/>
+  <text x="24" y="170" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q2</text>
+  <rect x="74" y="142" width="14.0" height="13" rx="3" fill="#1c5d99"/>
+  <text x="96.0" y="153" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">134.7 ms</text>
+  <rect x="74" y="160" width="641.0" height="13" rx="3" fill="#b45309"/>
+  <text x="723.0" y="171" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">6.18 s</text>
+  <rect x="74" y="178" width="666.0" height="13" rx="3" fill="#047857"/>
+  <text x="748.0" y="189" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">6.43 s</text>
+  <line x1="20" y1="200" x2="840" y2="200" stroke="#e2e8f0"/>
+  <text x="24" y="238" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q3</text>
+  <rect x="74" y="210" width="13.0" height="13" rx="3" fill="#1c5d99"/>
+  <text x="95.0" y="221" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">125.0 ms</text>
+  <rect x="74" y="228" width="533.9" height="13" rx="3" fill="#b45309"/>
+  <text x="615.9" y="239" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">5.15 s</text>
+  <rect x="74" y="246" width="4.0" height="13" rx="3" fill="#047857"/>
+  <text x="86.0" y="257" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">32.8 ms</text>
+  <line x1="20" y1="268" x2="840" y2="268" stroke="#e2e8f0"/>
+  <text x="24" y="306" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q4</text>
+  <rect x="74" y="278" width="15.2" height="13" rx="3" fill="#1c5d99"/>
+  <text x="97.2" y="289" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">147.0 ms</text>
+  <rect x="74" y="296" width="413.1" height="13" rx="3" fill="#b45309"/>
+  <text x="495.1" y="307" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">3.99 s</text>
+  <rect x="74" y="314" width="4.0" height="13" rx="3" fill="#047857"/>
+  <text x="86.0" y="325" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">34.6 ms</text>
+  <line x1="20" y1="336" x2="840" y2="336" stroke="#e2e8f0"/>
+  <text x="24" y="374" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q5</text>
+  <rect x="74" y="346" width="12.5" height="13" rx="3" fill="#1c5d99"/>
+  <text x="94.5" y="357" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">120.7 ms</text>
+  <rect x="74" y="364" width="374.3" height="13" rx="3" fill="#b45309"/>
+  <text x="456.3" y="375" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">3.61 s</text>
+  <rect x="74" y="382" width="4.0" height="13" rx="3" fill="#047857"/>
+  <text x="86.0" y="393" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">35.1 ms</text>
+  <line x1="20" y1="404" x2="840" y2="404" stroke="#e2e8f0"/>
+  <text x="24" y="442" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q6</text>
+  <rect x="74" y="414" width="12.4" height="13" rx="3" fill="#1c5d99"/>
+  <text x="94.4" y="425" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">119.3 ms</text>
+  <rect x="74" y="432" width="478.3" height="13" rx="3" fill="#b45309"/>
+  <text x="560.3" y="443" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">4.61 s</text>
+  <rect x="74" y="450" width="4.1" height="13" rx="3" fill="#047857"/>
+  <text x="86.1" y="461" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">39.8 ms</text>
+  <line x1="20" y1="472" x2="840" y2="472" stroke="#e2e8f0"/>
+  <text x="24" y="510" font-family="ui-monospace,Menlo,monospace" font-size="13.5" font-weight="700" fill="#0f172a">Q7</text>
+  <rect x="74" y="482" width="27.3" height="13" rx="3" fill="#1c5d99"/>
+  <text x="109.3" y="493" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">263.7 ms</text>
+  <rect x="74" y="500" width="417.0" height="13" rx="3" fill="#b45309"/>
+  <text x="499.0" y="511" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">4.02 s</text>
+  <rect x="74" y="518" width="467.2" height="13" rx="3" fill="#047857"/>
+  <text x="549.2" y="529" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">4.51 s</text>
+</svg>

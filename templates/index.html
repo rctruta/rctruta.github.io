@@ -62,7 +62,9 @@
         <div class="cs-studies-head">
           <span class="cs-studies-label">Studies run in this lab ({{ card.total_children }})</span>
           {% if card.total_children > card.children|length %}
-          <a class="cs-studies-all" href="work.html#{{ card.section.id }}">View all {{ card.total_children }} studies &rarr;</a>
+          <a class="cs-studies-all" href="{{ 'studies.html' if card.has_interactive_studies else 'work.html#' ~ card.section.id }}">View all {{ card.total_children }} studies &rarr;</a>
+          {% elif card.has_interactive_studies %}
+          <a class="cs-studies-all" href="studies.html">All interactive studies &rarr;</a>
           {% endif %}
         </div>
         <div class="cs-subgrid">
@@ -71,12 +73,12 @@
           {% set ccs = citem.case_study %}
           <div class="cs-subcard">
             <div class="cs-subcard-top">
-              <a class="cs-subcard-title" href="work.html#{{ citem.id }}">{{ citem.short_title }}</a>
+              <a class="cs-subcard-title" href="{{ child.primary_url }}">{{ citem.short_title }}</a>
               {% if ccs and ccs.metric %}<span class="cs-subcard-metric">{{ ccs.metric }}</span>{% endif %}
             </div>
             <p class="cs-subcard-body">{{ (ccs.outcome if ccs else citem.one_line)|format_inline|safe }}</p>
             <div class="cs-subcard-links">
-              <a href="work.html#{{ citem.id }}">Study details &rarr;</a>
+              <a href="{{ child.primary_url }}">{{ 'Interactive study' if child.study_url else 'Study details' }} &rarr;</a>
               {% if child.articles %}
               <a href="{{ child.articles[0].url }}" target="_blank" rel="noopener">Article</a>
               {% endif %}

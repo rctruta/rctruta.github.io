@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="studies-head">
+  <div class="wrap">
+    <div class="studies-eyebrow">Empirical Studies</div>
+    <h1>Hypotheses tested under isolated, reproducible conditions<span class="period">.</span></h1>
+    <p class="sub">
+      Every study begins with a falsifiable systems claim, states what was observed and what was falsified or bounded, and compiles every figure, ratio, and interactive slice at build time directly from bundled SHA-256 sealed artifacts. Ordered newest-first; permanent chronological numbers never shift.
+    </p>
+  </div>
+</header>
+
+{% for cat in categories %}
+<section class="studies-cat">
+  <div class="wrap">
+    <div class="studies-cat-head">
+      <h2 id="{{ cat.anchor }}">{{ cat.name }}</h2>
+      <div class="studies-pkg-list">
+        {% for pkg in cat.packages %}
+        <span class="studies-pkg-pill">{{ pkg }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="study-grid">
+      {% for s in cat.studies %}
+      <article class="study-card">
+        <div class="study-card-top">
+          <span class="studies-eyebrow">{{ s.eyebrow }}</span>
+          <span class="studies-pkg-pill">{{ s.package }}</span>
+        </div>
+        <h3><a href="studies/{{ s.slug }}/index.html">{{ s.title }}</a></h3>
+        <dl class="study-triad-mini">
+          <div><dt>Hypothesis</dt><dd>{{ s.claim_summary.hypothesis }}</dd></div>
+          <div><dt>Observed</dt><dd>{{ s.claim_summary.observed }}</dd></div>
+          <div><dt>Falsified / Bounded</dt><dd>{{ s.claim_summary.falsified }}</dd></div>
+        </dl>
+        <div class="study-card-chips">
+          {% for m in s.breakdown %}
+          <span class="matrix-chip"><strong>{{ m.count }}</strong> {{ m.label }}</span>
+          {% endfor %}
+        </div>
+        <div class="study-card-foot">
+          <a class="btn-study-primary" href="studies/{{ s.slug }}/index.html">Open interactive study &rarr;</a>
+          {% for art in s.articles %}
+          <a class="btn-study-link" href="{{ art.url }}" target="_blank" rel="noopener">{{ art.platform }} Essay &nearr;</a>
+          {% endfor %}
+          <span class="seal-pill">{{ s.capsule_count }} sealed capsules</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

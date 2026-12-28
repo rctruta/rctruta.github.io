@@ -1,0 +1,758 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ramonactruta.com/schemas/study.schema.json",
+  "title": "Portfolio Study document",
+  "description": "Declarative contract for interactive empirical studies under data/studies/<slug>.yaml. Cross-record, FK, and CSV parity rules are enforced by tools/build_studies.py and tests/test_studies.py.",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Permanent chronological study number (01, 02, ...). Index displays newest-first by date."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Publication date (YYYY-MM-DD) used for descending chronological display."
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Study category used for subnav grouping on studies.html (e.g. 'SQL & Storage', 'AI Evaluation', 'AI Security')."
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Origin laboratory or package that produced this study (e.g. 'sqlbenchdag', 'harness-bench', 'nodes26')."
+    },
+    "work_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "hero_title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "claim_summary": {
+      "$ref": "#/$defs/claim_summary"
+    },
+    "hero_lead": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "hero_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/action_link"
+      }
+    },
+    "upstream_links": {
+      "type": "array",
+      "description": "Optional external upstream PR/issue links appended to the auto-derived Jump To bar.",
+      "items": {
+        "$ref": "#/$defs/external_link"
+      }
+    },
+    "hero_sql": {
+      "$ref": "#/$defs/hero_sql"
+    },
+    "matrix_breakdown": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/matrix_slice"
+      }
+    },
+    "capsules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/capsule"
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/metric"
+      }
+    },
+    "stats": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/stat_card"
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/chapter"
+      }
+    },
+    "explorers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/explorer_spec"
+      }
+    }
+  },
+  "required": [
+    "slug",
+    "number",
+    "date",
+    "category",
+    "package",
+    "work_id",
+    "title",
+    "hero_title",
+    "description",
+    "claim_summary",
+    "hero_lead",
+    "hero_actions",
+    "hero_sql",
+    "matrix_breakdown",
+    "capsules",
+    "stats",
+    "chapters"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "claim_summary": {
+      "type": "object",
+      "description": "Mandatory three-part empirical framing displayed at the top of every study page.",
+      "properties": {
+        "hypothesis": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "observed": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "falsified": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["hypothesis", "observed", "falsified"],
+      "additionalProperties": false
+    },
+    "action_link": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "style": {
+          "type": "string",
+          "enum": ["primary", "secondary"]
+        }
+      },
+      "required": ["label", "href", "style"],
+      "additionalProperties": false
+    },
+    "external_link": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["label", "href"],
+      "additionalProperties": false
+    },
+    "hero_sql": {
+      "type": "object",
+      "properties": {
+        "kicker": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sql_html": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["kicker", "sql_html", "caption"],
+      "additionalProperties": false
+    },
+    "matrix_slice": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        }
+      },
+      "required": ["label", "capsule"],
+      "additionalProperties": false
+    },
+    "capsule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "csv": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "metadata": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "seal": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "ots": {
+          "type": "boolean"
+        },
+        "repo_url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["id", "role", "scope", "csv", "metadata", "seal"],
+      "additionalProperties": false
+    },
+    "cell_selector": {
+      "type": "object",
+      "properties": {
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "partition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "column": {
+          "type": "string",
+          "enum": ["Duration", "Duration_Min", "Duration_Max", "Output_Bytes", "Peak_RSS_MB"]
+        }
+      },
+      "required": ["capsule", "column"],
+      "additionalProperties": false
+    },
+    "metric": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["cell", "ratio", "ratio_range", "cell_range", "row_count"]
+        },
+        "format": {
+          "type": "string",
+          "enum": ["sec", "ms", "sec3", "mult", "mult0", "mult1", "mib", "int", "pct1"]
+        },
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "cell": {
+          "$ref": "#/$defs/cell_selector"
+        },
+        "numerator": {
+          "$ref": "#/$defs/cell_selector"
+        },
+        "denominator": {
+          "$ref": "#/$defs/cell_selector"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "agg": {
+          "type": "string",
+          "enum": ["min", "max", "mean", "range"]
+        }
+      },
+      "required": ["id", "kind", "format"],
+      "additionalProperties": false
+    },
+    "stat_card": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["win", "cliff", "neutral"]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["value", "tone", "label"],
+      "additionalProperties": false
+    },
+    "errata_entry": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "who": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "before": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "after": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "capsules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}$"
+          }
+        },
+        "link_url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "link_label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["date", "who", "role", "summary", "before", "after"],
+      "additionalProperties": false
+    },
+    "generic_table_column": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "enum": ["text", "code", "sec", "sec3", "mib", "int", "float1"]
+        }
+      },
+      "required": ["key", "label"],
+      "additionalProperties": false
+    },
+    "block": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "paragraph",
+            "heading",
+            "figure",
+            "generated_svg",
+            "callout",
+            "csv_table",
+            "explorer_mount",
+            "expand",
+            "errata",
+            "capsules_verification",
+            "code_block"
+          ]
+        },
+        "html": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["accent", "emerald", "amber"]
+        },
+        "src": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "svg_kind": {
+          "type": "string",
+          "enum": [
+            "shredding_architecture",
+            "variant_read_comparison",
+            "variant_write_frontier",
+            "variant_rg_ucurve",
+            "quack_thread_probe"
+          ]
+        },
+        "filename": {
+          "type": "string"
+        },
+        "table_kind": {
+          "type": "string",
+          "enum": [
+            "generic",
+            "variant_read_summary",
+            "variant_write_matrix",
+            "variant_fsync_check",
+            "variant_rg_read_sweep",
+            "variant_rg_write_sweep",
+            "quack_head_to_head",
+            "quack_execution_modes",
+            "quack_thread_probe",
+            "quack_selectivity"
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/generic_table_column"
+          }
+        },
+        "sort_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "secondary_capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "partition": {
+          "type": "string"
+        },
+        "explorer_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "badge": {
+          "type": "string"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/errata_entry"
+          }
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "chapter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "short_title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      },
+      "required": ["id", "group", "short_title", "title", "blocks"],
+      "additionalProperties": false
+    },
+    "explorer_axis": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secondary": {
+          "type": "boolean"
+        }
+      },
+      "required": ["key", "label", "values", "default"],
+      "additionalProperties": false
+    },
+    "explorer_series": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["accent", "indigo", "amber", "emerald", "slate"]
+        },
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ignore_axes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["id", "label", "tone", "capsule", "engine"],
+      "additionalProperties": false
+    },
+    "explorer_ratio": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["axis_baseline", "series_pair"]
+        },
+        "series": {
+          "type": "string"
+        },
+        "axis": {
+          "type": "string"
+        },
+        "baseline": {
+          "type": "string"
+        },
+        "numerator_series": {
+          "type": "string"
+        },
+        "denominator_series": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["mode", "label"],
+      "additionalProperties": false
+    },
+    "explorer_spec": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secondary_label": {
+          "type": "string"
+        },
+        "partition_template": {
+          "type": "string"
+        },
+        "query_axis": {
+          "type": "string"
+        },
+        "axes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/explorer_axis"
+          }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/explorer_series"
+          }
+        },
+        "ratio": {
+          "$ref": "#/$defs/explorer_ratio"
+        },
+        "context_axis": {
+          "type": "string"
+        },
+        "query_titles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "query_files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["id", "title", "axes", "series"],
+      "additionalProperties": false
+    }
+  }
+}
