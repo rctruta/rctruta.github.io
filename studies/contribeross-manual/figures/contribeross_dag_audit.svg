@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 288" role="img" aria-label="Graph algorithms in contribeross: Tarjan SCC cycles, orphan dead-code scripts, and issue-author provenance">
+  <rect width="860" height="288" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="30" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Graph Audits Flat GitHub Search Cannot Express (Measured on Embedded Relate v0.3.9)</text>
+
+  <rect x="24" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="38" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#b45309">1. TARJAN SCC CYCLES</text>
+  <rect x="44" y="92" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="110" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/parser.py</text>
+  <line x1="153" y1="120" x2="153" y2="136" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="44" y="136" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="154" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/planner.py</text>
+  <line x1="153" y1="164" x2="153" y2="180" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="44" y="180" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="198" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/optimizer.py ↺ parser</text>
+  <text x="38" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">O(V+E) cycle + BFS shortest loop</text>
+  <text x="38" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#b45309">Measured: 0.51 ms (c039a1b2)</text>
+
+  <rect x="301" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="315" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#1c5d99">2. ORPHAN &amp; HIDDEN ROLES</text>
+  <rect x="317" y="92" width="226" height="44" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="327" y="111" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">ci.yml → test_parser.py</text>
+  <text x="327" y="128" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Reachable from active CI DAG</text>
+  <rect x="317" y="148" width="226" height="54" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="327" y="167" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#b45309">scripts/orphan_release.py</text>
+  <text x="327" y="184" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">0 Workflow &amp; 0 import refs (SKIP)</text>
+  <text x="315" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">+ hidden GOVERNANCE.md roles</text>
+  <text x="315" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#1c5d99">Measured: 0.58 ms (c039a1b2)</text>
+
+  <rect x="578" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="592" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#047857">3. ISSUE-AUTHOR BATCHES</text>
+  <rect x="594" y="92" width="226" height="44" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="604" y="111" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">(:Person)-[:AUTHORED]→(:Issue)</text>
+  <text x="604" y="128" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#047857">+ indexed i.author (v0.3.9)</text>
+  <rect x="594" y="148" width="226" height="54" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="604" y="167" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">Issue-only fuzzing cohort</text>
+  <text x="604" y="184" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">5 open issues · 0 PRs surfaced</text>
+  <text x="592" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">CLI table, JSON, handoff &amp; MCP</text>
+  <text x="592" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#047857">Measured: 1.57 ms (c039a1b2)</text>
+</svg>

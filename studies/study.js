@@ -323,9 +323,87 @@
     });
   }
 
+  function initScenarioExplorers() {
+    const dataEl = document.getElementById("scenario-data");
+    if (!dataEl) return;
+
+    let allScenarios;
+    try {
+      allScenarios = JSON.parse(dataEl.textContent || "{}");
+    } catch (_err) {
+      return;
+    }
+
+    const roots = Array.from(document.querySelectorAll(".scenario-explorer[data-scenario-id]"));
+    roots.forEach((root) => {
+      const sid = root.getAttribute("data-scenario-id");
+      const payload = sid ? allScenarios[sid] : null;
+      if (!payload || !Array.isArray(payload.scenarios) || !payload.scenarios.length) return;
+
+      const controlsEl = root.querySelector("[data-scenario-controls]");
+      const verdictEl = root.querySelector("[data-scenario-verdict]");
+      const latencyEl = root.querySelector("[data-scenario-latency]");
+      const summaryEl = root.querySelector("[data-scenario-summary]");
+      const signalEl = root.querySelector("[data-scenario-signal]");
+      const cmdEl = root.querySelector("[data-scenario-cmd]");
+      const cypherEl = root.querySelector("[data-scenario-cypher]");
+
+      let activeId = payload.default || payload.scenarios[0].id;
+      const btns = [];
+
+      function render() {
+        const cur = payload.scenarios.find((s) => s.id === activeId) || payload.scenarios[0];
+        btns.forEach(({ id, btn }) => {
+          btn.setAttribute("aria-pressed", String(id === cur.id));
+        });
+        if (verdictEl) {
+          verdictEl.className = `scenario-verdict tone-${cur.tone || "neutral"}`;
+          verdictEl.textContent = cur.verdict || "";
+        }
+        if (latencyEl) {
+          latencyEl.textContent = cur.measured || "";
+          latencyEl.style.display = cur.measured ? "inline-block" : "none";
+        }
+        if (summaryEl) summaryEl.textContent = cur.summary || "";
+        if (signalEl) signalEl.textContent = cur.signal ? `Graph signal: ${cur.signal}` : "";
+        if (cmdEl) cmdEl.textContent = cur.command || "";
+        if (cypherEl) cypherEl.textContent = cur.cypher || "";
+      }
+
+      if (controlsEl) {
+        clearNode(controlsEl);
+        const grp = document.createElement("div");
+        grp.className = "ctrl-group";
+        const lbl = document.createElement("label");
+        lbl.textContent = payload.title || "Scenario";
+        grp.appendChild(lbl);
+        const row = document.createElement("div");
+        row.className = "pill-row";
+        payload.scenarios.forEach((sc) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill";
+          btn.textContent = sc.label;
+          btn.setAttribute("aria-pressed", String(sc.id === activeId));
+          btn.addEventListener("click", () => {
+            activeId = sc.id;
+            render();
+          });
+          btns.push({ id: sc.id, btn });
+          row.appendChild(btn);
+        });
+        grp.appendChild(row);
+        controlsEl.appendChild(grp);
+      }
+
+      render();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initNavigation();
     initExplorers();
     initScatters();
+    initScenarioExplorers();
   });
 })();

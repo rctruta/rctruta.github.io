@@ -47,6 +47,7 @@
 </div></nav>
 
 <nav class="subnav" id="top" data-pagefind-ignore><div class="wrap">
+<a href="#field-manuals" data-tip="contribeross">Field Manuals</a>
 <a href="#sql-storage" data-tip="sqlbenchdag">SQL &amp; Storage</a>
 </div></nav>
 
@@ -55,14 +56,56 @@
 
 <header class="studies-head">
   <div class="wrap">
-    <div class="studies-eyebrow">Empirical Studies</div>
-    <h1>Hypotheses tested under isolated, reproducible conditions<span class="period">.</span></h1>
+    <div class="studies-eyebrow">Empirical Studies &amp; Field Manuals</div>
+    <h1>Hypotheses tested &amp; tools documented from verified artifacts<span class="period">.</span></h1>
     <p class="sub">
-      Every study begins with a falsifiable systems claim, states what was observed and what was falsified or bounded, and compiles every figure, ratio, and interactive slice at build time directly from bundled SHA-256 sealed artifacts. Ordered newest-first; permanent chronological numbers never shift.
+      Empirical studies pair a falsifiable claim with what was observed and bounded; interactive field manuals document shipped tools chapter-by-chapter with live scenario explorers and measured outputs. Every figure, table, and ratio compiles at build time from bundled SHA-256 sealed artifacts.
     </p>
   </div>
 </header>
 
+
+<section class="studies-cat">
+  <div class="wrap">
+    <div class="studies-cat-head">
+      <h2 id="field-manuals">Field Manuals</h2>
+      <div class="studies-pkg-list">
+        
+        <span class="studies-pkg-pill">contribeross</span>
+        
+      </div>
+    </div>
+
+    <div class="study-grid">
+      
+      <article class="study-card">
+        <div class="study-card-top">
+          <span class="studies-eyebrow">contribeross · Manual 01 · December 2026</span>
+          <span class="studies-pkg-pill">contribeross</span>
+        </div>
+        <h3><a href="studies/contribeross-manual/index.html">contribeross — Interactive Field Manual (v0.3.9)</a></h3>
+        <dl class="study-triad-mini">
+          <div><dt>Problem</dt><dd>Contributors and coding agents waste review cycles when flat GitHub search misses active PR hunk overlaps, parent-epic staffing warnings, unreferenced CI scripts, hidden GOVERNANCE.md maintainers, or issue-only fuzzing batches.</dd></div>
+          <div><dt>Graph Mechanism</dt><dd>Modeling issues, PRs, diff hunks, workflows, AST imports, git co-changes, and governance files inside one portable Relate (.rl) file answers preflight collision checks in 9.3 ms, Tarjan SCC cycle audits in 0.5 ms, and issue-author batch queries in 1.6 ms across CLI, Web UI, CI, and 14 read-only FastMCP tools.</dd></div>
+          <div><dt>Proof &amp; Boundaries</dt><dd>contribeross is a read-only local context engine, not a bot or merge gate: it never posts automated comments on upstream repos, never mutates repository state during queries, and explicitly flags stale snapshots via capture watermarks.</dd></div>
+        </dl>
+        <div class="study-card-chips">
+          
+          <span class="matrix-chip"><strong>7</strong> measured Relate operations (5 reps each)</span>
+          
+          <span class="matrix-chip"><strong>14</strong> read-only FastMCP tools verified</span>
+          
+        </div>
+        <div class="study-card-foot">
+          <a class="btn-study-primary" href="studies/contribeross-manual/index.html">Open interactive manual &rarr;</a>
+          
+          <span class="seal-pill">2 verified artifacts</span>
+        </div>
+      </article>
+      
+    </div>
+  </div>
+</section>
 
 <section class="studies-cat">
   <div class="wrap">
@@ -85,8 +128,8 @@
         <h3><a href="studies/parquet-variant/index.html">Measuring Parquet Variant across DataFusion and DuckDB</a></h3>
         <dl class="study-triad-mini">
           <div><dt>Hypothesis</dt><dd>Parquet Variant shredding accelerates analytical reads across engines, while shredding deeper fields always costs more write time and row-group sizing trades compression against multi-core scan parallelism.</dd></div>
-          <div><dt>Observed</dt><dd>DataFusion (dfv) speeds up 1.6×–4.1× over shared shredded Parquet; DuckDB 2.0 native storage wins Q1 and Q3–Q6 in 17.0 ms–39.8 ms after a 23.9 s ingest; 6-field sparse zstd(3) writes finish faster and smaller than 5-field envelope (1.673 s / 109.1 MiB vs. 2.164 s / 114.9 MiB).</dd></div>
-          <div><dt>Falsified / Bounded</dt><dd>Shredding does NOT speed up DuckDB 2.0 external Parquet (0× — even on DuckDB&#39;s own Parquet files); DuckDB 2.0 native storage collapses 378× on mixed COUNT(DISTINCT) (Q2/Q7); rg1m starves 7 of 8 cores (3.0× slower); and initial PR #226 assumed commit.record.createdAt was sparse when profiling proved it 96% dense.</dd></div>
+          <div><dt>What Was Observed</dt><dd>DataFusion (dfv) speeds up 1.6×–4.1× over shared shredded Parquet; DuckDB 2.0 native storage wins Q1 and Q3–Q6 in 17.0 ms–39.8 ms after a 23.9 s ingest; 6-field sparse zstd(3) writes finish faster and smaller than 5-field envelope (1.673 s / 109.1 MiB vs. 2.164 s / 114.9 MiB).</dd></div>
+          <div><dt>What Was Falsified / Bounded</dt><dd>Shredding does NOT speed up DuckDB 2.0 external Parquet (0× — even on DuckDB&#39;s own Parquet files); DuckDB 2.0 native storage collapses 378× on mixed COUNT(DISTINCT) (Q2/Q7); rg1m starves 7 of 8 cores (3.0× slower); and initial PR #226 assumed commit.record.createdAt was sparse when profiling proved it 96% dense.</dd></div>
         </dl>
         <div class="study-card-chips">
           
@@ -120,8 +163,8 @@
         <h3><a href="studies/quack-protocol/index.html">Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL</a></h3>
         <dl class="study-triad-mini">
           <div><dt>Hypothesis</dt><dd>In Quack attach mode the client plans queries and streams table pages over HTTP (scaling with scan size), whereas pushdown executes server-side and ships only the 12-row result set — holding a flat overhead over in-process DuckDB.</dd></div>
-          <div><dt>Observed</dt><dd>Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows (155.0 ms vs. 2.05 s) while holding a flat ~1.9× factor vs. in-process DuckDB; attach degrades 2.6× → 9.5× across 100K → 10M rows.</dd></div>
-          <div><dt>Falsified / Bounded</dt><dd>The residual ~1.9× pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, 25.4× slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax.</dd></div>
+          <div><dt>What Was Observed</dt><dd>Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows (155.0 ms vs. 2.05 s) while holding a flat ~1.9× factor vs. in-process DuckDB; attach degrades 2.6× → 9.5× across 100K → 10M rows.</dd></div>
+          <div><dt>What Was Falsified / Bounded</dt><dd>The residual ~1.9× pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, 25.4× slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax.</dd></div>
         </dl>
         <div class="study-card-chips">
           

@@ -83,24 +83,24 @@
   </section>
 
   <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
-    <span class="seal-pill">SHA-256 · {{ study.capsules|length }} Capsules</span>
-    <span class="matrix-strip-label">Measured scope:</span>
+    <span class="seal-pill">SHA-256 · {{ study.capsules|length }} {{ 'Artifacts' if study.kind == 'manual' else 'Capsules' }}</span>
+    <span class="matrix-strip-label">{{ 'Verified scope:' if study.kind == 'manual' else 'Measured scope:' }}</span>
     {% for m in study.matrix_breakdown %}
     <span class="matrix-chip"><strong>{{ m.count }}</strong> {{ m.label }}</span>
     {% endfor %}
   </div>
 
-  <section class="claim-triad wrap" id="claim-summary" aria-label="Hypothesis, observed findings, and falsified claims">
+  <section class="claim-triad wrap" id="claim-summary" aria-label="{{ study.triad_labels.first }}, {{ study.triad_labels.second }}, and {{ study.triad_labels.third }}">
     <div class="triad-card triad-hyp">
-      <div class="triad-kicker">01 · Hypothesis</div>
+      <div class="triad-kicker">01 · {{ study.triad_labels.first }}</div>
       <p>{{ study.claim_summary.hypothesis }}</p>
     </div>
     <div class="triad-card triad-obs">
-      <div class="triad-kicker">02 · What Was Observed</div>
+      <div class="triad-kicker">02 · {{ study.triad_labels.second }}</div>
       <p>{{ study.claim_summary.observed }}</p>
     </div>
     <div class="triad-card triad-fal">
-      <div class="triad-kicker">03 · What Was Falsified / Bounded</div>
+      <div class="triad-kicker">03 · {{ study.triad_labels.third }}</div>
       <p>{{ study.claim_summary.falsified }}</p>
     </div>
   </section>
@@ -150,6 +150,7 @@
   </div>
 </footer>
 
-<script id="study-data" type="application/json">{{ study.explorers_json|safe }}</script>
+<script id="study-data" type="application/json">{{ study.explorers_json|safe }}</script>{% if study.scenarios_json %}
+<script id="scenario-data" type="application/json">{{ study.scenarios_json|safe }}</script>{% endif %}
 </body>
 </html>

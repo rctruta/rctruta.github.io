@@ -1,0 +1,15 @@
+Asset,Partition,Engine,Tool,Category,ReadOnly,Purpose
+c039b2c3__surface_graph_stats,graph_stats,fastmcp,graph_stats,Inventory,true,Return node/edge counts and snapshot freshness metadata
+c039b2c3__surface_preflight_work,preflight_work,fastmcp,preflight_work,Preflight,true,"Run full issue/file/hunk preflight verdict with claims, epic health, and xrefs"
+c039b2c3__surface_collision_radar,collision_radar,fastmcp,collision_radar,Preflight,true,Check file and hunk line-range overlaps against all open PRs
+c039b2c3__surface_reviewer_map,reviewer_map,fastmcp,reviewer_map,Governance,true,"Identify active reviewers, CODEOWNERS, and hidden GOVERNANCE.md maintainers"
+c039b2c3__surface_blast_radius,blast_radius,fastmcp,blast_radius,DAG Audit,true,"Surface covering tests, import neighbors, co-changed files, and dead-code flags"
+c039b2c3__surface_lineage_paths,lineage_paths,fastmcp,lineage_paths,Traversal,true,"Trace multi-hop shortest paths linking issues, files, PRs, and reviewers"
+c039b2c3__surface_triage_issues,triage_issues,fastmcp,triage_issues,Discovery,true,Rank unclaimed open issues by Safe-to-Pick score using graph signals
+c039b2c3__surface_get_contributor_profile,get_contributor_profile,fastmcp,get_contributor_profile,People,true,"Inspect authored PRs, authored issues (with total), reviews, and conflict radar"
+c039b2c3__surface_get_repo_hotspots,get_repo_hotspots,fastmcp,get_repo_hotspots,Governance,true,"List merge-conflict magnets, orphan scripts, hidden committers, and coupled files"
+c039b2c3__surface_security_triage,security_triage,fastmcp,security_triage,Security,true,Filter overlaid ai-sec-gate/SARIF findings against open PRs and dead code
+c039b2c3__surface_generate_agent_brief,generate_agent_brief,fastmcp,generate_agent_brief,Handoff,true,Emit prompt-injection-sanitized Markdown Agent Context Brief
+c039b2c3__surface_get_portfolio_profile,get_portfolio_profile,fastmcp,get_portfolio_profile,Portfolio,true,Query cross-repo contributor provenance graph and verified package artifacts
+c039b2c3__surface_audit_graph_health,audit_graph_health,fastmcp,audit_graph_health,DAG Audit,true,"Run Tarjan SCC cycle detection, workflow write-race audit, and conflict islands"
+c039b2c3__surface_run_cypher,run_cypher,fastmcp,run_cypher,Traversal,true,Execute validated read-only Cypher queries with row cap and scrubbing

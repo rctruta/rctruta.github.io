@@ -40,6 +40,7 @@ class TestReleaseArtifacts(unittest.TestCase):
             self.assertTrue((target / 'studies/study.js').is_file())
             self.assertTrue((target / 'studies/parquet-variant/index.html').is_file())
             self.assertTrue((target / 'studies/quack-protocol/index.html').is_file())
+            self.assertTrue((target / 'studies/contribeross-manual/index.html').is_file())
             self.assertTrue((target / 'sitemap.xml').is_file())
             self.assertTrue((target / 'robots.txt').is_file())
             self.assertTrue((target / 'graph/index.html').is_file())

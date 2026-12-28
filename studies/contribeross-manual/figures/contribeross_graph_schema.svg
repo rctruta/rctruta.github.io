@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 346" role="img" aria-label="contribeross single portable Relate .rl graph schema across 10 node labels">
+  <rect width="860" height="346" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="30" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Single Portable .rl Graph Schema (contribeross v0.3.9 · 10 Node Labels · Embedded Relate)</text>
+  <text x="24" y="49" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#334155">Zero database server · Zero Docker · Zero external API keys required for querying</text>
+
+  <rect x="24" y="66" width="248" height="256" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="38" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#1c5d99">1. GOVERNANCE &amp; PEOPLE</text>
+  <rect x="38" y="102" width="220" height="34" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="48" y="123" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Person (login, assoc)</text>
+  <rect x="38" y="144" width="220" height="34" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="48" y="165" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Repo (freshness, stars)</text>
+  <rect x="38" y="186" width="220" height="34" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="48" y="207" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Artifact (PyPI/npm/MCP)</text>
+  <text x="38" y="244" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="38" y="264" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:GOVERNS] · [:OWNS_PATH]</text>
+  <text x="38" y="282" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:AUTHORED] · [:REVIEWED]</text>
+  <text x="38" y="300" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:SHIPS] · [:CONTRIBUTED_TO]</text>
+
+  <line x1="276" y1="194" x2="298" y2="194" stroke="#1c5d99" stroke-width="2.2"/>
+  <polygon points="298,188 308,194 298,200" fill="#1c5d99"/>
+
+  <rect x="312" y="66" width="248" height="256" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="326" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#047857">2. GITHUB ACTIVITY</text>
+  <rect x="326" y="102" width="220" height="34" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="336" y="123" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Issue (author, claims)</text>
+  <rect x="326" y="144" width="220" height="34" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="336" y="165" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:PullRequest (author, draft)</text>
+  <rect x="326" y="186" width="220" height="34" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="336" y="207" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:ExternalRef (cross-repo)</text>
+  <text x="326" y="244" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="326" y="264" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CLOSES] · [:MENTIONS]</text>
+  <text x="326" y="282" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:PART_OF] · [:CROSS_REF]</text>
+  <text x="326" y="300" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:PARTIALLY_ADDRESSED_BY]</text>
+
+  <line x1="564" y1="194" x2="586" y2="194" stroke="#047857" stroke-width="2.2"/>
+  <polygon points="586,188 596,194 586,200" fill="#047857"/>
+
+  <rect x="600" y="66" width="236" height="256" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="614" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#b45309">3. CODE, CI &amp; SECURITY</text>
+  <rect x="614" y="102" width="208" height="30" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="624" y="121" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:File + :Directory</text>
+  <rect x="614" y="140" width="208" height="30" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="624" y="159" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Workflow (CI jobs)</text>
+  <rect x="614" y="178" width="208" height="30" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="624" y="197" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:SecurityFinding (SARIF)</text>
+  <text x="614" y="236" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="614" y="256" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:TOUCHES {hunks}]</text>
+  <text x="614" y="274" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:REFERENCES] · [:TESTS]</text>
+  <text x="614" y="292" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CALLS_FILE] · [:FOUND_IN]</text>
+  <text x="614" y="310" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CO_CHANGED_WITH]</text>
+</svg>
