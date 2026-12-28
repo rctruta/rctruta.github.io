@@ -9,10 +9,16 @@
       "type": "string",
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
+    "kind": {
+      "type": "string",
+      "enum": ["study", "manual"],
+      "default": "study",
+      "description": "Document kind: 'study' (empirical benchmark study) or 'manual' (interactive field manual for a shipped tool)."
+    },
     "number": {
       "type": "integer",
       "minimum": 1,
-      "description": "Permanent chronological study number (01, 02, ...). Index displays newest-first by date."
+      "description": "Permanent chronological number unique per kind (Study 01, 02...; Manual 01, 02...). Index displays newest-first by date."
     },
     "date": {
       "type": "string",
@@ -52,6 +58,9 @@
     },
     "claim_summary": {
       "$ref": "#/$defs/claim_summary"
+    },
+    "triad_labels": {
+      "$ref": "#/$defs/triad_labels"
     },
     "hero_lead": {
       "type": "string",
@@ -115,6 +124,12 @@
       "items": {
         "$ref": "#/$defs/explorer_spec"
       }
+    },
+    "scenario_explorers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scenario_explorer_spec"
+      }
     }
   },
   "required": [
@@ -159,6 +174,29 @@
         }
       },
       "required": ["hypothesis", "observed", "falsified"],
+      "additionalProperties": false
+    },
+    "triad_labels": {
+      "type": "object",
+      "description": "Optional custom headings for the three top-of-page framing cards.",
+      "properties": {
+        "first": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "second": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "third": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["first", "second", "third"],
       "additionalProperties": false
     },
     "action_link": {
@@ -439,7 +477,7 @@
         },
         "format": {
           "type": "string",
-          "enum": ["text", "code", "sec", "sec3", "mib", "int", "float1"]
+          "enum": ["text", "code", "sec", "ms", "sec3", "mib", "int", "float1"]
         }
       },
       "required": ["key", "label"],
@@ -458,6 +496,7 @@
             "callout",
             "csv_table",
             "explorer_mount",
+            "scenario_mount",
             "expand",
             "errata",
             "capsules_verification",
@@ -493,7 +532,10 @@
             "variant_read_comparison",
             "variant_write_frontier",
             "variant_rg_ucurve",
-            "quack_thread_probe"
+            "quack_thread_probe",
+            "contribeross_graph_schema",
+            "contribeross_surfaces",
+            "contribeross_dag_audit"
           ]
         },
         "filename": {
@@ -538,6 +580,10 @@
           "type": "string"
         },
         "explorer_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "scenario_explorer_id": {
           "type": "string",
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
         },
@@ -752,6 +798,82 @@
         }
       },
       "required": ["id", "title", "axes", "series"],
+      "additionalProperties": false
+    },
+    "scenario_item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verdict": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["cliff", "caution", "win", "neutral"]
+        },
+        "signal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cypher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capsule": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
+        },
+        "partition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["id", "label", "verdict", "tone", "signal", "summary", "command", "cypher"],
+      "additionalProperties": false
+    },
+    "scenario_explorer_spec": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/scenario_item"
+          }
+        }
+      },
+      "required": ["id", "title", "default", "scenarios"],
       "additionalProperties": false
     }
   }

@@ -609,6 +609,160 @@ def _svg_quack_thread_probe(capsule_rows: dict[str, list[dict[str, str]]]) -> st
     return "\n".join(lines) + "\n"
 
 
+def _svg_contribeross_graph_schema() -> str:
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 346" role="img" aria-label="contribeross single portable Relate .rl graph schema across 10 node labels">
+  <rect width="860" height="346" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="30" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Single Portable .rl Graph Schema (contribeross v0.3.9 · 10 Node Labels · Embedded Relate)</text>
+  <text x="24" y="49" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#334155">Zero database server · Zero Docker · Zero external API keys required for querying</text>
+
+  <rect x="24" y="66" width="248" height="256" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="38" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#1c5d99">1. GOVERNANCE &amp; PEOPLE</text>
+  <rect x="38" y="102" width="220" height="34" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="48" y="123" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Person (login, assoc)</text>
+  <rect x="38" y="144" width="220" height="34" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="48" y="165" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Repo (freshness, stars)</text>
+  <rect x="38" y="186" width="220" height="34" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="48" y="207" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Artifact (PyPI/npm/MCP)</text>
+  <text x="38" y="244" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="38" y="264" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:GOVERNS] · [:OWNS_PATH]</text>
+  <text x="38" y="282" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:AUTHORED] · [:REVIEWED]</text>
+  <text x="38" y="300" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:SHIPS] · [:CONTRIBUTED_TO]</text>
+
+  <line x1="276" y1="194" x2="298" y2="194" stroke="#1c5d99" stroke-width="2.2"/>
+  <polygon points="298,188 308,194 298,200" fill="#1c5d99"/>
+
+  <rect x="312" y="66" width="248" height="256" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="326" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#047857">2. GITHUB ACTIVITY</text>
+  <rect x="326" y="102" width="220" height="34" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="336" y="123" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Issue (author, claims)</text>
+  <rect x="326" y="144" width="220" height="34" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="336" y="165" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:PullRequest (author, draft)</text>
+  <rect x="326" y="186" width="220" height="34" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="336" y="207" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:ExternalRef (cross-repo)</text>
+  <text x="326" y="244" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="326" y="264" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CLOSES] · [:MENTIONS]</text>
+  <text x="326" y="282" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:PART_OF] · [:CROSS_REF]</text>
+  <text x="326" y="300" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:PARTIALLY_ADDRESSED_BY]</text>
+
+  <line x1="564" y1="194" x2="586" y2="194" stroke="#047857" stroke-width="2.2"/>
+  <polygon points="586,188 596,194 586,200" fill="#047857"/>
+
+  <rect x="600" y="66" width="236" height="256" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="614" y="90" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#b45309">3. CODE, CI &amp; SECURITY</text>
+  <rect x="614" y="102" width="208" height="30" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="624" y="121" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:File + :Directory</text>
+  <rect x="614" y="140" width="208" height="30" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="624" y="159" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:Workflow (CI jobs)</text>
+  <rect x="614" y="178" width="208" height="30" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="624" y="197" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">:SecurityFinding (SARIF)</text>
+  <text x="614" y="236" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Key edges:</text>
+  <text x="614" y="256" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:TOUCHES {hunks}]</text>
+  <text x="614" y="274" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:REFERENCES] · [:TESTS]</text>
+  <text x="614" y="292" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CALLS_FILE] · [:FOUND_IN]</text>
+  <text x="614" y="310" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1e293b">[:CO_CHANGED_WITH]</text>
+</svg>
+"""
+
+
+def _svg_contribeross_surfaces() -> str:
+    return """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 326" role="img" aria-label="One portable .rl file feeding CLI, Web UI, GitHub Marketplace Action, and 14-tool FastMCP server">
+  <rect width="860" height="326" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="30" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">One Portable .rl Snapshot Feeding Four Read-Only Surfaces</text>
+
+  <rect x="24" y="56" width="224" height="246" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="38" y="80" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#334155">INGESTION INPUTS</text>
+  <rect x="38" y="94" width="196" height="36" rx="5" fill="#f0f4f8" stroke="#cbd5e1"/>
+  <text x="48" y="116" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">GitHub Issues, PRs &amp; Timelines</text>
+  <rect x="38" y="138" width="196" height="36" rx="5" fill="#f0f4f8" stroke="#cbd5e1"/>
+  <text x="48" y="160" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Local Git AST &amp; Co-Changes</text>
+  <rect x="38" y="182" width="196" height="36" rx="5" fill="#f0f4f8" stroke="#cbd5e1"/>
+  <text x="48" y="204" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">GOVERNANCE.md &amp; CODEOWNERS</text>
+  <rect x="38" y="226" width="196" height="36" rx="5" fill="#f0f4f8" stroke="#cbd5e1"/>
+  <text x="48" y="248" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">ai-sec-gate / SARIF Overlay</text>
+  <text x="38" y="286" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#475569">Delta --refresh supported</text>
+
+  <line x1="252" y1="179" x2="282" y2="179" stroke="#1c5d99" stroke-width="2.4"/>
+  <polygon points="282,173 294,179 282,185" fill="#1c5d99"/>
+
+  <rect x="298" y="92" width="176" height="174" rx="10" fill="#0f172a" stroke="#047857" stroke-width="2"/>
+  <text x="386" y="126" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#34d399">repo.rl</text>
+  <text x="386" y="150" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#f8fafc">Embedded Relate</text>
+  <line x1="316" y1="166" x2="456" y2="166" stroke="#334155"/>
+  <text x="386" y="188" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#cbd5e1">Read-Only Cypher</text>
+  <text x="386" y="208" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#cbd5e1">Freshness Watermark</text>
+  <text x="386" y="228" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fde68a">Untrusted-Text</text>
+  <text x="386" y="244" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fde68a">Sanitizer Boundary</text>
+
+  <line x1="478" y1="130" x2="514" y2="82" stroke="#047857" stroke-width="2"/>
+  <line x1="478" y1="162" x2="514" y2="146" stroke="#047857" stroke-width="2"/>
+  <line x1="478" y1="196" x2="514" y2="210" stroke="#047857" stroke-width="2"/>
+  <line x1="478" y1="228" x2="514" y2="274" stroke="#047857" stroke-width="2"/>
+
+  <rect x="518" y="56" width="318" height="52" rx="7" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="532" y="77" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#1c5d99">1. Terminal CLI (17 commands)</text>
+  <text x="532" y="96" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">uvx contribeross check / contributor / graph-audit</text>
+
+  <rect x="518" y="120" width="318" height="52" rx="7" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="532" y="141" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#047857">2. Interactive Web UI &amp; Portfolio SVG</text>
+  <text x="532" y="160" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">Zero-CDN loopback explorer + static HTML export</text>
+
+  <rect x="518" y="184" width="318" height="52" rx="7" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="532" y="205" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#b45309">3. GitHub Marketplace Action &amp; CI</text>
+  <text x="532" y="224" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">pr-check · morning-digest · graph-audit (SHA-pinned)</text>
+
+  <rect x="518" y="248" width="318" height="54" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="532" y="269" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#4f46e5">4. 14-Tool FastMCP Server (Read-Only)</text>
+  <text x="532" y="288" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">uvx contribeross mcp + sanitized Markdown handoff</text>
+</svg>
+"""
+
+
+def _svg_contribeross_dag_audit(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+    audit_ms = _select_cell(capsule_rows, {"capsule": "c039a1b2", "partition": "graph_audit_dag", "engine": "relate_embedded", "column": "Duration"}) * 1000.0
+    hot_ms = _select_cell(capsule_rows, {"capsule": "c039a1b2", "partition": "repo_hotspots", "engine": "relate_embedded", "column": "Duration"}) * 1000.0
+    fuzz_ms = _select_cell(capsule_rows, {"capsule": "c039a1b2", "partition": "contributor_fuzz_batch", "engine": "relate_embedded", "column": "Duration"}) * 1000.0
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 288" role="img" aria-label="Graph algorithms in contribeross: Tarjan SCC cycles, orphan dead-code scripts, and issue-author provenance">
+  <rect width="860" height="288" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="30" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Graph Audits Flat GitHub Search Cannot Express (Measured on Embedded Relate v0.3.9)</text>
+
+  <rect x="24" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="38" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#b45309">1. TARJAN SCC CYCLES</text>
+  <rect x="44" y="92" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="110" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/parser.py</text>
+  <line x1="153" y1="120" x2="153" y2="136" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="44" y="136" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="154" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/planner.py</text>
+  <line x1="153" y1="164" x2="153" y2="180" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="44" y="180" width="218" height="28" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="153" y="198" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">src/optimizer.py ↺ parser</text>
+  <text x="38" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">O(V+E) cycle + BFS shortest loop</text>
+  <text x="38" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#b45309">Measured: {audit_ms:.2f} ms (c039a1b2)</text>
+
+  <rect x="301" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="315" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#1c5d99">2. ORPHAN &amp; HIDDEN ROLES</text>
+  <rect x="317" y="92" width="226" height="44" rx="5" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="327" y="111" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">ci.yml → test_parser.py</text>
+  <text x="327" y="128" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Reachable from active CI DAG</text>
+  <rect x="317" y="148" width="226" height="54" rx="5" fill="#fef3c7" stroke="#d97706"/>
+  <text x="327" y="167" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#b45309">scripts/orphan_release.py</text>
+  <text x="327" y="184" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">0 Workflow &amp; 0 import refs (SKIP)</text>
+  <text x="315" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">+ hidden GOVERNANCE.md roles</text>
+  <text x="315" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#1c5d99">Measured: {hot_ms:.2f} ms (c039a1b2)</text>
+
+  <rect x="578" y="50" width="258" height="214" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="592" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#047857">3. ISSUE-AUTHOR BATCHES</text>
+  <rect x="594" y="92" width="226" height="44" rx="5" fill="#e7f6ef" stroke="#047857"/>
+  <text x="604" y="111" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">(:Person)-[:AUTHORED]→(:Issue)</text>
+  <text x="604" y="128" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#047857">+ indexed i.author (v0.3.9)</text>
+  <rect x="594" y="148" width="226" height="54" rx="5" fill="#f0f4f8" stroke="#94a3b8"/>
+  <text x="604" y="167" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">Issue-only fuzzing cohort</text>
+  <text x="604" y="184" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">5 open issues · 0 PRs surfaced</text>
+  <text x="592" y="232" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1e293b">CLI table, JSON, handoff &amp; MCP</text>
+  <text x="592" y="250" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#047857">Measured: {fuzz_ms:.2f} ms (c039a1b2)</text>
+</svg>
+"""
+
+
 def _render_generated_svg(svg_kind: str, capsule_rows: dict[str, list[dict[str, str]]]) -> str:
     if svg_kind == "shredding_architecture":
         return _svg_shredding_diagram(capsule_rows)
@@ -620,6 +774,12 @@ def _render_generated_svg(svg_kind: str, capsule_rows: dict[str, list[dict[str, 
         return _svg_variant_rg_ucurve(capsule_rows)
     if svg_kind == "quack_thread_probe":
         return _svg_quack_thread_probe(capsule_rows)
+    if svg_kind == "contribeross_graph_schema":
+        return _svg_contribeross_graph_schema()
+    if svg_kind == "contribeross_surfaces":
+        return _svg_contribeross_surfaces()
+    if svg_kind == "contribeross_dag_audit":
+        return _svg_contribeross_dag_audit(capsule_rows)
     raise ContractError(f"Unsupported svg_kind {svg_kind!r}")
 
 
@@ -633,6 +793,8 @@ def _fmt_generic_cell(raw: str, fmt: str) -> tuple[str, bool]:
         return f"<code>{html.escape(raw)}</code>", False
     if fmt == "sec":
         return _fmt_sec(float(raw)), True
+    if fmt == "ms":
+        return f"{float(raw) * 1000:.2f} ms", True
     if fmt == "sec3":
         return f"{float(raw):.3f} s", True
     if fmt == "mib":
@@ -658,7 +820,7 @@ def _render_csv_table(block: dict[str, Any], capsule_rows: dict[str, list[dict[s
             rows.sort(key=lambda r: tuple(r.get(k, "") for k in sort_by))
         th_cells = []
         for c in cols:
-            is_num = c.get("format", "text") in {"sec", "sec3", "mib", "int", "float1"}
+            is_num = c.get("format", "text") in {"sec", "ms", "sec3", "mib", "int", "float1"}
             th_cells.append(f'<th{" class=\"num\"" if is_num else ""}>{html.escape(c["label"])}</th>')
         tr_rows = []
         for r in rows:
@@ -892,6 +1054,7 @@ def _render_block(
     capsule_meta: dict[str, dict[str, Any]],
     capsule_seals: dict[str, str],
     explorers_by_id: dict[str, dict[str, Any]],
+    scenarios_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     btype = block["type"]
     src_label = f"data/studies/{spec['slug']}.yaml"
@@ -974,6 +1137,26 @@ def _render_block(
             "</div>"
         )
 
+    if btype == "scenario_mount":
+        sid = block["scenario_explorer_id"]
+        if not scenarios_by_id or sid not in scenarios_by_id:
+            raise ContractError(f"{src_label}: unknown scenario_explorer_id {sid!r}")
+        return (
+            f'<div class="explorer scenario-explorer" id="{html.escape(sid, quote=True)}" data-scenario-id="{html.escape(sid, quote=True)}">'
+            '  <div class="explorer-controls" data-scenario-controls></div>'
+            '  <div class="scenario-head">'
+            '    <span class="scenario-verdict" data-scenario-verdict></span>'
+            '    <span class="scenario-latency" data-scenario-latency></span>'
+            "  </div>"
+            '  <p class="scenario-summary" data-scenario-summary></p>'
+            '  <div class="scenario-signal" data-scenario-signal></div>'
+            '  <div class="scenario-grid">'
+            '    <div><div class="scenario-code-label">CLI Command</div><pre class="sql-preview" data-scenario-cmd></pre></div>'
+            '    <div><div class="scenario-code-label">Relate Cypher Pattern</div><pre class="sql-preview" data-scenario-cypher></pre></div>'
+            "  </div>"
+            "</div>"
+        )
+
     if btype == "expand":
         summary = html.escape(_interp(block["summary"], metrics, src_label))
         badge = block.get("badge")
@@ -981,7 +1164,7 @@ def _render_block(
         open_attr = " open" if block.get("open") else ""
         inner = "\n".join(
             _render_block(
-                child, study_dir, fig_dir, spec, metrics, capsule_rows, capsule_meta, capsule_seals, explorers_by_id
+                child, study_dir, fig_dir, spec, metrics, capsule_rows, capsule_meta, capsule_seals, explorers_by_id, scenarios_by_id
             )
             for child in block.get("blocks", [])
         )
@@ -1024,10 +1207,29 @@ def _render_block(
         rows_html = []
         verify_cmds = []
         seal_lines = []
+        is_manual = spec.get("kind", "study") == "manual"
         for cap in spec["capsules"]:
             cid = cap["id"]
             meta = capsule_meta[cid]
-            env_info = meta["environment"]
+            if "environment" in meta:
+                env_info = meta["environment"]
+                env_desc = (
+                    f"{html.escape(env_info['os'])} {html.escape(env_info['machine'])}, "
+                    f"{env_info['cpu_count_logical']} cores, {env_info['ram_total_gb']} GB · "
+                    f"<code>{html.escape(meta['generator'])}</code>"
+                )
+            else:
+                parts = []
+                if meta.get("platform"):
+                    parts.append(html.escape(str(meta["platform"])))
+                if meta.get("engine"):
+                    parts.append(html.escape(str(meta["engine"])))
+                elif meta.get("surface"):
+                    parts.append(html.escape(str(meta["surface"])))
+                pkg_name = str(meta.get("package", spec["package"]))
+                pkg_ver = str(meta.get("version", "")).strip()
+                ver = f"{pkg_name} v{pkg_ver}" if pkg_ver else pkg_name
+                env_desc = f"{' · '.join(parts)} · <code>{html.escape(ver)}</code>" if parts else f"<code>{html.escape(ver)}</code>"
             ots_tag = ' <span class="ots-pill" title="OpenTimestamps Bitcoin anchor">OTS</span>' if cap.get("ots") else ""
             repo_link = ""
             if cap.get("repo_url"):
@@ -1038,24 +1240,26 @@ def _render_block(
                 "<tr>"
                 f"<td><code>{html.escape(cid)}</code>{ots_tag}</td>"
                 f"<td><strong>{html.escape(cap['role'])}</strong><br>{html.escape(cap['scope'])}</td>"
-                f"<td>{html.escape(env_info['os'])} {html.escape(env_info['machine'])}, "
-                f"{env_info['cpu_count_logical']} cores, {env_info['ram_total_gb']} GB · "
-                f"<code>{html.escape(meta['generator'])}</code></td>"
+                f"<td>{env_desc}</td>"
                 f'<td><a href="data/{html.escape(cap["csv"], quote=True)}">{html.escape(cap["csv"])}</a> · '
                 f'<a href="data/{html.escape(cap["metadata"], quote=True)}">metadata</a> · '
                 f'<a href="data/{html.escape(cap["seal"], quote=True)}">seal</a>{repo_link}</td>'
                 "</tr>"
             )
-            verify_cmds.append(f"uvx sqlbenchdag verify {cid}")
+            if is_manual:
+                verify_cmds.append(f"shasum -a 256 studies/{spec['slug']}/data/{cap['csv']}")
+            else:
+                verify_cmds.append(f"uvx sqlbenchdag verify {cid}")
             seal_lines.append(f"<code>{html.escape(cid)}</code>: <code>{html.escape(capsule_seals[cid])}</code>")
 
         table_html = (
             '<div class="table-wrap"><table class="data-table"><thead><tr>'
-            "<th>Capsule</th><th>Role &amp; Scope</th><th>Hardware &amp; Generator</th><th>Raw Files</th>"
+            f"<th>{'Artifact' if is_manual else 'Capsule'}</th><th>Role &amp; Scope</th><th>Environment &amp; Version</th><th>Raw Files</th>"
             f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
         )
+        verify_title = "Verify bundled CSV SHA-256 digests" if is_manual else "Verify locally without cloning"
         verify_html = (
-            "<h3>Verify locally without cloning</h3>"
+            f"<h3>{verify_title}</h3>"
             f'<pre class="code-block"><code>{html.escape(chr(10).join(verify_cmds))}</code></pre>'
         )
         seals_drawer = (
@@ -1164,8 +1368,13 @@ def _derive_quick_links(
     Optional (declared in YAML):
       6. External upstream PR / issue links (upstream_links)
     """
+    is_manual = spec.get("kind", "study") == "manual"
     links: list[dict[str, Any]] = [
-        {"label": "Hypothesis & Outcome", "href": "#claim-summary", "external": False}
+        {
+            "label": "Problem & Mechanism" if is_manual else "Hypothesis & Outcome",
+            "href": "#claim-summary",
+            "external": False,
+        }
     ]
     seen_hrefs = {"#claim-summary"}
 
@@ -1179,7 +1388,7 @@ def _derive_quick_links(
 
     for ch in spec["chapters"]:
         href = f"#{ch['id']}"
-        if _has_block_type(ch["blocks"], "explorer_mount") and href not in seen_hrefs:
+        if (_has_block_type(ch["blocks"], "explorer_mount") or _has_block_type(ch["blocks"], "scenario_mount")) and href not in seen_hrefs:
             links.append({"label": ch["short_title"], "href": href, "external": False})
             seen_hrefs.add(href)
     for ch in spec["chapters"]:
@@ -1190,7 +1399,7 @@ def _derive_quick_links(
     for ch in spec["chapters"]:
         href = f"#{ch['id']}"
         if _has_block_type(ch["blocks"], "capsules_verification") and href not in seen_hrefs:
-            links.append({"label": "Sealed Capsules", "href": href, "external": False})
+            links.append({"label": "Verified Evidence" if is_manual else "Sealed Capsules", "href": href, "external": False})
             seen_hrefs.add(href)
 
     for art in linked_articles:
@@ -1217,7 +1426,7 @@ def load_and_validate_study_specs() -> list[dict[str, Any]]:
 
     specs: list[dict[str, Any]] = []
     seen_slugs: set[str] = set()
-    seen_numbers: set[int] = set()
+    seen_numbers: set[tuple[str, int]] = set()
     for path in sorted(DATA_STUDIES_DIR.glob("*.yaml")):
         rel = str(path.relative_to(ROOT))
         data = parse_yaml(path.read_text(encoding="utf-8"), rel)
@@ -1228,9 +1437,11 @@ def load_and_validate_study_specs() -> list[dict[str, Any]]:
         if data["slug"] in seen_slugs:
             raise ContractError(f"{rel}: duplicate study slug {data['slug']!r}")
         seen_slugs.add(data["slug"])
-        if data["number"] in seen_numbers:
-            raise ContractError(f"{rel}: duplicate permanent study number {data['number']}")
-        seen_numbers.add(data["number"])
+        doc_kind = data.get("kind", "study")
+        num_key = (doc_kind, int(data["number"]))
+        if num_key in seen_numbers:
+            raise ContractError(f"{rel}: duplicate permanent {doc_kind} number {data['number']}")
+        seen_numbers.add(num_key)
         if data["work_id"] not in work_ids:
             raise ContractError(f"{rel}: unknown work_id {data['work_id']!r}")
         if "[YOURS" in json.dumps(data):
@@ -1313,6 +1524,43 @@ def build_study(
     for exp_spec in spec.get("explorers", []):
         explorers_by_id[exp_spec["id"]] = _build_explorer_payload(exp_spec, data_dir, capsule_rows)
 
+    scenarios_by_id: dict[str, dict[str, Any]] = {}
+    for sc_spec in spec.get("scenario_explorers", []):
+        sc_items = []
+        for item in sc_spec["scenarios"]:
+            measured_label = ""
+            if item.get("capsule") and item.get("partition"):
+                dur_s = _select_cell(
+                    capsule_rows,
+                    {
+                        "capsule": item["capsule"],
+                        "partition": item["partition"],
+                        "engine": "relate_embedded",
+                        "column": "Duration",
+                    },
+                )
+                measured_label = f"{dur_s * 1000:.2f} ms (mean of 5 reps · {item['capsule']})"
+            sc_items.append(
+                {
+                    "id": item["id"],
+                    "label": item["label"],
+                    "verdict": _interp(item["verdict"], metrics, src_label),
+                    "tone": item["tone"],
+                    "signal": _interp(item["signal"], metrics, src_label),
+                    "summary": _interp(item["summary"], metrics, src_label),
+                    "command": item["command"],
+                    "cypher": item["cypher"],
+                    "measured": measured_label,
+                }
+            )
+        scenarios_by_id[sc_spec["id"]] = {
+            "id": sc_spec["id"],
+            "title": sc_spec["title"],
+            "subtitle": sc_spec.get("subtitle", ""),
+            "default": sc_spec["default"],
+            "scenarios": sc_items,
+        }
+
     chapters_rendered: list[dict[str, Any]] = []
     seen_ch_ids: set[str] = set()
     for idx, ch in enumerate(spec["chapters"], start=1):
@@ -1322,7 +1570,16 @@ def build_study(
         seen_ch_ids.add(ch_id)
         body_parts = [
             _render_block(
-                blk, study_dir, fig_dir, spec, metrics, capsule_rows, capsule_meta, capsule_seals, explorers_by_id
+                blk,
+                study_dir,
+                fig_dir,
+                spec,
+                metrics,
+                capsule_rows,
+                capsule_meta,
+                capsule_seals,
+                explorers_by_id,
+                scenarios_by_id,
             )
             for blk in ch["blocks"]
         ]
@@ -1364,11 +1621,28 @@ def build_study(
         "falsified": _interp(spec["claim_summary"]["falsified"], metrics, src_label),
     }
 
+    doc_kind = spec.get("kind", "study")
+    if spec.get("triad_labels"):
+        triad_labels = dict(spec["triad_labels"])
+    elif doc_kind == "manual":
+        triad_labels = {
+            "first": "Problem",
+            "second": "Graph Mechanism",
+            "third": "Proof & Boundaries",
+        }
+    else:
+        triad_labels = {
+            "first": "Hypothesis",
+            "second": "What Was Observed",
+            "third": "What Was Falsified / Bounded",
+        }
+
     linked_articles = articles_by_work_id.get(spec["work_id"], [])
     quick_links = _derive_quick_links(spec, linked_articles)
     date_label = fmt_month_year(spec["date"])
     num_label = f"{spec['number']:02d}"
-    eyebrow = f"{spec['package']} · Study {num_label} · {date_label}"
+    kind_word = "Manual" if doc_kind == "manual" else "Study"
+    eyebrow = f"{spec['package']} · {kind_word} {num_label} · {date_label}"
 
     site_url = SITE_URL.rstrip("/")
     canonical_url = f"{site_url}/studies/{slug}/"
@@ -1376,6 +1650,7 @@ def build_study(
 
     study_ctx = {
         "slug": slug,
+        "kind": doc_kind,
         "number": spec["number"],
         "number_label": num_label,
         "date": spec["date"],
@@ -1393,6 +1668,7 @@ def build_study(
         "hero_title": _interp(spec["hero_title"], metrics, src_label),
         "description": _interp(spec["description"], metrics, src_label),
         "claim_summary": claim_summary,
+        "triad_labels": triad_labels,
         "hero_lead": _interp(spec["hero_lead"], metrics, src_label),
         "hero_actions": spec["hero_actions"],
         "quick_links": quick_links,
@@ -1405,6 +1681,9 @@ def build_study(
         "toc_groups": toc_groups,
         "chapters": chapters_rendered,
         "explorers_json": json.dumps(explorers_by_id, separators=(",", ":"), sort_keys=True).replace("</", "<\\/"),
+        "scenarios_json": json.dumps(scenarios_by_id, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
+        if scenarios_by_id
+        else "",
     }
 
     html_out = env.get_template("study.html").render(
@@ -1417,6 +1696,7 @@ def build_study(
 
     return {
         "slug": slug,
+        "kind": doc_kind,
         "number_label": num_label,
         "date": spec["date"],
         "date_label": date_label,
@@ -1426,6 +1706,7 @@ def build_study(
         "eyebrow": eyebrow,
         "title": study_ctx["title"],
         "claim_summary": claim_summary,
+        "triad_labels": triad_labels,
         "summary": study_ctx["hero_lead"],
         "capsule_count": len(study_ctx["capsules"]),
         "breakdown": breakdown,

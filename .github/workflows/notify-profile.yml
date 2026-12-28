@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "data/work.yaml"
+      - "data/studies/*.yaml"
       - "data/writing.yaml"
       - "data/appearances.yaml"
       - "data/home.yaml"

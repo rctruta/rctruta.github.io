@@ -485,6 +485,8 @@ sections:
           - **Cross-repo contributor graph portfolio (`contribeross profile`):** Combines batched GitHub GraphQL population totals, canonical verified PyPI/npm/MCP `(:Artifact)` nodes, and full DAG lineage highlighting into a standalone zero-CDN HTML explorer — live at [ramonactruta.com/graph/](graph/index.html).
           - **Human, CI & agent surfaces:** GitHub Marketplace composite action and SHA-pinned reusable workflows (`pr-check`, `morning-digest`, `graph-audit`), interactive Web Explorer, 14-tool read-only FastMCP server (`contribeross mcp`), prompt-injection-hardened Markdown handoff briefs (`contribeross handoff`), and direct native `relate` CLI / Bolt / MCP compatibility.
         links:
+          - text: "Interactive Field Manual"
+            url: "studies/contribeross-manual/index.html"
           - text: "Interactive Contribution Graph"
             url: "graph/index.html"
           - text: "GitHub Repo"

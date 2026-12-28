@@ -17,6 +17,15 @@ class ClaimSummary(BaseModel):
     falsified: constr(pattern=r'\S', min_length=1, strict=True)
 
 
+class TriadLabels(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    first: constr(pattern=r'\S', min_length=1, strict=True)
+    second: constr(pattern=r'\S', min_length=1, strict=True)
+    third: constr(pattern=r'\S', min_length=1, strict=True)
+
+
 class ActionLink(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -121,14 +130,16 @@ class GenericTableColumn(BaseModel):
     )
     key: constr(min_length=1, strict=True)
     label: constr(min_length=1, strict=True)
-    format: Literal['text', 'code', 'sec', 'sec3', 'mib', 'int', 'float1'] | None = None
+    format: Literal['text', 'code', 'sec', 'ms', 'sec3', 'mib', 'int', 'float1'] | None = (
+        None
+    )
 
 
 class Block(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    type: Literal['paragraph', 'heading', 'figure', 'generated_svg', 'callout', 'csv_table', 'explorer_mount', 'expand', 'errata', 'capsules_verification', 'code_block']
+    type: Literal['paragraph', 'heading', 'figure', 'generated_svg', 'callout', 'csv_table', 'explorer_mount', 'scenario_mount', 'expand', 'errata', 'capsules_verification', 'code_block']
     html: StrictStr | None = None
     text: StrictStr | None = None
     title: StrictStr | None = None
@@ -136,7 +147,7 @@ class Block(BaseModel):
     src: StrictStr | None = None
     alt: StrictStr | None = None
     caption: StrictStr | None = None
-    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe'] | None = (
+    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe', 'contribeross_graph_schema', 'contribeross_surfaces', 'contribeross_dag_audit'] | None = (
         None
     )
     filename: StrictStr | None = None
@@ -149,6 +160,9 @@ class Block(BaseModel):
     secondary_capsule: constr(pattern=r'^[0-9a-f]{8}$', strict=True) | None = None
     partition: StrictStr | None = None
     explorer_id: (
+        constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True) | None
+    ) = None
+    scenario_explorer_id: (
         constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True) | None
     ) = None
     summary: StrictStr | None = None
@@ -223,14 +237,45 @@ class ExplorerSpec(BaseModel):
     query_files: dict[str, StrictStr] | None = None
 
 
+class ScenarioItem(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: constr(min_length=1, strict=True)
+    label: constr(min_length=1, strict=True)
+    verdict: constr(min_length=1, strict=True)
+    tone: Literal['cliff', 'caution', 'win', 'neutral']
+    signal: constr(min_length=1, strict=True)
+    summary: constr(min_length=1, strict=True)
+    command: constr(min_length=1, strict=True)
+    cypher: constr(min_length=1, strict=True)
+    capsule: constr(pattern=r'^[0-9a-f]{8}$', strict=True) | None = None
+    partition: constr(min_length=1, strict=True) | None = None
+
+
+class ScenarioExplorerSpec(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)
+    title: constr(min_length=1, strict=True)
+    subtitle: StrictStr | None = None
+    default: constr(min_length=1, strict=True)
+    scenarios: list[ScenarioItem] = Field(..., min_length=1)
+
+
 class PortfolioStudyDocument(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
     slug: constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)
+    kind: Literal['study', 'manual'] | None = Field(
+        'study',
+        description="Document kind: 'study' (empirical benchmark study) or 'manual' (interactive field manual for a shipped tool).",
+    )
     number: conint(ge=1, strict=True) = Field(
         ...,
-        description='Permanent chronological study number (01, 02, ...). Index displays newest-first by date.',
+        description='Permanent chronological number unique per kind (Study 01, 02...; Manual 01, 02...). Index displays newest-first by date.',
     )
     date: StrictStr = Field(
         ...,
@@ -249,6 +294,7 @@ class PortfolioStudyDocument(BaseModel):
     hero_title: constr(pattern=r'\S', min_length=1, strict=True)
     description: constr(pattern=r'\S', min_length=1, strict=True)
     claim_summary: ClaimSummary
+    triad_labels: TriadLabels | None = None
     hero_lead: constr(pattern=r'\S', min_length=1, strict=True)
     hero_actions: list[ActionLink] = Field(..., min_length=1)
     upstream_links: list[ExternalLink] | None = Field(
@@ -262,6 +308,7 @@ class PortfolioStudyDocument(BaseModel):
     stats: list[StatCard] = Field(..., max_length=4, min_length=1)
     chapters: list[Chapter] = Field(..., min_length=1)
     explorers: list[ExplorerSpec] | None = None
+    scenario_explorers: list[ScenarioExplorerSpec] | None = None
 
 
 Block.model_rebuild()

@@ -1,0 +1,8 @@
+Asset,Partition,Engine,Operation,Verdict,Duration,Duration_Min,Duration_Max,Replications
+c039a1b2__relate_benchmark_preflight_hunk_collision,preflight_hunk_collision,relate_embedded,Preflight: Colliding PR + Parent Epic,STOP — ACTIVE COLLISION,0.009308,0.006956,0.016939,5
+c039a1b2__relate_benchmark_preflight_self_claim,preflight_self_claim,relate_embedded,Preflight: Issue-Body Self-Claim,CAUTION — ACTIVE CLAIM / DISCUSSION,0.002211,0.001782,0.003454,5
+c039a1b2__relate_benchmark_preflight_clear,preflight_clear,relate_embedded,Preflight: Clear Unclaimed Issue,CLEAR — READY TO BRANCH,0.001723,0.001664,0.001808,5
+c039a1b2__relate_benchmark_graph_audit_dag,graph_audit_dag,relate_embedded,Graph Audit: Tarjan SCC Cycle & Workflow DAG,1 import cycle(s) · 0 wf cycle(s),0.000509,0.000362,0.000949,5
+c039a1b2__relate_benchmark_contributor_fuzz_batch,contributor_fuzz_batch,relate_embedded,Contributor: Issue-Only Fuzzing Batch (v0.3.9),5 authored issue(s),0.001575,0.000818,0.004379,5
+c039a1b2__relate_benchmark_repo_hotspots,repo_hotspots,relate_embedded,Repo Hotspots: Hidden Maintainers & Orphans,1 hidden maintainer(s) · 1 orphan script(s),0.000583,0.000408,0.001082,5
+c039a1b2__relate_benchmark_triage_open,triage_open,relate_embedded,Triage: Safe-to-Pick Open Issue Ranking,9 open issues ranked,0.000635,0.000530,0.000895,5

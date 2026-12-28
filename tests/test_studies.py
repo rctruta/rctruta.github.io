@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from . import ROOT
 from build_studies import _interp, _render_csv_table, _safe_under, load_and_validate_study_specs
 from config_loader import load_config
-from contracts import ContractError, parse_yaml, schema_validate
+from contracts import ContractError, parse_yaml, read_document, schema_validate
 from generated.study_schema import PortfolioStudyDocument
 
 
@@ -26,7 +26,9 @@ class _StudyPageParser(HTMLParser):
         self.refs: list[str] = []
         self.expand_count = 0
         self._in_data = False
+        self._in_scenario = False
         self.data_chunks: list[str] = []
+        self.scenario_chunks: list[str] = []
         self.feed(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]):
@@ -37,6 +39,8 @@ class _StudyPageParser(HTMLParser):
             self.expand_count += 1
         if tag == "script" and attr_map.get("id") == "study-data":
             self._in_data = True
+        if tag == "script" and attr_map.get("id") == "scenario-data":
+            self._in_scenario = True
         for key in ("href", "src"):
             if attr_map.get(key):
                 self.refs.append(attr_map[key])
@@ -44,10 +48,14 @@ class _StudyPageParser(HTMLParser):
     def handle_endtag(self, tag: str):
         if tag == "script" and self._in_data:
             self._in_data = False
+        if tag == "script" and self._in_scenario:
+            self._in_scenario = False
 
     def handle_data(self, data: str):
         if self._in_data:
             self.data_chunks.append(data)
+        if self._in_scenario:
+            self.scenario_chunks.append(data)
 
 
 class TestInteractiveStudies(unittest.TestCase):
@@ -59,18 +67,25 @@ class TestInteractiveStudies(unittest.TestCase):
         self.assertTrue(nav[0]["description"].strip())
 
         specs = load_and_validate_study_specs()
-        self.assertGreaterEqual(len(specs), 2)
+        self.assertGreaterEqual(len(specs), 3)
         # Verify newest-first descending chronological display order
         dates = [s["date"] for s in specs]
         self.assertEqual(dates, sorted(dates, reverse=True))
-        # Verify permanent chronological numbers match date order
-        self.assertEqual(specs[0]["slug"], "parquet-variant")
-        self.assertEqual(specs[0]["number"], 2)
-        self.assertEqual(specs[1]["slug"], "quack-protocol")
-        self.assertEqual(specs[1]["number"], 1)
+        # Verify permanent chronological numbers per kind
+        by_slug = {s["slug"]: s for s in specs}
+        self.assertEqual(by_slug["contribeross-manual"].get("kind", "study"), "manual")
+        self.assertEqual(by_slug["contribeross-manual"]["number"], 1)
+        self.assertEqual(by_slug["parquet-variant"].get("kind", "study"), "study")
+        self.assertEqual(by_slug["parquet-variant"]["number"], 2)
+        self.assertEqual(by_slug["quack-protocol"].get("kind", "study"), "study")
+        self.assertEqual(by_slug["quack-protocol"]["number"], 1)
+
+        writing_doc = read_document("writing")
+        work_ids_with_articles = {wid for art in writing_doc for wid in art.get("work_ids", [])}
 
         nav_labels = [n["label"] for n in nav]
-        pages = [ROOT / "studies.html"] + [ROOT / "studies" / s["slug"] / "index.html" for s in specs]
+        spec_by_page = {ROOT / "studies" / s["slug"] / "index.html": s for s in specs}
+        pages = [ROOT / "studies.html"] + list(spec_by_page.keys())
         for page_path in pages:
             self.assertTrue(page_path.is_file(), f"Missing generated study page: {page_path}")
             text = page_path.read_text(encoding="utf-8")
@@ -82,6 +97,8 @@ class TestInteractiveStudies(unittest.TestCase):
                 self.assertIn(f">{label}<", text, f"Missing nav item {label!r} in {page_path}")
 
             if page_path != ROOT / "studies.html":
+                spec = spec_by_page[page_path]
+                doc_kind = spec.get("kind", "study")
                 # OpenGraph, Twitter Card, and canonical metadata for link unfurls
                 self.assertIn('<link rel="canonical" href="https://', text)
                 self.assertIn('<meta property="og:title"', text)
@@ -96,10 +113,14 @@ class TestInteractiveStudies(unittest.TestCase):
                 self.assertIn("data-search-open", text)
                 self.assertIn('src="../../pagefind/pagefind-ui.js"', text)
                 self.assertIn('bundlePath: "../../pagefind/"', text)
-                # Embedded explorer JSON must be deterministically key-sorted across PYTHONHASHSEEDs
+                # Embedded explorer & scenario JSON must be deterministically key-sorted across PYTHONHASHSEEDs
                 raw_json = "".join(parsed.data_chunks)
                 canonical_json = json.dumps(json.loads(raw_json), separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
                 self.assertEqual(raw_json, canonical_json, f"Non-deterministic JSON key ordering in {page_path}")
+                if parsed.scenario_chunks:
+                    raw_sc = "".join(parsed.scenario_chunks)
+                    canon_sc = json.dumps(json.loads(raw_sc), separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
+                    self.assertEqual(raw_sc, canon_sc, f"Non-deterministic scenario JSON key ordering in {page_path}")
                 # No seal pill cluttering the top nav
                 nav_block = re.search(r'<nav class="top-nav".*?</nav>', text, re.S)
                 self.assertIsNotNone(nav_block)
@@ -108,13 +129,19 @@ class TestInteractiveStudies(unittest.TestCase):
                 nav_unescaped = html.unescape(nav_block.group(0))
                 for item in nav:
                     self.assertIn(f'data-tip="{item["description"]}"', nav_unescaped)
-                # Hypothesis / Observed / Falsified triad present on every study page
+                # Three-part framing triad present on every page (kind-specific labels)
                 self.assertIn('id="claim-summary"', text)
-                self.assertIn("01 · Hypothesis", text)
-                self.assertIn("02 · What Was Observed", text)
-                self.assertIn("03 · What Was Falsified / Bounded", text)
-                # Auto-joined Substack essay present in Jump to bar
-                self.assertIn("Substack Essay ↗", text)
+                if doc_kind == "manual":
+                    self.assertIn("01 · Problem", text)
+                    self.assertIn("02 · Graph Mechanism", text)
+                    self.assertIn("03 · Proof &amp; Boundaries", text)
+                else:
+                    self.assertIn("01 · Hypothesis", text)
+                    self.assertIn("02 · What Was Observed", text)
+                    self.assertIn("03 · What Was Falsified / Bounded", text)
+                # Auto-joined essay present in Jump to bar whenever writing.yaml links work_id
+                if spec["work_id"] in work_ids_with_articles:
+                    self.assertIn("Substack Essay ↗", text)
                 # Footer separates provenance from site links and omits Work Card
                 self.assertIn('class="footer-prov"', text)
                 self.assertIn('class="footer-site"', text)
@@ -265,6 +292,52 @@ class TestInteractiveStudies(unittest.TestCase):
         self.assertTrue(svg_path.is_file())
         self.assertIn("<svg", svg_path.read_text(encoding="utf-8"))
 
+    def test_contribeross_manual_parity_and_svgs(self):
+        manual_dir = ROOT / "studies" / "contribeross-manual"
+        page_text = (manual_dir / "index.html").read_text(encoding="utf-8")
+        parsed = _StudyPageParser(page_text)
+        self.assertIn("Manual 01 · December 2026", page_text)
+        self.assertIn("SHA-256 · 2 Artifacts", page_text)
+
+        scenarios = json.loads("".join(parsed.scenario_chunks))
+        exp = scenarios["contribeross-preflight-scenarios"]
+        self.assertEqual(len(exp["scenarios"]), 5)
+        for sc in exp["scenarios"]:
+            self.assertTrue(sc["verdict"])
+            self.assertTrue(sc["measured"].endswith("c039a1b2)"))
+            self.assertTrue(sc["command"])
+            self.assertTrue(sc["cypher"])
+
+        with (manual_dir / "data" / "c039a1b2.csv").open("r", encoding="utf-8", newline="") as fh:
+            ops = list(csv.DictReader(fh))
+        self.assertEqual(len(ops), 7)
+        for row in ops:
+            self.assertIn(f"{float(row['Duration']) * 1000:.2f} ms", page_text)
+
+        with (manual_dir / "data" / "c039b2c3.csv").open("r", encoding="utf-8", newline="") as fh:
+            tools = list(csv.DictReader(fh))
+        self.assertEqual(len(tools), 14)
+        for row in tools:
+            self.assertIn(f"<code>{row['Tool']}</code>", page_text)
+
+        for cid in ("c039a1b2", "c039b2c3"):
+            seal = (manual_dir / "data" / f"{cid}.seal").read_text(encoding="utf-8").strip()
+            self.assertEqual(len(seal), 64)
+            self.assertIn(seal, page_text)
+
+        for svg_name in (
+            "contribeross_graph_schema.svg",
+            "contribeross_dag_audit.svg",
+            "contribeross_surfaces.svg",
+        ):
+            svg_path = manual_dir / "figures" / svg_name
+            self.assertTrue(svg_path.is_file(), f"Missing generated SVG: {svg_path}")
+            self.assertIn("<svg", svg_path.read_text(encoding="utf-8"))
+
+        studies_index = (ROOT / "studies.html").read_text(encoding="utf-8")
+        self.assertIn("Field Manuals", studies_index)
+        self.assertIn("Open interactive manual &rarr;", studies_index)
+
     def test_generic_csv_table_and_security_guards(self):
         spec_path = ROOT / "data" / "studies" / "parquet-variant.yaml"
         valid = parse_yaml(spec_path.read_text(encoding="utf-8"), str(spec_path))
@@ -313,13 +386,23 @@ class TestInteractiveStudies(unittest.TestCase):
         selected_work = sec_match.group(0)
 
         self.assertIn('href="studies.html">All interactive studies &rarr;</a>', selected_work)
+        work_doc = read_document("work")
+        parent_by_id = {
+            item["id"]: item.get("parent_id")
+            for sec in work_doc["sections"]
+            for item in sec["items"]
+        }
         manifest = json.loads((ROOT / "pagefind" / "build-manifest.json").read_text(encoding="utf-8"))
         for spec in load_and_validate_study_specs():
             study_href = f'studies/{spec["slug"]}/index.html'
             work_href = f'work.html#{spec["work_id"]}'
-            self.assertIn(f'class="cs-subcard-title" href="{study_href}"', selected_work)
-            self.assertIn(f'<a href="{study_href}">Interactive study &rarr;</a>', selected_work)
-            self.assertNotIn(work_href, selected_work)
+            if parent_by_id.get(spec["work_id"]):
+                self.assertIn(f'class="cs-subcard-title" href="{study_href}"', selected_work)
+                self.assertIn(f'<a href="{study_href}">Interactive study &rarr;</a>', selected_work)
+                self.assertNotIn(work_href, selected_work)
+            else:
+                expected_label = "Interactive manual" if spec.get("kind") == "manual" else "Interactive study"
+                self.assertIn(f'<a href="{study_href}">{expected_label} &rarr;</a>', selected_work)
             self.assertIn(study_href, manifest["inputs"])
 
         sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")

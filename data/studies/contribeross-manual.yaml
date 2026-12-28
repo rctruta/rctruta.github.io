@@ -1,0 +1,346 @@
+# yaml-language-server: $schema=../../schemas/study.schema.json
+slug: contribeross-manual
+kind: manual
+number: 1
+date: "2026-12-28"
+category: "Field Manuals"
+package: contribeross
+work_id: contribeross
+title: "contribeross — Interactive Field Manual (v0.3.9)"
+hero_title: "contribeross Field Manual"
+description: "Interactive field manual for contribeross v0.3.9: embedded Relate (.rl) repository graph schema, interactive preflight & DAG audit scenario explorer, 14-tool read-only FastMCP catalog, and SHA-256 verified latency artifacts."
+claim_summary:
+  hypothesis: "Contributors and coding agents waste review cycles when flat GitHub search misses active PR hunk overlaps, parent-epic staffing warnings, unreferenced CI scripts, hidden GOVERNANCE.md maintainers, or issue-only fuzzing batches."
+  observed: "Modeling issues, PRs, diff hunks, workflows, AST imports, git co-changes, and governance files inside one portable Relate (.rl) file answers preflight collision checks in {hunk_ms}, Tarjan SCC cycle audits in {audit_ms}, and issue-author batch queries in {fuzz_ms} across CLI, Web UI, CI, and {mcp_tool_count} read-only FastMCP tools."
+  falsified: "contribeross is a read-only local context engine, not a bot or merge gate: it never posts automated comments on upstream repos, never mutates repository state during queries, and explicitly flags stale snapshots via capture watermarks."
+triad_labels:
+  first: "Problem"
+  second: "Graph Mechanism"
+  third: "Proof & Boundaries"
+hero_lead: "Before opening a branch or delegating an upstream issue to an agent, one embedded Relate (.rl) graph checks open PR line-range hunks in {hunk_ms}, traces parent-epic staffing warnings, flags orphan CI scripts, and serves {mcp_tool_count} read-only MCP tools with zero database server or Docker."
+
+hero_actions:
+  - label: "Read the field manual ↓"
+    href: "#graph-schema"
+    style: primary
+  - label: "Try 5 live scenarios"
+    href: "#preflight-explorer"
+    style: secondary
+  - label: "Verify artifacts"
+    href: "#evidence"
+    style: secondary
+
+upstream_links:
+  - label: "GitHub Repo"
+    href: "https://github.com/rctruta/contribeross"
+  - label: "PyPI (v0.3.9)"
+    href: "https://pypi.org/project/contribeross/"
+  - label: "GitHub Marketplace"
+    href: "https://github.com/marketplace/actions/contribeross"
+  - label: "Live Portfolio Graph"
+    href: "https://ramonactruta.com/graph/"
+
+hero_sql:
+  kicker: "Single-command preflight · CLI + embedded Relate"
+  sql_html: |-
+    $ <mark>uvx contribeross check apache/datafusion</mark> \
+        --issue 28516 \
+        --files datafusion/sql/src/expr/function.rs
+
+    # → Embedded repo.rl preflight (local Cypher + indexes)
+    #   1. Hunk overlap vs. open PRs  [:TOUCHES {hunks}]
+    #   2. Issue-body &amp; comment claims + parent epic [:PART_OF]
+    #   3. Hidden GOVERNANCE.md &amp; CODEOWNERS reviewers
+  caption: "Preflight resolves colliding PR hunks and parent-epic warnings in <strong>{hunk_ms}</strong> on embedded Relate (<code>c039a1b2</code>) — no database server, no Docker container, and no external API keys required for querying."
+
+matrix_breakdown:
+  - label: "measured Relate operations (5 reps each)"
+    capsule: "c039a1b2"
+  - label: "read-only FastMCP tools verified"
+    capsule: "c039b2c3"
+
+capsules:
+  - id: "c039a1b2"
+    role: "Embedded Relate operation latency fixture"
+    scope: "7 end-to-end contribeross v0.3.9 operations (5 reps each: preflight verdicts, Tarjan SCC audit, v0.3.9 issue-author batch, hotspots, triage)"
+    csv: "c039a1b2.csv"
+    metadata: "metadata_c039a1b2.json"
+    seal: "c039a1b2.seal"
+    repo_url: "https://github.com/rctruta/contribeross/releases/tag/v0.3.9"
+  - id: "c039b2c3"
+    role: "FastMCP read-only surface inventory"
+    scope: "14 registered read-only FastMCP tools verified directly from src/contribeross/mcp_server.py (v0.3.9)"
+    csv: "c039b2c3.csv"
+    metadata: "metadata_c039b2c3.json"
+    seal: "c039b2c3.seal"
+    repo_url: "https://github.com/rctruta/contribeross/blob/v0.3.9/src/contribeross/mcp_server.py"
+
+metrics:
+  - id: hunk_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "preflight_hunk_collision", engine: "relate_embedded", column: "Duration"}
+  - id: self_claim_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "preflight_self_claim", engine: "relate_embedded", column: "Duration"}
+  - id: clear_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "preflight_clear", engine: "relate_embedded", column: "Duration"}
+  - id: audit_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "graph_audit_dag", engine: "relate_embedded", column: "Duration"}
+  - id: fuzz_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "contributor_fuzz_batch", engine: "relate_embedded", column: "Duration"}
+  - id: hotspots_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "repo_hotspots", engine: "relate_embedded", column: "Duration"}
+  - id: triage_ms
+    kind: cell
+    format: ms
+    cell: {capsule: "c039a1b2", partition: "triage_open", engine: "relate_embedded", column: "Duration"}
+  - id: mcp_tool_count
+    kind: row_count
+    format: int
+    capsule: "c039b2c3"
+  - id: bench_op_count
+    kind: row_count
+    format: int
+    capsule: "c039a1b2"
+
+stats:
+  - value: "{hunk_ms}"
+    tone: cliff
+    label: "Mean preflight verdict latency on a colliding PR + parent-epic warning (c039a1b2)"
+  - value: "{audit_ms}"
+    tone: win
+    label: "Mean Tarjan SCC cycle &amp; CI workflow DAG health audit on embedded Relate (c039a1b2)"
+  - value: "{mcp_tool_count}"
+    tone: neutral
+    label: "Read-only FastMCP tools served directly from one local .rl snapshot (c039b2c3)"
+  - value: "0"
+    tone: win
+    label: "Database servers, Docker daemons, or external API keys needed to query"
+
+scenario_explorers:
+  - id: contribeross-preflight-scenarios
+    title: "Select a repository scenario to inspect verdict, graph signal, CLI command, and Cypher"
+    subtitle: "Each timing is compiled directly from sealed fixture c039a1b2 (contribeross v0.3.9)."
+    default: hunk-collision
+    scenarios:
+      - id: hunk-collision
+        label: "Hunk Collision + Parent Epic"
+        verdict: "STOP — ACTIVE COLLISION"
+        tone: cliff
+        capsule: "c039a1b2"
+        partition: "preflight_hunk_collision"
+        signal: "Open PR touches overlapping line ranges on target file AND parent epic (:Issue)-[:PART_OF]->(:Issue) carries maintainer staffing warning."
+        summary: "Flat issue search shows the child issue as unassigned and open. Traversing [:TOUCHES {{hunks}}] against open PRs plus [:PART_OF] upward to the parent epic catches both an active line-range collision and an unstaffed subsystem before a branch is cut."
+        command: |-
+          contribeross preflight repo.rl \
+            --issue 101 \
+            --files src/parser.py
+        cypher: |-
+          MATCH (pr:PullRequest {state: 'open'})-[t:TOUCHES]->(f:File {path: $path})
+          OPTIONAL MATCH (i:Issue {number: $issue})-[:PART_OF]->(epic:Issue)
+          RETURN pr.number, t.hunks, epic.number, epic.epic_health_signals
+      - id: self-claim
+        label: "Issue-Body Self-Claim"
+        verdict: "CAUTION — ACTIVE CLAIM / DISCUSSION"
+        tone: caution
+        capsule: "c039a1b2"
+        partition: "preflight_self_claim"
+        signal: "No assignee field set, but issue body/comments match claim_signals ('take', 'working on it') with active timeline reference."
+        summary: "Many open-source repositories restrict GitHub assignee permissions to committers, so contributors claim issues in prose comments or the opening body. contribeross persists normalized claim_signals on :Issue so agents pause instead of duplicating in-flight work."
+        command: |-
+          contribeross preflight repo.rl \
+            --issue 102 \
+            --files src/planner.py
+        cypher: |-
+          MATCH (i:Issue {number: $issue})
+          OPTIONAL MATCH (p:PullRequest)-[:CLOSES|MENTIONS]->(i)
+          RETURN i.number, i.assignees, i.claim_signals, collect(p.number)
+      - id: clear-branch
+        label: "Clear Unclaimed Issue"
+        verdict: "CLEAR — READY TO BRANCH"
+        tone: win
+        capsule: "c039a1b2"
+        partition: "preflight_clear"
+        signal: "Zero overlapping open PRs, zero active claims, healthy parent epic, covering tests resolved via [:TESTS]."
+        summary: "When no open PR touches the target files, no claim signals or unstaffed parent epics fire, and blast-radius tests exist, preflight returns CLEAR together with the resolved CODEOWNERS / GOVERNANCE.md reviewer candidates and covering test files."
+        command: |-
+          contribeross preflight repo.rl \
+            --issue 103 \
+            --files src/optimizer.py
+        cypher: |-
+          MATCH (f:File {path: $path})
+          OPTIONAL MATCH (t:File)-[:TESTS]->(f)
+          OPTIONAL MATCH (p:Person)-[:GOVERNS|OWNS_PATH]->(f)
+          RETURN f.path, collect(DISTINCT t.path), collect(DISTINCT p.login)
+      - id: dag-audit
+        label: "Tarjan SCC & Orphan Audit"
+        verdict: "1 IMPORT CYCLE · 1 ORPHAN SCRIPT"
+        tone: caution
+        capsule: "c039a1b2"
+        partition: "graph_audit_dag"
+        signal: "Strongly connected component parser.py → planner.py → optimizer.py → parser.py plus scripts/orphan_release.py with 0 Workflow or import references."
+        summary: "graph-audit runs Tarjan's O(V+E) SCC algorithm over [:REFERENCES] and [:CALLS_WORKFLOW] edges and flags scripts unreachable from any active GitHub Actions workflow so contributors do not patch dead tooling."
+        command: |-
+          contribeross graph-audit repo.rl
+          contribeross hotspots repo.rl
+        cypher: |-
+          MATCH (a:File)-[:REFERENCES]->(b:File)
+          RETURN a.path, b.path
+          // + orphan check:
+          MATCH (f:File)
+          WHERE NOT ()-[:CALLS_FILE|REFERENCES]->(f)
+          RETURN f.path
+      - id: fuzz-batch
+        label: "Issue-Only Fuzzing Batch (v0.3.9)"
+        verdict: "5 AUTHORED ISSUES · 0 PRS SURFACED"
+        tone: neutral
+        capsule: "c039a1b2"
+        partition: "contributor_fuzz_batch"
+        signal: "v0.3.9 persists indexed i.author on :Issue alongside (:Person)-[:AUTHORED]->(:Issue), exposing high-volume issue-only reporters."
+        summary: "Before v0.3.9, contributor lookups reported 0/0/0 for accounts that filed bug or fuzzing batches without opening PRs. Storing i.author + [:AUTHORED] surfaces the full authored-issue cohort across CLI tables, JSON, sanitized handoff briefs, and MCP."
+        command: |-
+          contribeross contributor repo.rl fuzz-bot
+          contribeross contributor repo.rl fuzz-bot --json
+        cypher: |-
+          MATCH (i:Issue)
+          WHERE i.author = $login
+          OPTIONAL MATCH (p:Person {login: $login})-[:AUTHORED]->(i2:Issue)
+          RETURN i.number, i.state, i.title ORDER BY i.number DESC
+
+chapters:
+  - id: graph-schema
+    group: "Understand the model"
+    short_title: "Graph Schema & Why"
+    title: "Why flat GitHub search fails — and the 10-node .rl schema"
+    blocks:
+      - type: paragraph
+        html: "Open-source repositories are relational graphs split across four disconnected silos: GitHub issues and PR timelines, git diff hunks and co-change history, local AST imports and GitHub Actions workflows, and plain-text governance files (<code>GOVERNANCE.md</code>, <code>CODEOWNERS</code>). Flat keyword search or single-endpoint REST calls inspect one silo at a time, which is why both humans and coding agents routinely cut branches on issues already touched by an open PR, attached to an unstaffed parent epic, or referencing a dead CI script."
+      - type: paragraph
+        html: "<code>contribeross</code> collapses all four silos into one portable embedded <a href=\"https://github.com/relatedb/relate\" target=\"_blank\" rel=\"noopener\">Relate by Neo4j</a> (<code>.rl</code>) database file. Every query runs locally over Cypher and indexed property lookups with zero database server, zero Docker daemon, and zero external API keys."
+      - type: generated_svg
+        svg_kind: contribeross_graph_schema
+        filename: contribeross_graph_schema.svg
+        alt: "contribeross v0.3.9 single portable Relate .rl graph schema showing 10 node labels and key edges across Governance, GitHub Activity, and Code/CI/Security"
+        caption: "The 10 node labels and primary relationship families stored inside a single portable <code>.rl</code> file (<code>contribeross v0.3.9</code>). In <code>v0.3.9</code>, <code>:Issue</code> and <code>:PullRequest</code> also persist indexed <code>author</code> properties so issue-only cohorts remain queryable even when stub nodes refresh."
+      - type: callout
+        tone: accent
+        title: "Design invariant — snapshot freshness is explicit data."
+        html: "Every <code>:Repo</code> node stores an explicit capture watermark. If a local <code>.rl</code> file is stale or frozen against a fast-moving upstream repo, <code>contribeross</code> reports snapshot age up front and supports incremental <code>--refresh</code> delta syncs rather than pretending cached state is live."
+      - type: expand
+        summary: "Expand: All 7 measured embedded Relate operations (artifact c039a1b2)"
+        badge: "7 ops · 5 reps"
+        blocks:
+          - type: csv_table
+            table_kind: generic
+            capsule: "c039a1b2"
+            title: "Measured Embedded Relate Operation Latencies (c039a1b2 · contribeross v0.3.9)"
+            columns:
+              - {key: "Operation", label: "Operation", format: "text"}
+              - {key: "Verdict", label: "Observed Output", format: "code"}
+              - {key: "Duration", label: "Mean", format: "ms"}
+              - {key: "Duration_Min", label: "Min", format: "ms"}
+              - {key: "Duration_Max", label: "Max", format: "ms"}
+              - {key: "Replications", label: "Reps", format: "int"}
+
+  - id: preflight-explorer
+    group: "Walk through scenarios"
+    short_title: "Interactive Preflight"
+    title: "Walk through 5 real preflight and audit verdicts"
+    blocks:
+      - type: paragraph
+        html: "The core workflow is a single pre-branch check: pass an issue number and/or target file paths, and let the graph decide whether the lane is <strong>STOP</strong>, <strong>CAUTION</strong>, or <strong>CLEAR</strong>. Select any scenario below to inspect the exact verdict, triggering graph signal, measured embedded Relate latency from artifact <code>c039a1b2</code>, CLI invocation, and underlying Cypher pattern."
+      - type: scenario_mount
+        scenario_explorer_id: contribeross-preflight-scenarios
+      - type: callout
+        tone: amber
+        title: "Why parent-epic health checks matter."
+        html: "Child issues frequently look cleanly scoped and unclaimed while their parent tracking issue (linked via <code>Part of #N</code> → <code>[:PART_OF]</code>) carries a maintainer notice asking not to invest review bandwidth in that subsystem. Following <code>[:PART_OF]</code> upward during preflight protects both contributor hours and maintainer review queues."
+
+  - id: dag-and-governance
+    group: "Audit code & people"
+    short_title: "DAG, Orphans & Authors"
+    title: "Graph audits flat search cannot express: cycles, dead code, hidden roles & v0.3.9 issue authors"
+    blocks:
+      - type: paragraph
+        html: "Once code imports, GitHub Actions workflows, governance files, and issue authorship sit in the same graph, three classes of structural checks run in under two milliseconds without spawning external scanners:"
+      - type: generated_svg
+        svg_kind: contribeross_dag_audit
+        filename: contribeross_dag_audit.svg
+        alt: "Three graph audits in contribeross v0.3.9: Tarjan SCC import cycles, orphan dead-code scripts and hidden governance roles, and v0.3.9 issue-author batch detection"
+        caption: "Three multi-hop audits compiled from sealed artifact <code>c039a1b2</code>: Tarjan SCC cycle detection (<strong>{audit_ms}</strong>), orphan-script &amp; hidden-maintainer hotspots (<strong>{hotspots_ms}</strong>), and v0.3.9 issue-author cohort queries (<strong>{fuzz_ms}</strong>)."
+      - type: heading
+        text: "1. Tarjan SCC cycles & workflow write races"
+      - type: paragraph
+        html: "<code>contribeross graph-audit</code> runs Tarjan's linear-time strongly connected components pass over Python/Rust <code>[:REFERENCES]</code> and GitHub Actions <code>[:CALLS_WORKFLOW]</code> edges, returning exact shortest loop witnesses via BFS alongside CI concurrency/write-race flags and merge-conflict islands."
+      - type: heading
+        text: "2. Orphan scripts & hidden GOVERNANCE.md maintainers"
+      - type: paragraph
+        html: "<code>contribeross hotspots</code> cross-joins <code>:Workflow</code> calls against repository scripts so unreferenced helpers are tagged <code>MISSING WORKFLOW</code> before anyone spends a PR fixing dead code. Simultaneously, parsing <code>GOVERNANCE.md</code> and <code>CODEOWNERS</code> into <code>[:GOVERNS]</code> and <code>[:OWNS_PATH]</code> surfaces actual committers and PMC members whose GitHub profile omits org membership."
+      - type: heading
+        text: "3. Issue-author provenance & fuzzing batches (new in v0.3.9)"
+      - type: paragraph
+        html: "Prior to <code>v0.3.9</code>, <code>contribeross contributor</code> only indexed PR authorship and reviews, returning empty profiles for accounts opening large batches of fuzzing or bug-report issues. Persisting indexed <code>i.author</code> on <code>:Issue</code> (and preserving it during partial stub refreshes) plus merging <code>(:Person)-[:AUTHORED]-&gt;(:Issue)</code> exposes the complete authored-issue cohort in <strong>{fuzz_ms}</strong> across CLI, JSON, sanitized handoff briefs, and MCP."
+
+  - id: surfaces-and-mcp
+    group: "Run across surfaces"
+    short_title: "CLI, UI, CI & MCP"
+    title: "Four read-only surfaces over one portable .rl snapshot"
+    blocks:
+      - type: paragraph
+        html: "Every surface — terminal CLI (17 commands), zero-CDN interactive Web Explorer, SHA-pinned GitHub Marketplace Action, and the <strong>{mcp_tool_count}-tool read-only FastMCP server</strong> — reads the exact same <code>.rl</code> file through one untrusted-metadata sanitization boundary."
+      - type: generated_svg
+        svg_kind: contribeross_surfaces
+        filename: contribeross_surfaces.svg
+        alt: "Architecture diagram showing GitHub, Git AST, Governance, and SARIF inputs compiling into one repo.rl file feeding CLI, Web UI, GitHub Action, and 14-tool FastMCP server"
+        caption: "Ingestion compiles four source families into one portable <code>repo.rl</code> file; all four consumption surfaces remain strictly read-only and pass untrusted GitHub prose through the sanitizer before agent handoff."
+      - type: heading
+        text: "Quickstart commands"
+      - type: code_block
+        text: |-
+          # 1. One-shot preflight (ingests or delta-refreshes + checks claims, hunks, epic health)
+          uvx contribeross check apache/datafusion --issue 28516
+
+          # 2. Structural DAG & orphan-script audit on a local snapshot
+          uvx contribeross graph-audit repo.rl
+          uvx contribeross hotspots repo.rl
+
+          # 3. Inspect a contributor's PRs, reviews, and v0.3.9 authored-issue batches
+          uvx contribeross contributor repo.rl <github-login>
+
+          # 4. Serve all 14 read-only tools over stdio MCP for coding agents
+          uvx contribeross mcp --db repo.rl
+      - type: expand
+        summary: "Expand: Complete 14-tool read-only FastMCP catalog (artifact c039b2c3)"
+        badge: "14 tools · read-only"
+        blocks:
+          - type: csv_table
+            table_kind: generic
+            capsule: "c039b2c3"
+            title: "Verified FastMCP Read-Only Tool Surface (c039b2c3 · contribeross v0.3.9)"
+            columns:
+              - {key: "Tool", label: "MCP Tool", format: "code"}
+              - {key: "Category", label: "Domain", format: "text"}
+              - {key: "ReadOnly", label: "Read-Only", format: "code"}
+              - {key: "Purpose", label: "Contract", format: "text"}
+
+  - id: evidence
+    group: "Verification & limits"
+    short_title: "Artifacts & Boundaries"
+    title: "SHA-256 verified artifacts & explicit trust boundaries"
+    blocks:
+      - type: capsules_verification
+        html: "Every timing and tool count on this page compiles deterministically at build time from the two SHA-256 sealed CSV artifacts bundled below (<code>contribeross v0.3.9</code>, 106/106 unit tests passing, 0 CodeQL alerts, <code>ai-sec-gate LEVEL_4_VERIFIED</code>)."
+      - type: callout
+        tone: emerald
+        title: "Explicit trust boundaries — what contribeross will NOT do."
+        html: "1. <strong>Never posts automated bot comments</strong> on upstream repositories (all output stays local, in CI summaries, or inside your agent context). 2. <strong>Read-only Cypher &amp; MCP surface:</strong> <code>run_cypher</code> rejects write clauses, enforces row caps, and scrubs control/injection tokens from untrusted issue and PR text. 3. <strong>No hidden network calls during querying:</strong> once <code>.rl</code> is built, every read path operates offline with explicit snapshot-age provenance."
