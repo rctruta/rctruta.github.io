@@ -1125,7 +1125,7 @@ def _build_explorer_payload(
     context_items: dict[str, dict[str, str]] = {}
     q_titles = exp_spec.get("query_titles", {})
     q_files = exp_spec.get("query_files", {})
-    for key in set(q_titles) | set(q_files):
+    for key in sorted(set(q_titles) | set(q_files)):
         sql_text = ""
         if key in q_files:
             sql_path = _safe_under(data_dir, q_files[key])
@@ -1404,7 +1404,7 @@ def build_study(
         "stats": stats,
         "toc_groups": toc_groups,
         "chapters": chapters_rendered,
-        "explorers_json": json.dumps(explorers_by_id, separators=(",", ":")).replace("</", "<\\/"),
+        "explorers_json": json.dumps(explorers_by_id, separators=(",", ":"), sort_keys=True).replace("</", "<\\/"),
     }
 
     html_out = env.get_template("study.html").render(

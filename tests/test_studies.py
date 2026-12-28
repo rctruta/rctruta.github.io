@@ -96,6 +96,10 @@ class TestInteractiveStudies(unittest.TestCase):
                 self.assertIn("data-search-open", text)
                 self.assertIn('src="../../pagefind/pagefind-ui.js"', text)
                 self.assertIn('bundlePath: "../../pagefind/"', text)
+                # Embedded explorer JSON must be deterministically key-sorted across PYTHONHASHSEEDs
+                raw_json = "".join(parsed.data_chunks)
+                canonical_json = json.dumps(json.loads(raw_json), separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
+                self.assertEqual(raw_json, canonical_json, f"Non-deterministic JSON key ordering in {page_path}")
                 # No seal pill cluttering the top nav
                 nav_block = re.search(r'<nav class="top-nav".*?</nav>', text, re.S)
                 self.assertIsNotNone(nav_block)
