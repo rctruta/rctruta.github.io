@@ -77,7 +77,7 @@ async function selectCube(cubeId) {
       cube = await res.json();
       cubeCache.set(cubeId, cube);
     }
-    plotEl.data = cube;
+    plotEl.setCube(cube);
     setStatusLoaded(cube, cubeId);
   } catch (err) {
     if (statusEl) statusEl.textContent = `Failed to load capsule ${cubeId}: ${err.message}`;
@@ -153,7 +153,7 @@ if (fileInput) {
     markActiveCard(null);
     if (file.name.toLowerCase().endsWith(".json")) {
       const parsed = JSON.parse(text);
-      plotEl.data = parsed;
+      plotEl.setCube(parsed);
       setStatusLoaded(parsed, file.name);
     } else {
       plotEl.loadCsv(text, { title: file.name });
