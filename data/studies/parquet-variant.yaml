@@ -56,6 +56,16 @@ matrix_breakdown:
   - label: "RG U-curve write sweep cells"
     capsule: "02c9a581"
 
+dataset_profile:
+  real_data: true
+  dataset_label: "ClickHouse JSONBench Bluesky Firehose (file_0001.json.gz)"
+  source_url: "https://github.com/ClickHouse/JSONBench"
+  row_scale: "1,000,000 rows per file"
+  group_math: "At 1M rows: 62 RGs (rg16k) · 16 RGs (rg64k) · 8 RGs (rg128k) · 4 RGs (rg256k) · 1 RG (rg1m)"
+  schema_width: "1 Parquet Variant column (unshredded, 5-field envelope, or 6-field sparse)"
+  files_and_size: "18 Parquet files (uncompressed / snappy / zstd3 · ~109–340 MiB each) + 1 native .duckdb control"
+  host_and_regimes: "Apple Silicon arm64 (8 cores, 16 GB RAM) · Process-cold engine startups on local NVMe (warm macOS OS page cache)"
+
 capsules:
   - id: "014fb8f6"
     role: "Cross-engine read matrix"

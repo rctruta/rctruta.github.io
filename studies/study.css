@@ -240,7 +240,80 @@ a:hover { text-decoration: underline; color: var(--accent-deep); }
 .triad-hyp .triad-kicker { color: var(--accent-deep); }
 .triad-obs .triad-kicker { color: var(--emerald); }
 .triad-fal .triad-kicker { color: var(--amber); }
-.triad-card p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink-body); }
+.triad-card p { margin: 0; font-size: 14.5px; line-height: 1.58; color: var(--ink-body); }
+.triad-list {
+  margin: 0; padding-left: 18px;
+  font-size: 14px; line-height: 1.55; color: var(--ink-body);
+}
+.triad-list li { margin-bottom: 8px; }
+.triad-list li:last-child { margin-bottom: 0; }
+.triad-hyp .triad-list li::marker { color: var(--accent); }
+.triad-obs .triad-list li::marker { color: var(--emerald); }
+.triad-fal .triad-list li::marker { color: var(--amber); }
+
+/* Top-level Dataset & Environment provenance strip */
+.dataset-strip {
+  padding: 16px 28px 18px; border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+.dataset-strip-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 12px;
+}
+.dataset-strip-title {
+  font: 700 11.5px/1 var(--mono); text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--ink);
+}
+.real-badge {
+  font: 700 11px/1.2 var(--mono); padding: 4px 10px; border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+.real-yes { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #a7f3d0; }
+.real-synth { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+.dataset-grid {
+  margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+}
+.dataset-cell {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 13px;
+}
+.dataset-cell--wide { grid-column: 1 / -1; }
+.dataset-cell dt {
+  font: 700 10.5px/1.2 var(--mono); text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 4px;
+}
+.dataset-cell dd {
+  margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); font-weight: 500;
+}
+.dataset-cell dd small {
+  display: inline-block; margin-top: 3px; font-family: var(--mono);
+  font-size: 11.5px; color: var(--ink-muted); font-weight: 600;
+}
+@media (max-width: 900px) {
+  .dataset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .dataset-grid { grid-template-columns: 1fr; }
+}
+
+/* Interactive scaling trend chart inside explorer */
+.trend-wrap {
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);
+}
+.trend-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: 8px; margin-bottom: 8px;
+}
+.trend-title {
+  font: 700 12px/1.3 var(--mono); text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--ink);
+}
+.trend-readout {
+  font: 600 12px/1.3 var(--mono); color: var(--ink-muted);
+}
+.trend-svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.trend-dot { cursor: pointer; transition: r 0.12s ease; }
+.trend-dot:hover { r: 6.5; }
 
 /* Headline stat strip */
 .stat-strip {

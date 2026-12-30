@@ -12,9 +12,23 @@ class ClaimSummary(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    hypothesis: constr(pattern=r'\S', min_length=1, strict=True)
-    observed: constr(pattern=r'\S', min_length=1, strict=True)
-    falsified: constr(pattern=r'\S', min_length=1, strict=True)
+    hypothesis: constr(pattern=r'\S', min_length=1, strict=True) | list[constr(pattern=r'\S', min_length=1, strict=True)]
+    observed: constr(pattern=r'\S', min_length=1, strict=True) | list[constr(pattern=r'\S', min_length=1, strict=True)]
+    falsified: constr(pattern=r'\S', min_length=1, strict=True) | list[constr(pattern=r'\S', min_length=1, strict=True)]
+
+
+class DatasetProfile(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    real_data: StrictBool
+    dataset_label: constr(pattern=r'\S', min_length=1, strict=True)
+    source_url: constr(pattern=r'^https://', min_length=1, strict=True) | None = None
+    row_scale: constr(pattern=r'\S', min_length=1, strict=True)
+    group_math: constr(pattern=r'\S', min_length=1, strict=True) | None = None
+    schema_width: constr(pattern=r'\S', min_length=1, strict=True)
+    files_and_size: constr(pattern=r'\S', min_length=1, strict=True)
+    host_and_regimes: constr(pattern=r'\S', min_length=1, strict=True)
 
 
 class TriadLabels(BaseModel):
@@ -236,6 +250,7 @@ class ExplorerSpec(BaseModel):
     series: list[ExplorerSeries] = Field(..., min_length=1)
     ratio: ExplorerRatio | None = None
     context_axis: StrictStr | None = None
+    trend_axis: constr(min_length=1, strict=True) | None = None
     query_titles: dict[str, StrictStr] | None = None
     query_files: dict[str, StrictStr] | None = None
 
@@ -306,6 +321,7 @@ class PortfolioStudyDocument(BaseModel):
     )
     hero_sql: HeroSql
     matrix_breakdown: list[MatrixSlice] = Field(..., min_length=1)
+    dataset_profile: DatasetProfile | None = None
     capsules: list[Capsule] = Field(..., min_length=1)
     metrics: list[Metric] | None = None
     stats: list[StatCard] = Field(..., max_length=4, min_length=1)

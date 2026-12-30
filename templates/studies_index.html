@@ -32,9 +32,18 @@
         </div>
         <h3><a href="studies/{{ s.slug }}/index.html">{{ s.title }}</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>{{ s.triad_labels.first }}</dt><dd>{{ s.claim_summary.hypothesis }}</dd></div>
-          <div><dt>{{ s.triad_labels.second }}</dt><dd>{{ s.claim_summary.observed }}</dd></div>
-          <div><dt>{{ s.triad_labels.third }}</dt><dd>{{ s.claim_summary.falsified }}</dd></div>
+          <div>
+            <dt>{{ s.triad_labels.first }}</dt>
+            <dd>{% if s.claim_summary.hypothesis is iterable and s.claim_summary.hypothesis is not string %}{{ s.claim_summary.hypothesis | join(' · ') }}{% else %}{{ s.claim_summary.hypothesis }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>{{ s.triad_labels.second }}</dt>
+            <dd>{% if s.claim_summary.observed is iterable and s.claim_summary.observed is not string %}{{ s.claim_summary.observed | join(' · ') }}{% else %}{{ s.claim_summary.observed }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>{{ s.triad_labels.third }}</dt>
+            <dd>{% if s.claim_summary.falsified is iterable and s.claim_summary.falsified is not string %}{{ s.claim_summary.falsified | join(' · ') }}{% else %}{{ s.claim_summary.falsified }}{% endif %}</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           {% for m in s.breakdown %}

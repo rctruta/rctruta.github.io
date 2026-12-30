@@ -1,50 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 364" role="img" aria-label="Peak RSS memory tax at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0">
-  <rect width="860" height="364" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Hidden Memory Tax at 16M Rows: Peak RSS Across Row-Group Sizes &amp; S3 (c928f745)</text>
-  <rect x="20" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>
-  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg64k</text>
-  <rect x="100" y="40" width="12" height="10" rx="2" fill="#047857"/>
-  <text x="118" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg256k</text>
-  <rect x="190" y="40" width="12" height="10" rx="2" fill="#b45309"/>
-  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg1m</text>
-  <line x1="20" y1="62" x2="840" y2="62" stroke="#e2e8f0"/>
-  <text x="24" y="94" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">dfv · NVMe Cold (Q1)</text>
-  <rect x="232" y="70" width="83.5" height="11" rx="2.5" fill="#1c5d99"/>
-  <text x="322.5" y="79.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">520 MB</text>
-  <rect x="232" y="85" width="120.6" height="11" rx="2.5" fill="#047857"/>
-  <text x="359.6" y="94.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">752 MB</text>
-  <rect x="232" y="100" width="218.3" height="11" rx="2.5" fill="#b45309"/>
-  <text x="457.3" y="109.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,361 MB</text>
-  <line x1="20" y1="118" x2="840" y2="118" stroke="#e2e8f0"/>
-  <text x="24" y="150" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">dfv · Same-Region S3 (Q1)</text>
-  <rect x="232" y="126" width="83.8" height="11" rx="2.5" fill="#1c5d99"/>
-  <text x="322.8" y="135.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">522 MB</text>
-  <rect x="232" y="141" width="120.8" height="11" rx="2.5" fill="#047857"/>
-  <text x="359.8" y="150.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">753 MB</text>
-  <rect x="232" y="156" width="208.5" height="11" rx="2.5" fill="#b45309"/>
-  <text x="447.5" y="165.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,300 MB</text>
-  <line x1="20" y1="174" x2="840" y2="174" stroke="#e2e8f0"/>
-  <text x="24" y="206" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">dfv · NVMe Cold (Q4)</text>
-  <rect x="232" y="182" width="132.3" height="11" rx="2.5" fill="#1c5d99"/>
-  <text x="371.3" y="191.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">825 MB</text>
-  <rect x="232" y="197" width="174.0" height="11" rx="2.5" fill="#047857"/>
-  <text x="413.0" y="206.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,084 MB</text>
-  <rect x="232" y="212" width="267.1" height="11" rx="2.5" fill="#b45309"/>
-  <text x="506.1" y="221.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,664 MB</text>
-  <line x1="20" y1="230" x2="840" y2="230" stroke="#e2e8f0"/>
-  <text x="24" y="262" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">DuckDB 2.0 · NVMe Cold (Q1)</text>
-  <rect x="232" y="238" width="113.2" height="11" rx="2.5" fill="#1c5d99"/>
-  <text x="352.2" y="247.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">706 MB</text>
-  <rect x="232" y="253" width="197.7" height="11" rx="2.5" fill="#047857"/>
-  <text x="436.7" y="262.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,232 MB</text>
-  <rect x="232" y="268" width="295.2" height="11" rx="2.5" fill="#b45309"/>
-  <text x="534.2" y="277.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,840 MB</text>
-  <line x1="20" y1="286" x2="840" y2="286" stroke="#e2e8f0"/>
-  <text x="24" y="318" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">DuckDB 2.0 · Same-Region S3 (Q1)</text>
-  <rect x="232" y="294" width="425.8" height="11" rx="2.5" fill="#1c5d99"/>
-  <text x="664.8" y="303.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2,654 MB</text>
-  <rect x="232" y="309" width="476.9" height="11" rx="2.5" fill="#047857"/>
-  <text x="715.9" y="318.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2,972 MB</text>
-  <rect x="232" y="324" width="536.0" height="11" rx="2.5" fill="#b45309"/>
-  <text x="775.0" y="333.5" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3,341 MB</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 394" role="img" aria-label="Peak RSS memory tax at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0">
+  <rect width="860" height="394" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0f172a">Hidden Memory Tax at 16M Rows: Peak RSS Across Row-Group Sizes &amp; S3 (c928f745)</text>
+  <rect x="20.0" y="42.0" width="11" height="10" rx="2" fill="#1c5d99"/>
+  <text x="36.0" y="51.0" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">rg64k (245 RGs)</text>
+  <rect x="154.1" y="42.0" width="11" height="10" rx="2" fill="#047857"/>
+  <text x="170.1" y="51.0" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">rg256k (62 RGs)</text>
+  <rect x="288.1" y="42.0" width="11" height="10" rx="2" fill="#b45309"/>
+  <text x="304.1" y="51.0" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">rg1m (16 RGs)</text>
+  <line x1="20" y1="65.0" x2="840" y2="65.0" stroke="#e2e8f0"/>
+  <text x="24" y="100.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">dfv · NVMe Cold (Q1)</text>
+  <rect class="data-bar" x="173.0" y="76.0" width="93.9" height="11" rx="2.5" fill="#1c5d99"><title>dfv · NVMe Cold (Q1) · rg64k: 520 MB</title></rect>
+  <text x="273.9" y="85.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">520 MB</text>
+  <rect class="data-bar" x="173.0" y="91.0" width="135.7" height="11" rx="2.5" fill="#047857"><title>dfv · NVMe Cold (Q1) · rg256k: 752 MB</title></rect>
+  <text x="315.7" y="100.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">752 MB</text>
+  <rect class="data-bar" x="173.0" y="106.0" width="245.6" height="11" rx="2.5" fill="#b45309"><title>dfv · NVMe Cold (Q1) · rg1m: 1,361 MB</title></rect>
+  <text x="425.6" y="115.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,361 MB</text>
+  <line x1="20" y1="128.0" x2="840" y2="128.0" stroke="#e2e8f0"/>
+  <text x="24" y="156.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">dfv · Same-Region S3</text>
+  <text x="24" y="172.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#475569">(Q1)</text>
+  <rect class="data-bar" x="173.0" y="139.0" width="94.3" height="11" rx="2.5" fill="#1c5d99"><title>dfv · Same-Region S3 (Q1) · rg64k: 522 MB</title></rect>
+  <text x="274.3" y="148.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">522 MB</text>
+  <rect class="data-bar" x="173.0" y="154.0" width="135.9" height="11" rx="2.5" fill="#047857"><title>dfv · Same-Region S3 (Q1) · rg256k: 753 MB</title></rect>
+  <text x="315.9" y="163.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">753 MB</text>
+  <rect class="data-bar" x="173.0" y="169.0" width="234.6" height="11" rx="2.5" fill="#b45309"><title>dfv · Same-Region S3 (Q1) · rg1m: 1,300 MB</title></rect>
+  <text x="414.6" y="178.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,300 MB</text>
+  <line x1="20" y1="191.0" x2="840" y2="191.0" stroke="#e2e8f0"/>
+  <text x="24" y="226.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">dfv · NVMe Cold (Q4)</text>
+  <rect class="data-bar" x="173.0" y="202.0" width="148.9" height="11" rx="2.5" fill="#1c5d99"><title>dfv · NVMe Cold (Q4) · rg64k: 825 MB</title></rect>
+  <text x="328.9" y="211.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">825 MB</text>
+  <rect class="data-bar" x="173.0" y="217.0" width="195.7" height="11" rx="2.5" fill="#047857"><title>dfv · NVMe Cold (Q4) · rg256k: 1,084 MB</title></rect>
+  <text x="375.7" y="226.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,084 MB</text>
+  <rect class="data-bar" x="173.0" y="232.0" width="300.4" height="11" rx="2.5" fill="#b45309"><title>dfv · NVMe Cold (Q4) · rg1m: 1,664 MB</title></rect>
+  <text x="480.4" y="241.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,664 MB</text>
+  <line x1="20" y1="254.0" x2="840" y2="254.0" stroke="#e2e8f0"/>
+  <text x="24" y="282.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 ·</text>
+  <text x="24" y="298.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#475569">NVMe Cold (Q1)</text>
+  <rect class="data-bar" x="173.0" y="265.0" width="127.4" height="11" rx="2.5" fill="#1c5d99"><title>DuckDB 2.0 · NVMe Cold (Q1) · rg64k: 706 MB</title></rect>
+  <text x="307.4" y="274.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">706 MB</text>
+  <rect class="data-bar" x="173.0" y="280.0" width="222.4" height="11" rx="2.5" fill="#047857"><title>DuckDB 2.0 · NVMe Cold (Q1) · rg256k: 1,232 MB</title></rect>
+  <text x="402.4" y="289.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,232 MB</text>
+  <rect class="data-bar" x="173.0" y="295.0" width="332.0" height="11" rx="2.5" fill="#b45309"><title>DuckDB 2.0 · NVMe Cold (Q1) · rg1m: 1,840 MB</title></rect>
+  <text x="512.0" y="304.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1,840 MB</text>
+  <line x1="20" y1="317.0" x2="840" y2="317.0" stroke="#e2e8f0"/>
+  <text x="24" y="345.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 ·</text>
+  <text x="24" y="361.5" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="10.5" font-weight="600" fill="#475569">Same-Region S3 (Q1)</text>
+  <rect class="data-bar" x="173.0" y="328.0" width="479.0" height="11" rx="2.5" fill="#1c5d99"><title>DuckDB 2.0 · Same-Region S3 (Q1) · rg64k: 2,654 MB</title></rect>
+  <text x="659.0" y="337.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2,654 MB</text>
+  <rect class="data-bar" x="173.0" y="343.0" width="536.5" height="11" rx="2.5" fill="#047857"><title>DuckDB 2.0 · Same-Region S3 (Q1) · rg256k: 2,972 MB</title></rect>
+  <text x="716.5" y="352.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2,972 MB</text>
+  <rect class="data-bar" x="173.0" y="358.0" width="603.0" height="11" rx="2.5" fill="#b45309"><title>DuckDB 2.0 · Same-Region S3 (Q1) · rg1m: 3,341 MB</title></rect>
+  <text x="783.0" y="367.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3,341 MB</text>
 </svg>

@@ -1,50 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 390" role="img" aria-label="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3">
-  <rect width="860" height="390" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Q23 (SELECT * All 105 Cols + LIKE + Top-10) at 16M Rows: NVMe Cold vs. Same-Region S3 (47cc581c)</text>
-  <rect x="20" y="40" width="12" height="10" rx="2" fill="#94a3b8"/>
-  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cold NVMe (top bar)</text>
-  <rect x="190" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>
-  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Same-Region S3 + VmHWM Peak RSS (bottom bar)</text>
-  <line x1="20" y1="62" x2="840" y2="62" stroke="#e2e8f0"/>
-  <text x="24" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg256k</text>
-  <rect x="184" y="69" width="34.0" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="225.0" y="79" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">324.8 ms NVMe</text>
-  <rect x="184" y="84" width="49.6" height="14" rx="2.5" fill="#047857"/>
-  <text x="240.6" y="95" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">473.4 ms S3 · 672 MB</text>
-  <line x1="20" y1="106" x2="840" y2="106" stroke="#e2e8f0"/>
-  <text x="24" y="132" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg64k</text>
-  <rect x="184" y="113" width="35.0" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="226.0" y="123" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">334.1 ms NVMe</text>
-  <rect x="184" y="128" width="58.9" height="14" rx="2.5" fill="#059669"/>
-  <text x="249.9" y="139" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">562.0 ms S3 · 514 MB</text>
-  <line x1="20" y1="150" x2="840" y2="150" stroke="#e2e8f0"/>
-  <text x="24" y="176" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg1m</text>
-  <rect x="184" y="157" width="52.3" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="243.3" y="167" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">499.4 ms NVMe</text>
-  <rect x="184" y="172" width="72.1" height="14" rx="2.5" fill="#10b981"/>
-  <text x="263.1" y="183" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">688.6 ms S3 · 858 MB</text>
-  <line x1="20" y1="194" x2="840" y2="194" stroke="#e2e8f0"/>
-  <text x="24" y="220" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg64k</text>
-  <rect x="184" y="201" width="176.4" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="367.4" y="211" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">1.68 s NVMe</text>
-  <rect x="184" y="216" width="407.5" height="14" rx="2.5" fill="#1c5d99"/>
-  <text x="598.5" y="227" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3.89 s S3 · 524 MB</text>
-  <line x1="20" y1="238" x2="840" y2="238" stroke="#e2e8f0"/>
-  <text x="24" y="264" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">Lance 15 · v2.2</text>
-  <rect x="184" y="245" width="241.5" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="432.5" y="255" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">2.31 s NVMe</text>
-  <rect x="184" y="260" width="412.1" height="14" rx="2.5" fill="#b45309"/>
-  <text x="603.1" y="271" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3.94 s S3 · 1,587 MB</text>
-  <line x1="20" y1="282" x2="840" y2="282" stroke="#e2e8f0"/>
-  <text x="24" y="308" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg256k</text>
-  <rect x="184" y="289" width="179.5" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="370.5" y="299" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">1.71 s NVMe</text>
-  <rect x="184" y="304" width="422.0" height="14" rx="2.5" fill="#2563eb"/>
-  <text x="613.0" y="315" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">4.03 s S3 · 722 MB</text>
-  <line x1="20" y1="326" x2="840" y2="326" stroke="#e2e8f0"/>
-  <text x="24" y="352" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg1m</text>
-  <rect x="184" y="333" width="233.2" height="12" rx="2.5" fill="#94a3b8"/>
-  <text x="424.2" y="343" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">2.23 s NVMe</text>
-  <rect x="184" y="348" width="521.0" height="14" rx="2.5" fill="#dc2626"/>
-  <text x="712.0" y="359" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">4.97 s S3 · 1,159 MB</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 401" role="img" aria-label="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3">
+  <rect width="860" height="401" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#0f172a">Q23 (SELECT * All 105 Cols + LIKE + Top-10) at 16M Rows: NVMe Cold vs. S3 (47cc581c)</text>
+  <rect x="20.0" y="42.0" width="11" height="10" rx="2" fill="#94a3b8"/>
+  <text x="36.0" y="51.0" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">Cold NVMe (top bar)</text>
+  <rect x="179.1" y="42.0" width="11" height="10" rx="2" fill="#1c5d99"/>
+  <text x="195.1" y="51.0" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">Same-Region S3 + VmHWM Peak RSS (bottom bar)</text>
+  <line x1="20" y1="65.0" x2="840" y2="65.0" stroke="#e2e8f0"/>
+  <text x="24" y="92.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg256k</text>
+  <rect class="data-bar" x="204.0" y="72.0" width="32.4" height="12" rx="2.5" fill="#94a3b8"><title>DuckDB 2.0 · rg256k (324.8 ms NVMe)</title></rect>
+  <text x="243.4" y="82.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">324.8 ms NVMe</text>
+  <rect class="data-bar" x="204.0" y="88.0" width="47.2" height="14" rx="2.5" fill="#047857"><title>DuckDB 2.0 · rg256k (473.4 ms S3 · 672 MB)</title></rect>
+  <text x="258.2" y="99.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">473.4 ms S3 · 672 MB</text>
+  <line x1="20" y1="111.0" x2="840" y2="111.0" stroke="#e2e8f0"/>
+  <text x="24" y="138.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg64k</text>
+  <rect class="data-bar" x="204.0" y="118.0" width="33.3" height="12" rx="2.5" fill="#94a3b8"><title>DuckDB 2.0 · rg64k (334.1 ms NVMe)</title></rect>
+  <text x="244.3" y="128.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">334.1 ms NVMe</text>
+  <rect class="data-bar" x="204.0" y="134.0" width="56.0" height="14" rx="2.5" fill="#059669"><title>DuckDB 2.0 · rg64k (562.0 ms S3 · 514 MB)</title></rect>
+  <text x="267.0" y="145.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">562.0 ms S3 · 514 MB</text>
+  <line x1="20" y1="157.0" x2="840" y2="157.0" stroke="#e2e8f0"/>
+  <text x="24" y="184.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DuckDB 2.0 · rg1m</text>
+  <rect class="data-bar" x="204.0" y="164.0" width="49.8" height="12" rx="2.5" fill="#94a3b8"><title>DuckDB 2.0 · rg1m (499.4 ms NVMe)</title></rect>
+  <text x="260.8" y="174.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">499.4 ms NVMe</text>
+  <rect class="data-bar" x="204.0" y="180.0" width="68.7" height="14" rx="2.5" fill="#10b981"><title>DuckDB 2.0 · rg1m (688.6 ms S3 · 858 MB)</title></rect>
+  <text x="279.7" y="191.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">688.6 ms S3 · 858 MB</text>
+  <line x1="20" y1="203.0" x2="840" y2="203.0" stroke="#e2e8f0"/>
+  <text x="24" y="230.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg64k</text>
+  <rect class="data-bar" x="204.0" y="210.0" width="167.9" height="12" rx="2.5" fill="#94a3b8"><title>DataFusion 56 · rg64k (1.68 s NVMe)</title></rect>
+  <text x="378.9" y="220.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">1.68 s NVMe</text>
+  <rect class="data-bar" x="204.0" y="226.0" width="387.9" height="14" rx="2.5" fill="#1c5d99"><title>DataFusion 56 · rg64k (3.89 s S3 · 524 MB)</title></rect>
+  <text x="598.9" y="237.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3.89 s S3 · 524 MB</text>
+  <line x1="20" y1="249.0" x2="840" y2="249.0" stroke="#e2e8f0"/>
+  <text x="24" y="276.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">Lance 15 · v2.2</text>
+  <rect class="data-bar" x="204.0" y="256.0" width="229.9" height="12" rx="2.5" fill="#94a3b8"><title>Lance 15 · v2.2 (2.31 s NVMe)</title></rect>
+  <text x="440.9" y="266.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">2.31 s NVMe</text>
+  <rect class="data-bar" x="204.0" y="272.0" width="392.4" height="14" rx="2.5" fill="#b45309"><title>Lance 15 · v2.2 (3.94 s S3 · 1,587 MB)</title></rect>
+  <text x="603.4" y="283.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3.94 s S3 · 1,587 MB</text>
+  <line x1="20" y1="295.0" x2="840" y2="295.0" stroke="#e2e8f0"/>
+  <text x="24" y="322.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg256k</text>
+  <rect class="data-bar" x="204.0" y="302.0" width="170.9" height="12" rx="2.5" fill="#94a3b8"><title>DataFusion 56 · rg256k (1.71 s NVMe)</title></rect>
+  <text x="381.9" y="312.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">1.71 s NVMe</text>
+  <rect class="data-bar" x="204.0" y="318.0" width="401.7" height="14" rx="2.5" fill="#2563eb"><title>DataFusion 56 · rg256k (4.03 s S3 · 722 MB)</title></rect>
+  <text x="612.7" y="329.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">4.03 s S3 · 722 MB</text>
+  <line x1="20" y1="341.0" x2="840" y2="341.0" stroke="#e2e8f0"/>
+  <text x="24" y="368.0" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">DataFusion 56 · rg1m</text>
+  <rect class="data-bar" x="204.0" y="348.0" width="222.0" height="12" rx="2.5" fill="#94a3b8"><title>DataFusion 56 · rg1m (2.23 s NVMe)</title></rect>
+  <text x="433.0" y="358.0" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">2.23 s NVMe</text>
+  <rect class="data-bar" x="204.0" y="364.0" width="496.0" height="14" rx="2.5" fill="#dc2626"><title>DataFusion 56 · rg1m (4.97 s S3 · 1,159 MB)</title></rect>
+  <text x="707.0" y="375.0" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">4.97 s S3 · 1,159 MB</text>
 </svg>

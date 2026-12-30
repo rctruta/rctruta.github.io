@@ -9,10 +9,18 @@ title: "Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3"
 hero_title: "Bluesky 16M Row-Group Scaling"
 description: "576 cold ABBA runs on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on local NVMe (drop_caches) and same-region AWS S3."
 claim_summary:
-  hypothesis: "Scaling from 1M to 16M real Bluesky Variant rows restores multi-core parallelism for 1M-row Parquet row groups (rg1m) on an 8-core host, turning rg1m from a 1M-row cliff into a clear cloud S3 winner."
-  observed: "At 1M rows, rg1m creates a {cliff_1m_s3} S3 cliff on dfv ({dfv_1m_rg64k_s3} vs. {dfv_1m_rg1m_s3}); at 8M rows (8 RGs = 1 per core), rg1m wins all 3 dfv S3 queries. At 16M cold NVMe, rg256k (62 RGs) wins every dfv query ({dfv_16m_rg256k_q1_nvme}–{dfv_16m_rg256k_q4_nvme}) at roughly half rg1m's Peak RSS ({dfv_16m_rg256k_q1_rss} vs. {dfv_16m_rg1m_q1_rss})."
-  falsified: "rg1m does NOT eliminate S3 overhead on shredded Variant today: EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and DataSourceExec scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending datafusion-variant#203 / PR #225. Meanwhile rg1m spikes dfv Peak RSS {dfv_rss_spike_q1}, and DuckDB httpfs adds ~1.95 GB RSS moving from NVMe to S3."
-hero_lead: "EC2 NVMe vs. Same-Region S3 Series (Part 1 of 2). Across 576 cold ABBA runs from 1M to 16M real Bluesky Variant events, 1M-row Parquet row groups swing from a {cliff_1m_s3} S3 cliff at 1M rows to an 8M-row S3 winner — while EXPLAIN ANALYZE exposes why typed Variant queries still scan 99.93% of the file."
+  hypothesis:
+    - "At 1M rows, 1M-row Parquet groups (rg1m) leave 7 of 8 CPU cores idle because the entire file is 1 group."
+    - "Scaling real Bluesky Variant data up to 16M rows (16 groups) should restore full 8-core parallelism and make rg1m win clearly over cloud S3."
+  observed:
+    - "At 1M rows, rg1m creates a {cliff_1m_s3} S3 cliff on dfv ({dfv_1m_rg64k_s3} vs. {dfv_1m_rg1m_s3}); at 8M rows (8 groups = 1 per core), rg1m wins all 3 dfv S3 queries."
+    - "On 16M cold local NVMe, rg256k (62 groups) beats both rg64k and rg1m on every dfv query ({dfv_16m_rg256k_q1_nvme}–{dfv_16m_rg256k_q4_nvme})."
+    - "rg256k also uses roughly half the memory of rg1m ({dfv_16m_rg256k_q1_rss} vs. {dfv_16m_rg1m_q1_rss})."
+  falsified:
+    - "rg1m does NOT eliminate S3 overhead on shredded Variant today."
+    - "EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending #203 / PR #225."
+    - "Large groups carry a hidden RAM tax: rg1m spikes dfv Peak RSS {dfv_rss_spike_q1}, and DuckDB httpfs adds ~1.95 GB moving from NVMe to S3."
+hero_lead: "Part 1 of our AWS cloud scaling series. Using 1M to 16M real Bluesky events on an 8-core EC2 server, we test how Parquet chunk size (row groups) behaves on cold local SSD versus same-region S3 — and inspect the query plan to see why typed Variant queries still read 99.93% of the file."
 
 hero_actions:
   - label: "Read the mechanism ↓"
@@ -46,8 +54,18 @@ hero_sql:
   caption: "Even though <code>commit.collection</code> is shredded into a typed Parquet column, typed <code>::VARCHAR</code> stays inside <code>AggregateExec</code> (<code>#199</code>) and <code>DataSourceExec</code> scans <strong>1,708.3 MB (99.93%)</strong> of the 16M-row file (<code>#203</code>) — turning <code>1m @ rg1m</code> on S3 into a <strong>{cliff_1m_s3}</strong> cliff (<strong>{dfv_1m_rg1m_s3}</strong> vs. <strong>{dfv_1m_rg64k_s3}</strong>)."
 
 matrix_breakdown:
-  - label: "cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines · 576 runs)"
+  - label: "cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines) × 4 reps = 576 runs"
     capsule: "c928f745"
+
+dataset_profile:
+  real_data: true
+  dataset_label: "ClickHouse JSONBench Bluesky Firehose (files 0001–0016)"
+  source_url: "https://github.com/ClickHouse/JSONBench"
+  row_scale: "1M, 4M, 8M, and 16M rows per single Parquet file"
+  group_math: "At 16M rows: 245 RGs (rg64k) · 62 RGs (rg256k) · 16 RGs (rg1m)"
+  schema_width: "1 Parquet Variant column (6 shredded typed paths + residual binary)"
+  files_and_size: "12 Parquet files · 107 MiB (1M) → 1.71 GiB (16M) each, Zstd(3)"
+  host_and_regimes: "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) · Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)"
 
 capsules:
   - id: "c928f745"
@@ -206,6 +224,28 @@ chapters:
               - "<strong>4. Same-Region Cloud S3 (8–10 ms RTT):</strong> Dedicated EC2 host reading from an S3 bucket in the same AWS region (<code>us-east-1</code>, zero egress fees). The production cloud lakehouse baseline."
               - "<strong>5. Cross-WAN S3 (35–60 ms RTT):</strong> Laptop-to-S3 over the public internet. Dominated by round-trip fan-out."
       - type: expand
+        summary: "Why JSONBench Bluesky & Why Q1, Q3, Q4? (Query Selection Rationale)"
+        badge: "Benchmark Design"
+        blocks:
+          - type: paragraph
+            html: "We used the public <a href=\"https://github.com/ClickHouse/JSONBench\" target=\"_blank\" rel=\"noopener\">ClickHouse JSONBench Bluesky archive</a> (real social-network firehose JSON events) — the exact same dataset used in <a href=\"../parquet-variant/index.html\">Study 02</a> and merged upstream PR <code>datafusion-variant#226</code> — scaled 16× from 1M to 16M rows (<code>1.71 GiB</code>) so <code>rg1m</code> spans 1, 4, 8, and 16 row groups across our 8-core host."
+          - type: bullets
+            items:
+              - "<strong>Why 3 queries instead of all 7?</strong> Running 2 storage arms × 4 scales × 3 row groups × 2 engines × 4 cold reps is already <strong>576 fresh-subprocess runs</strong> (~65 minutes on EC2). We excluded <code>Q2</code> and <code>Q7</code> because DuckDB's known <code>COUNT(DISTINCT)</code> cliff was already isolated in Study 02, and selected three orthogonal shredded-path workloads:"
+              - "<strong>Q1 (Unfiltered 1-field GROUP BY):</strong> Purest measure of scan throughput, multi-core row-group balance, and whether shredded subcolumn pruning activates."
+              - "<strong>Q3 (Multi-predicate filter + timestamp math):</strong> Filters on 3 envelope fields (<code>kind</code>, <code>operation</code>, <code>collection</code>) and extracts hour-of-day from <code>time_us</code>."
+              - "<strong>Q4 (Selective filter + high-cardinality GROUP BY + LIMIT 3):</strong> Filters to posts only (~9% of rows), groups by author <code>did</code>, and sorts — stressing memory allocation and row-group selectivity."
+      - type: expand
+        summary: "How a Parquet File Works: Row Groups & the Thrift Footer (Plain-English Primer)"
+        badge: "Parquet 101"
+        blocks:
+          - type: paragraph
+            html: "If you have never opened the Apache Parquet file specification, two structural pieces explain almost every cliff in this series:"
+          - type: bullets
+            items:
+              - "<strong>1. Row Groups (horizontal chunks):</strong> Parquet splits a table horizontally into chunks called <em>row groups</em> (for example, 65,536 rows for <code>rg64k</code> or 1,048,576 rows for <code>rg1m</code>). Inside each row group, every column is stored together in compressed pages. Query engines usually assign row groups across CPU cores — so 1 row group on an 8-core machine starves 7 cores, while 16+ row groups keep all 8 cores busy."
+              - "<strong>2. The Thrift Footer (table of contents at the end of the file):</strong> At the very end of every Parquet file sits a binary metadata index serialized with <em>Apache Thrift</em>. It stores the exact byte offset, compressed size, and min/max statistics for <strong>every (row group × column) pair</strong>. More row groups mean a bigger footer (<code>691 KiB</code> vs. <code>49 KiB</code> on 16M Bluesky) and more small range reads over cloud object storage, while larger row groups mean bigger in-memory decode buffers (higher Peak RSS)."
+      - type: expand
         summary: "Glossary: ABBA Interleaving, Peak RSS, and Physical Parquet Audit"
         badge: "Methodology"
         blocks:
@@ -333,6 +373,7 @@ explorers:
     partition_template: "{arm}_{scale}_{rg}"
     query_axis: query
     context_axis: query
+    trend_axis: scale
     axes:
       - key: query
         label: "Query"

@@ -91,6 +91,9 @@
         "$ref": "#/$defs/matrix_slice"
       }
     },
+    "dataset_profile": {
+      "$ref": "#/$defs/dataset_profile"
+    },
     "capsules": {
       "type": "array",
       "minItems": 1,
@@ -153,27 +156,85 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "claim_text_or_bullets": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      ]
+    },
     "claim_summary": {
       "type": "object",
-      "description": "Mandatory three-part empirical framing displayed at the top of every study page.",
+      "description": "Mandatory three-part empirical framing displayed at the top of every study page (supports plain prose or scannable bullet lists).",
       "properties": {
         "hypothesis": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+          "$ref": "#/$defs/claim_text_or_bullets"
         },
         "observed": {
+          "$ref": "#/$defs/claim_text_or_bullets"
+        },
+        "falsified": {
+          "$ref": "#/$defs/claim_text_or_bullets"
+        }
+      },
+      "required": ["hypothesis", "observed", "falsified"],
+      "additionalProperties": false
+    },
+    "dataset_profile": {
+      "type": "object",
+      "description": "Top-level dataset provenance, scale, schema width, and host metadata strip displayed on every study.",
+      "properties": {
+        "real_data": {
+          "type": "boolean"
+        },
+        "dataset_label": {
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
         },
-        "falsified": {
+        "source_url": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https://"
+        },
+        "row_scale": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "group_math": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "schema_width": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "files_and_size": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "host_and_regimes": {
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
         }
       },
-      "required": ["hypothesis", "observed", "falsified"],
+      "required": ["real_data", "dataset_label", "row_scale", "schema_width", "files_and_size", "host_and_regimes"],
       "additionalProperties": false
     },
     "triad_labels": {
@@ -821,6 +882,10 @@
         },
         "context_axis": {
           "type": "string"
+        },
+        "trend_axis": {
+          "type": "string",
+          "minLength": 1
         },
         "query_titles": {
           "type": "object",
