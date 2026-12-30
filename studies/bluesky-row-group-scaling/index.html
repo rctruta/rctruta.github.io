@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3 — Ramona C. Truta</title>
+  <meta name="description" content="576 cold ABBA runs on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on local NVMe (drop_caches) and same-region AWS S3.">
+  <link rel="canonical" href="https://ramonactruta.com/studies/bluesky-row-group-scaling/">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="Ramona C. Truta">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ramonactruta.com/studies/bluesky-row-group-scaling/">
+  <meta property="og:title" content="Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3">
+  <meta property="og:description" content="576 cold ABBA runs on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on local NVMe (drop_caches) and same-region AWS S3.">
+  <meta property="og:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3">
+  <meta name="twitter:description" content="576 cold ABBA runs on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on local NVMe (drop_caches) and same-region AWS S3.">
+  <meta name="twitter:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <link rel="stylesheet" href="../study.css?v=d83344b3">
+  <script src="../study.js?v=e6abde91" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to study</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">Ramona C. Truta</a>
+    <nav class="top-nav" aria-label="Site">
+
+      <a href="../../studies.html" class="here" data-tip="Empirical systems, database, and AI evaluation studies — hypotheses tested under isolated, reproducible conditions.">Studies</a>
+
+      <a href="../../work.html" data-tip="AI evaluation, AI security, benchmarking, and data engineering. Where the work is public, the experiment is attached.">Work</a>
+
+      <a href="../../teaching.html" data-tip="Teaching philosophy, course design, student testimonials, materials, and academic leadership.">Teaching</a>
+
+      <a href="../../speaking.html" data-tip="Conference talks and podcast appearances, as guest and as guest host.">Speaking</a>
+
+      <a href="../../writing.html" data-tip="Essays on data modeling, AI evaluation, security and the people using these systems. Each piece published with its repository when there is one.">Writing</a>
+
+      <a href="../../tags.html" data-tip="Every tag used on this site, and all the work it points to.">Index</a>
+
+      <a href="../../contact.html" data-tip="Open to consulting, contracting, project scoping &amp; development, speaking engagements, research advisory, and conversations that don&#39;t have a job attached.">Contact</a>
+
+      <button type="button" class="searchbtn" aria-label="Search this site — every page, project, article and talk (⌘K)" data-tip="Search this site — every page, project, article and talk (⌘K)" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="jump-bar">
+    <label for="jump">Chapter</label>
+    <select id="jump">
+      <option value="top">Jump to chapter…</option>
+
+      <optgroup label="01 · Question &amp; Regimes">
+
+        <option value="series-context">01 · Why 16M Rows &amp; S3</option>
+
+      </optgroup>
+
+      <optgroup label="02 · Primary Finding">
+
+        <option value="explain-finding">02 · EXPLAIN ANALYZE</option>
+
+      </optgroup>
+
+      <optgroup label="03 · Scaling Curves">
+
+        <option value="scaling-curves">03 · NVMe vs. S3 Curves</option>
+
+      </optgroup>
+
+      <optgroup label="04 · Memory Tax">
+
+        <option value="memory-tax">04 · Hidden RSS Tax</option>
+
+      </optgroup>
+
+      <optgroup label="05 · Interactive Explorer">
+
+        <option value="explorer">05 · Explore 144 Cells</option>
+
+      </optgroup>
+
+      <optgroup label="06 · Verification &amp; Reproducibility">
+
+        <option value="evidence">06 · Verify &amp; Reproduce</option>
+
+      </optgroup>
+
+    </select>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow">sqlbenchdag · Study 03 · December 2026</div>
+      <h1>Bluesky 16M Row-Group Scaling<span class="period">.</span></h1>
+      <p class="hero-lead">EC2 NVMe vs. Same-Region S3 Series (Part 1 of 2). Across 576 cold ABBA runs from 1M to 16M real Bluesky Variant events, 1M-row Parquet row groups swing from a 6.64× S3 cliff at 1M rows to an 8M-row S3 winner — while EXPLAIN ANALYZE exposes why typed Variant queries still scan 99.93% of the file.</p>
+      <div class="hero-links">
+
+        <a class="btn-primary" href="#series-context">Read the mechanism ↓</a>
+
+        <a class="btn-secondary" href="#explorer">Explore 144 cells</a>
+
+        <a class="btn-secondary" href="../clickbench-parquet-vs-lance/index.html">Part 2: ClickBench 105-Col →</a>
+
+      </div>
+
+      <nav class="reader-door" aria-label="Quick entry">
+        <span>Jump to:</span>
+
+        <a href="#claim-summary">Hypothesis &amp; Outcome</a>
+
+        <a href="#explorer">Explore 144 Cells</a>
+
+        <a href="#evidence">Sealed Capsules</a>
+
+        <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/204" target="_blank" rel="noopener">Epic datafusion-variant#204 ↗</a>
+
+        <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/199" target="_blank" rel="noopener">Typed pushdown #199 ↗</a>
+
+        <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/225" target="_blank" rel="noopener">Shredded pruning #203 / PR #225 ↗</a>
+
+        <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745" target="_blank" rel="noopener">Capsule c928f745 on GitHub ↗</a>
+
+      </nav>
+
+    </div>
+
+    <figure class="first-sql">
+      <div class="eyebrow">JSONBench Q1 · Why EXPLAIN ANALYZE changes the story</div>
+      <pre><code>SELECT <mark>data:commit.collection::VARCHAR</mark> AS event,
+       COUNT(*) AS count
+FROM bluesky
+GROUP BY event
+ORDER BY count DESC, event ASC NULLS FIRST;</code></pre>
+      <figcaption>Even though <code>commit.collection</code> is shredded into a typed Parquet column, typed <code>::VARCHAR</code> stays inside <code>AggregateExec</code> (<code>#199</code>) and <code>DataSourceExec</code> scans <strong>1,708.3 MB (99.93%)</strong> of the 16M-row file (<code>#203</code>) — turning <code>1m @ rg1m</code> on S3 into a <strong>6.64×</strong> cliff (<strong>1.47 s</strong> vs. <strong>222.0 ms</strong>).</figcaption>
+    </figure>
+  </section>
+
+  <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
+    <span class="seal-pill">SHA-256 · 1 Capsules</span>
+    <span class="matrix-strip-label">Measured scope:</span>
+
+    <span class="matrix-chip"><strong>144</strong> cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines · 576 runs)</span>
+
+  </div>
+
+  <section class="claim-triad wrap" id="claim-summary" aria-label="Hypothesis, What Was Observed, and What Was Falsified / Bounded">
+    <div class="triad-card triad-hyp">
+      <div class="triad-kicker">01 · Hypothesis</div>
+      <p>Scaling from 1M to 16M real Bluesky Variant rows restores multi-core parallelism for 1M-row Parquet row groups (rg1m) on an 8-core host, turning rg1m from a 1M-row cliff into a clear cloud S3 winner.</p>
+    </div>
+    <div class="triad-card triad-obs">
+      <div class="triad-kicker">02 · What Was Observed</div>
+      <p>At 1M rows, rg1m creates a 6.64× S3 cliff on dfv (222.0 ms vs. 1.47 s); at 8M rows (8 RGs = 1 per core), rg1m wins all 3 dfv S3 queries. At 16M cold NVMe, rg256k (62 RGs) wins every dfv query (1.90 s–1.89 s) at roughly half rg1m&#39;s Peak RSS (752 MB vs. 1,361 MB).</p>
+    </div>
+    <div class="triad-card triad-fal">
+      <div class="triad-kicker">03 · What Was Falsified / Bounded</div>
+      <p>rg1m does NOT eliminate S3 overhead on shredded Variant today: EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and DataSourceExec scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending datafusion-variant#203 / PR #225. Meanwhile rg1m spikes dfv Peak RSS 2.62×, and DuckDB httpfs adds ~1.95 GB RSS moving from NVMe to S3.</p>
+    </div>
+  </section>
+
+  <div class="stat-strip wrap" aria-label="Measured headlines">
+
+    <div class="stat-card">
+      <div class="stat-num cliff">99.93%</div>
+      <div class="stat-label">of 16M file (1,708.3 MB) scanned by dfv on Q1 — emitting 15.8 GB Arrow bytes (#199 / #203)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num cliff">6.64×</div>
+      <div class="stat-label">dfv S3 cliff at 1M rows on rg1m (222.0 ms → 1.47 s, 1 stream vs. 8)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num win">1.90 s</div>
+      <div class="stat-label">16M cold NVMe Q1 winner: rg256k (62 RGs) at 752 MB Peak RSS</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num cliff">2.62×</div>
+      <div class="stat-label">dfv Peak RSS jump moving rg64k → rg1m at 16M (520 MB → 1,361 MB)</div>
+    </div>
+
+  </div>
+
+  <div class="wrap reading">
+    <aside class="toc" aria-label="Chapters" data-pagefind-ignore>
+      <nav>
+
+        <div class="toc-group">01 · Question &amp; Regimes</div>
+
+        <a href="#series-context"><span>01</span>Why 16M Rows &amp; S3</a>
+
+
+        <div class="toc-group">02 · Primary Finding</div>
+
+        <a href="#explain-finding"><span>02</span>EXPLAIN ANALYZE</a>
+
+
+        <div class="toc-group">03 · Scaling Curves</div>
+
+        <a href="#scaling-curves"><span>03</span>NVMe vs. S3 Curves</a>
+
+
+        <div class="toc-group">04 · Memory Tax</div>
+
+        <a href="#memory-tax"><span>04</span>Hidden RSS Tax</a>
+
+
+        <div class="toc-group">05 · Interactive Explorer</div>
+
+        <a href="#explorer"><span>05</span>Explore 144 Cells</a>
+
+
+        <div class="toc-group">06 · Verification &amp; Reproducibility</div>
+
+        <a href="#evidence"><span>06</span>Verify &amp; Reproduce</a>
+
+
+      </nav>
+    </aside>
+
+    <article class="article">
+
+      <section class="chapter" id="series-context">
+        <div class="chapter-kicker">Chapter 01 · 01 · Question &amp; Regimes</div>
+        <h2>From 1M-Row Starvation to 16M-Row Cloud Scaling</h2>
+        <p>In <a href="../parquet-variant/index.html">Study 02</a>, 1M-row Parquet row groups (<code>rg1m</code>) looked dramatically slower than <code>rg64k</code> on a 1M-row Bluesky file. That result was real — and mechanically guaranteed: a 1M-row file with <code>rg1m</code> has exactly <strong>1 row group</strong>, leaving 7 of 8 CPU cores idle.</p>
+<p>This study (<strong>Part 1 of a 2-part EC2 NVMe vs. Same-Region S3 series</strong>) scales the exact same real Bluesky firehose dataset from <strong>1M to 16M rows (1.71 GB compressed)</strong> on a dedicated AWS <code>c7gd.2xlarge</code> (8 Graviton3 vCPUs, 15.3 GiB RAM, 474 GB local NVMe) and runs every cell on both <strong>true-cold local NVMe</strong> (Linux <code>drop_caches=3</code>) and <strong>same-region AWS S3</strong> (<code>us-east-1</code>, measured warm HEAD RTT <strong>8.42 ms</strong>).</p>
+<ul class="study-list"><li><strong>Part 1 (this study, <code>c928f745</code>):</strong> Semi-structured shredded Parquet Variant (<code>dfv @ dcb3870</code> vs. <code>DuckDB 2.0.0</code>, 576 cold ABBA runs) — tests where row-group parallelism meets Variant subcolumn pushdown.</li><li><strong>Part 2 (<a href="../clickbench-parquet-vs-lance/index.html">Study 04, <code>47cc581c</code></a>):</strong> Wide flat 105-column ClickBench <code>hits</code> (<code>DataFusion 56</code> vs. <code>DuckDB 2.0</code> vs. <code>Lance 15 v2.2</code>, 1,120 runs on the exact same EC2 host) — isolates Parquet Thrift-footer overhead vs. storage format vs. engine.</li></ul>
+<details class="expand"><summary><span class="expand-title">Background Drawer: The 5 Storage &amp; Network Regimes (What Makes Numbers Comparable)</span><span class="expand-badge">Mental Reference</span></summary><div class="expand-body"><p>Latency numbers from different physical regimes are not interchangeable. Every measurement in this series is tagged with its exact physical regime:</p>
+<ul class="study-list"><li><strong>1. Local Disk (Warm OS Cache, 0 ms RTT):</strong> Data lives in RAM page cache. Measures CPU decode and memory-bandwidth ceiling, not storage I/O.</li><li><strong>2. Local NVMe (True Cold, &lt;0.2 ms RTT):</strong> Linux <code>sync; echo 3 &gt; /proc/sys/vm/drop_caches</code> runs before every single execution in a fresh subprocess. Isolates real NVMe PCIe reads.</li><li><strong>3. Loopback RTT Proxy (Configurable synthetic delay):</strong> Useful for offline CI HTTP request-count profiling, not a substitute for real TLS/S3 connection pooling.</li><li><strong>4. Same-Region Cloud S3 (8–10 ms RTT):</strong> Dedicated EC2 host reading from an S3 bucket in the same AWS region (<code>us-east-1</code>, zero egress fees). The production cloud lakehouse baseline.</li><li><strong>5. Cross-WAN S3 (35–60 ms RTT):</strong> Laptop-to-S3 over the public internet. Dominated by round-trip fan-out.</li></ul></div></details>
+<details class="expand"><summary><span class="expand-title">Glossary: ABBA Interleaving, Peak RSS, and Physical Parquet Audit</span><span class="expand-badge">Methodology</span></summary><div class="expand-body"><ul class="study-list"><li><strong>Symmetric ABBA ordering (n=4):</strong> Instead of running Engine A four times then Engine B four times (which biases against thermal or S3 cache drift), reps run in mirrored pairs (<code>A, B</code> → <code>B, A</code> → <code>B, A</code> → <code>A, B</code>).</li><li><strong>Peak RSS (Resident Set Size):</strong> Maximum physical RAM held by the child engine process during the query — crucial because large row groups quietly multiply decode buffers.</li><li><strong>Physical Parquet Audit:</strong> Every generated file is inspected with <code>pyarrow.parquet.ParquetFile</code> before benchmarking to confirm the writer actually produced 1, 4, 8, and 16 row groups for <code>rg1m</code> rather than splitting early.</li></ul></div></details>
+      </section>
+
+      <section class="chapter" id="explain-finding">
+        <div class="chapter-kicker">Chapter 02 · 02 · Primary Finding</div>
+        <h2>Why Typed Variant Still Scans 99.93% of the File</h2>
+        <div class="callout amber"><strong>Headline mechanism (verified in verbatim EXPLAIN ANALYZE):</strong> On 16M rows (<code>1,709.45 MiB</code> compressed), <code>dfv</code> executes Q1 with <code>DataSourceExec: projection=[data]</code>, scanning <strong>1,708.3 MB (99.93%)</strong> of the file and materializing <strong>15.8 GB</strong> of Arrow <code>output_bytes</code> before <code>AggregateExec</code> extracts <code>commit.collection</code>.</div>
+<ul class="study-list"><li><strong>Why both open issues in <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/204" target="_blank" rel="noopener">Epic #204</a> fire at once:</strong> Standard JSONBench SQL writes typed <code>data:commit.collection::VARCHAR</code>. Because strict casts can error, <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/199" target="_blank" rel="noopener"><code>datafusion-variant#199</code></a> keeps <code>variant_get</code> inside <code>AggregateExec</code> instead of pushing it into the scan.</li><li><strong>And even when pushed down (<code>try_variant_get</code>):</strong> Parquet leaf pruning for Variant subcolumns is tracked in <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/203" target="_blank" rel="noopener"><code>#203</code></a> (upstream <code>apache/datafusion#27588</code>), with an active prototype in <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/225" target="_blank" rel="noopener">PR #225</a> awaiting DataFusion <code>56.1.0</code>.</li><li><strong>Why this capsule matters upstream:</strong> Previously <code>#203</code> had only a 100K-row (2.3 MB) synthetic local reproducer. Capsule <code>c928f745</code> provides a sealed <strong>16M-row real-S3 before-baseline</strong> ready to re-run once DataFusion <code>56.1.0</code> + <code>#225</code> + <code>#199</code> land.</li></ul>
+<pre class="code-block"><code>-- Verbatim excerpt from c928f745/explain/explain_16m_rg1m_q1.txt (dfv @ dcb3870):
+AggregateExec: mode=Partial, gby=[variant_get(data@0, $.commit.collection)], aggr=[count(Int64(1))]
+  DataSourceExec: file_groups={8 groups}, projection=[data], file_type=parquet,
+    metrics=[output_rows=16.00 M, output_bytes=15.8 GB,
+             bytes_processed=1709.4 MB, bytes_scanned=1708.3 MB,
+             output_rows_skew=1.86%, scan_efficiency_ratio=99.93%]</code></pre>
+      </section>
+
+      <section class="chapter" id="scaling-curves">
+        <div class="chapter-kicker">Chapter 03 · 03 · Scaling Curves</div>
+        <h2>How 1M → 16M Rows Flips the Row-Group Trade-Off</h2>
+        <figure class="study-fig"><img src="figures/bluesky_rg_scaling.svg" alt="Bluesky dfv Q1 latency from 1M to 16M rows across rg64k, rg256k, and rg1m on cold NVMe and same-region S3"><figcaption>Compiled directly from sealed capsule <code>c928f745</code> (median of 4 cold ABBA reps). Notice the <strong>6.64×</strong> S3 cliff at <code>1m @ rg1m</code>, the nearly flat <code>1m → 8m</code> S3 plateau for <code>rg1m</code> (1.47 s → 1.58 s across 8× more data), and <code>rg256k</code> winning cold NVMe at 16M.</figcaption></figure>
+<ul class="study-list"><li><strong>1M rows — single-stream cliff:</strong> With only 1 row group, <code>rg1m</code> runs single-threaded (<code>output_rows_skew = 100%</code>). That costs <strong>3.28×</strong> on cold NVMe (138.0 ms → 452.5 ms) and doubles to <strong>6.64×</strong> on S3 (222.0 ms → 1.47 s) because 1 TCP stream fetches the full 106.5 MiB blob instead of 8 parallel streams.</li><li><strong>1M → 8M rows — S3 parallelism catches up:</strong> As <code>rg1m</code> grows from 1 to 8 row groups (1 per core, skew drops to <code>1.86%</code>), S3 wall time barely moves (1.47 s → 1.58 s for 8× data) and <code>rg1m</code> beats <code>rg64k</code> (1.74 s) across all three <code>dfv</code> queries.</li><li><strong>16M rows — the split verdict:</strong> On cold NVMe, <strong><code>rg256k</code> (62 RGs)</strong> beats both <code>rg64k</code> and <code>rg1m</code> on all 3 <code>dfv</code> queries (1.90 s on Q1 vs. 1.94 s and 2.24 s). On S3, <code>rg1m</code> beats <code>rg64k</code> by 8.5% on Q4 (4.19 s vs. 4.58 s) and DuckDB 2.0 favors <code>rg1m</code> on Q4 by ~20% (19.74 s vs. 25.01 s).</li></ul>
+<h4>16M Bluesky Summary (c928f745 · Median of 4 ABBA Cold Runs &amp; Peak RSS)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Storage Arm</th><th>Query</th><th class="num">dfv rg64k</th><th class="num">dfv rg256k</th><th class="num">dfv rg1m</th><th class="num">DuckDB 2.0 rg1m</th></tr></thead><tbody><tr><td>Cold NVMe</td><td><code>Q1</code></td><td class="num">1.94 s<br><small>520 MB</small></td><td class="num"><strong>1.90 s</strong></td><td class="num">2.24 s<br><small>1,361 MB</small></td><td class="num">13.60 s<br><small>1,840 MB</small></td></tr><tr><td>Cold NVMe</td><td><code>Q3</code></td><td class="num">2.16 s<br><small>511 MB</small></td><td class="num"><strong>1.88 s</strong></td><td class="num">2.31 s<br><small>1,352 MB</small></td><td class="num">30.82 s<br><small>1,978 MB</small></td></tr><tr><td>Cold NVMe</td><td><code>Q4</code></td><td class="num">2.14 s<br><small>825 MB</small></td><td class="num"><strong>1.89 s</strong></td><td class="num">2.31 s<br><small>1,664 MB</small></td><td class="num">19.26 s<br><small>2,000 MB</small></td></tr><tr><td>Same-Region S3</td><td><code>Q1</code></td><td class="num"><strong>3.76 s</strong><br><small>522 MB</small></td><td class="num">3.99 s</td><td class="num">3.91 s<br><small>1,300 MB</small></td><td class="num">14.18 s<br><small>3,341 MB</small></td></tr><tr><td>Same-Region S3</td><td><code>Q3</code></td><td class="num"><strong>4.58 s</strong><br><small>512 MB</small></td><td class="num">4.95 s</td><td class="num">4.69 s<br><small>1,268 MB</small></td><td class="num">31.30 s<br><small>3,567 MB</small></td></tr><tr><td>Same-Region S3</td><td><code>Q4</code></td><td class="num">4.58 s<br><small>784 MB</small></td><td class="num">4.69 s</td><td class="num"><strong>4.19 s</strong><br><small>1,591 MB</small></td><td class="num">19.74 s<br><small>3,494 MB</small></td></tr></tbody></table></div>
+      </section>
+
+      <section class="chapter" id="memory-tax">
+        <div class="chapter-kicker">Chapter 04 · 04 · Memory Tax</div>
+        <h2>The Hidden Peak RSS Tax of 1M-Row Groups and S3 Readers</h2>
+        <p>Latency alone hides half the engineering cost. Larger row groups force readers to buffer larger uncompressed column chunks per worker thread — and on a 16M-row Variant file, that memory bill jumps sharply.</p>
+<figure class="study-fig"><img src="figures/bluesky_rss_tax.svg" alt="Peak RSS memory comparison at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0"><figcaption>Peak RSS at 16M rows from capsule <code>c928f745</code>. Moving from <code>rg64k</code> to <code>rg1m</code> raises <code>dfv</code> Peak RSS <strong>2.62×</strong> on Q1 (520 MB → 1,361 MB) and to <strong>1,664 MB</strong> on Q4 — while DuckDB <code>httpfs</code> adds ~1.95 GB moving from NVMe (706 MB) to S3 (2,654 MB).</figcaption></figure>
+<ul class="study-list"><li><strong>Why <code>rg256k</code> is the safest default for memory-constrained workers:</strong> On 16M cold NVMe, <code>rg256k</code> delivers the fastest <code>dfv</code> latency across Q1/Q3/Q4 while cutting Peak RSS nearly in half relative to <code>rg1m</code> (752 MB vs. 1,361 MB).</li><li><strong>DuckDB <code>httpfs</code> S3 buffer tax:</strong> Across all three row-group sizes, switching DuckDB 2.0 from local NVMe to S3 adds roughly 1.9–2.0 GB of Peak RSS (706 MB → 2,654 MB on Q1 <code>rg64k</code>), a major consideration in containerised workers with 2–4 GB RAM limits.</li></ul>
+<details class="expand"><summary><span class="expand-title">Inspect the Full Physical Parquet Audit (12 Files · pq.ParquetFile)</span><span class="expand-badge">Anti-Confounder Audit</span></summary><div class="expand-body"><h4>Physical Parquet Audit (pq.ParquetFile · 12 Bluesky Variant Files · c928f745)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Scale</th><th>RG Knob</th><th class="num">Rows</th><th class="num">Actual RGs</th><th class="num">Min–Max Rows/RG</th><th class="num">File MiB</th><th class="num">Footer KiB</th></tr></thead><tbody><tr><td><code>1m</code></td><td><code>rg64k</code></td><td class="num">1,000,000</td><td class="num"><strong>16</strong></td><td class="num">16,960–65,536</td><td class="num">107.15 MiB</td><td class="num">46.56 KiB</td></tr><tr><td><code>1m</code></td><td><code>rg256k</code></td><td class="num">1,000,000</td><td class="num"><strong>4</strong></td><td class="num">213,568–262,144</td><td class="num">106.94 MiB</td><td class="num">13.75 KiB</td></tr><tr><td><code>1m</code></td><td><code>rg1m</code></td><td class="num">1,000,000</td><td class="num"><strong>1</strong></td><td class="num">1,000,000–1,000,000</td><td class="num">106.50 MiB</td><td class="num">5.36 KiB</td></tr><tr><td><code>4m</code></td><td><code>rg64k</code></td><td class="num">4,000,000</td><td class="num"><strong>62</strong></td><td class="num">2,304–65,536</td><td class="num">431.45 MiB</td><td class="num">176.09 KiB</td></tr><tr><td><code>4m</code></td><td><code>rg256k</code></td><td class="num">4,000,000</td><td class="num"><strong>16</strong></td><td class="num">67,840–262,144</td><td class="num">430.28 MiB</td><td class="num">48.02 KiB</td></tr><tr><td><code>4m</code></td><td><code>rg1m</code></td><td class="num">4,000,000</td><td class="num"><strong>4</strong></td><td class="num">854,272–1,048,576</td><td class="num">428.70 MiB</td><td class="num">14.01 KiB</td></tr><tr><td><code>8m</code></td><td><code>rg64k</code></td><td class="num">8,000,000</td><td class="num"><strong>123</strong></td><td class="num">4,608–65,536</td><td class="num">862.78 MiB</td><td class="num">347.62 KiB</td></tr><tr><td><code>8m</code></td><td><code>rg256k</code></td><td class="num">8,000,000</td><td class="num"><strong>31</strong></td><td class="num">135,680–262,144</td><td class="num">860.68 MiB</td><td class="num">90.84 KiB</td></tr><tr><td><code>8m</code></td><td><code>rg1m</code></td><td class="num">8,000,000</td><td class="num"><strong>8</strong></td><td class="num">659,968–1,048,576</td><td class="num">857.24 MiB</td><td class="num">25.54 KiB</td></tr><tr><td><code>16m</code></td><td><code>rg64k</code></td><td class="num">16,000,000</td><td class="num"><strong>245</strong></td><td class="num">9,216–65,536</td><td class="num">1,721.05 MiB</td><td class="num">690.59 KiB</td></tr><tr><td><code>16m</code></td><td><code>rg256k</code></td><td class="num">16,000,000</td><td class="num"><strong>62</strong></td><td class="num">9,216–262,144</td><td class="num">1,716.74 MiB</td><td class="num">179.08 KiB</td></tr><tr><td><code>16m</code></td><td><code>rg1m</code></td><td class="num">16,000,000</td><td class="num"><strong>16</strong></td><td class="num">271,360–1,048,576</td><td class="num">1,709.45 MiB</td><td class="num">48.58 KiB</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="explorer">
+        <div class="chapter-kicker">Chapter 05 · 05 · Interactive Explorer</div>
+        <h2>Interactive Explorer: All 144 Bluesky Cells (576 Runs)</h2>
+        <p>Switch storage arm (cold NVMe vs. same-region S3), row count (<code>1m</code>–<code>16m</code>), row-group knob (<code>rg64k</code> / <code>rg256k</code> / <code>rg1m</code>), and JSONBench query to inspect exact median timings, min–max bands across 4 ABBA reps, and the exact SQL executed.</p>
+<div class="explorer" id="bluesky-ec2-explorer" data-explorer-id="bluesky-ec2-explorer">  <div class="explorer-controls" data-controls></div>  <div class="explorer-secondary-slot" data-secondary></div>  <div class="explorer-summary">    <div class="explorer-headline" data-headline></div>    <div class="explorer-meta" data-meta></div>  </div>  <div class="bars-wrap" data-bars></div>  <div class="sql-preview" data-sql></div></div>
+      </section>
+
+      <section class="chapter" id="evidence">
+        <div class="chapter-kicker">Chapter 06 · 06 · Verification &amp; Reproducibility</div>
+        <h2>Sealed Capsule Verification &amp; EC2 Reproducibility</h2>
+        <p>Every number, chart, and table on this page is compiled directly from sealed capsule <code>c928f745</code> — zero hand-typed measurements. <strong>100% row-count parity</strong> was verified across all 576 cold runs with zero DNFs.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Capsule</th><th>Role &amp; Scope</th><th>Environment &amp; Version</th><th>Raw Files</th></tr></thead><tbody><tr><td><code>c928f745</code></td><td><strong>EC2 NVMe Cold + Same-Region S3 Matrix</strong><br>144 cells (576 cold ABBA runs, n=4, 1M–16M Bluesky Variant, dfv @ dcb3870 vs. DuckDB 2.0, S3 RTT 8.42 ms)</td><td>Linux 7.0.0-1021-aws aarch64, 8 cores, 15.3 GB · <code>ec2-c7gd.2xlarge · us-east-1</code></td><td><a href="data/c928f745.csv">c928f745.csv</a> · <a href="data/metadata_c928f745.json">metadata</a> · <a href="data/c928f745.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745" target="_blank" rel="noopener">GitHub ↗</a></td></tr></tbody></table></div><h3>Verify locally without cloning</h3><pre class="code-block"><code>uvx sqlbenchdag verify c928f745</code></pre><details class="expand"><summary><span class="expand-title">Expand: Canonical SHA-256 integrity.seal digests</span><span class="expand-badge">1 seals</span></summary><div class="expand-body"><p class="seal-list"><code>c928f745</code>: <code>82f28789a54412a656bffa3e9efe8028e09d095cf804c2f28728d31e0400a04e</code></p></div></details>
+<details class="expand"><summary><span class="expand-title">Reproduce on AWS EC2 (or Re-Run Against Patched dfv PR #225 / DataFusion 56.1.0)</span><span class="expand-badge">Tier-2 Reproducibility</span></summary><div class="expand-body"><p>To re-run the exact 16M Bluesky NVMe + S3 matrix — or benchmark a patched <code>datafusion-variant</code> branch once <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/225" target="_blank" rel="noopener">PR #225</a> and <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/199" target="_blank" rel="noopener">#199</a> land — use the parameterized EC2 kit in <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2" target="_blank" rel="noopener"><code>cloud/ec2/</code></a>:</p>
+<ul class="study-list"><li><strong>Realistic budget:</strong> ~20–30 min one-time IAM/SSH setup (2 min on repeat runs), ~12–15 min Rust release build, ~75 min full 576-run matrix on <code>c7gd.2xlarge</code> (~$0.52 on-demand, $0.00 recurring after teardown).</li><li><strong>Host audit note (full transparency):</strong> <code>host_quietness_before</code> passed <code>quiet: true</code> (<code>0.0%</code> CPU, load <code>0.054/core</code>). Immediately after the 64-minute run finished, <code>host_quietness_after</code> sampled <code>0.0%</code> CPU with a trailing 1-min load average of <code>0.826/core</code> from the just-completed 8-core 16M scans — recorded verbatim in <code>metadata_c928f745.json</code>.</li></ul>
+<pre class="code-block"><code># 1. On a fresh c7gd.2xlarge (Ubuntu 24.04 ARM64) with sbd-study-* IAM role:
+git clone https://github.com/rctruta/sql-benchmarks-dagster.git ~/sql-benchmarks-dagster
+DFV_COMMIT=dcb3870 bash ~/sql-benchmarks-dagster/cloud/ec2/01_bootstrap.sh
+
+# 2. Run mandatory Pilot Gate, then full 576-run ABBA matrix:
+source /mnt/nvme/sbd_cloud/env.sh
+uv run --project &quot;$SBD_REPO&quot; python &quot;$SBD_REPO/cloud/ec2/reproduce_study_a.py&quot; --mode pilot
+uv run --project &quot;$SBD_REPO&quot; python &quot;$SBD_REPO/cloud/ec2/reproduce_study_a.py&quot; --mode full
+
+# 3. Copy tarball off host, then delete S3 bucket &amp; terminate EC2 ($0.00 recurring):
+bash /mnt/nvme/sql-benchmarks-dagster/cloud/ec2/04_teardown.sh</code></pre></div></details>
+<div class="callout"><strong>Continue to Part 2 of the EC2 NVMe vs. S3 Series:</strong> What happens when the schema is <strong>105 flat columns</strong> instead of semi-structured Variant, and we isolate Parquet row-group tuning against Lance v2.2 on the exact same EC2 host? Read <a href="../clickbench-parquet-vs-lance/index.html"><strong>Study 04: ClickBench 16M (105 Columns) — Parquet vs. Lance v2.2 →</strong></a></div>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/bluesky-row-group-scaling.yaml</code> and sealed <code>sqlbenchdag</code> CSVs.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;2026 Ramona C. Truta
+      &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="study-data" type="application/json">{"bluesky-ec2-explorer":{"axes":[{"default":"q1","key":"query","label":"Query","labels":{"q1":"Q1 \u00b7 Collection counts","q3":"Q3 \u00b7 Hourly post/repost/like","q4":"Q4 \u00b7 Earliest 3 post authors"},"values":["q1","q3","q4"]},{"default":"16m","key":"scale","label":"Dataset scale","labels":{"16m":"16M rows (1.71 GiB)","1m":"1M rows (107 MiB)","4m":"4M rows (430 MiB)","8m":"8M rows (860 MiB)"},"values":["1m","4m","8m","16m"]},{"default":"s3_same_region","key":"arm","label":"Storage regime","labels":{"nvme_cold":"Cold Local NVMe (drop_caches)","s3_same_region":"Same-Region AWS S3 (8.42 ms RTT)"},"secondary":true,"values":["nvme_cold","s3_same_region"]},{"default":"rg1m","key":"rg","label":"Parquet row group","labels":{"rg1m":"rg1m (16 RGs @ 16M)","rg256k":"rg256k (62 RGs @ 16M)","rg64k":"rg64k (245 RGs @ 16M)"},"secondary":true,"values":["rg64k","rg256k","rg1m"]}],"context_axis":"query","context_items":{"q1":{"sql":"-- JSONBench Q1: Event counts by Bluesky collection (envelope field: commit.collection)\nSELECT data:commit.collection::VARCHAR AS event,\n       COUNT(*) AS count\nFROM {{ bluesky_table }}\nGROUP BY event\nORDER BY count DESC, event ASC NULLS FIRST;","title":"Q1 \u2014 Event counts by Bluesky collection (typed data:commit.collection::VARCHAR)"},"q3":{"sql":"-- JSONBench Q3: Hourly event counts for posts, reposts, and likes\nSELECT data:commit.collection::VARCHAR AS event,\n       EXTRACT(HOUR FROM to_timestamp_micros(data:time_us::BIGINT)) AS hour_of_day,\n       COUNT(*) AS count\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR IN (\n      'app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like'\n  )\nGROUP BY event, hour_of_day\nORDER BY hour_of_day ASC NULLS FIRST, event;","title":"Q3 \u2014 Hourly event counts for posts, reposts, and likes (multi-predicate filter)"},"q4":{"sql":"-- JSONBench Q4: Earliest 3 post authors by timestamp\nSELECT data:did::VARCHAR AS user_id,\n       MIN(to_timestamp_micros(data:time_us::BIGINT)) AS first_post_ts\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'\nGROUP BY user_id\nORDER BY first_post_ts ASC NULLS LAST, user_id ASC NULLS FIRST\nLIMIT 3;","title":"Q4 \u2014 Earliest 3 post authors by timestamp (filtered high-cardinality GROUP BY + LIMIT 3)"}},"id":"bluesky-ec2-explorer","ratio":{"denominator_series":"dfv","label":"dfv speedup vs. DuckDB 2.0","mode":"series_pair","numerator_series":"duckdb_2_0"},"records":{"q1|16m|nvme_cold|rg1m":{"dfv":{"duration":2.2435,"max":2.279,"min":1.696},"duckdb_2_0":{"duration":13.598194,"max":14.023117,"min":13.566384}},"q1|16m|nvme_cold|rg256k":{"dfv":{"duration":1.895,"max":2.003,"min":1.772},"duckdb_2_0":{"duration":13.073071,"max":13.223898,"min":12.991118}},"q1|16m|nvme_cold|rg64k":{"dfv":{"duration":1.9375,"max":2.695,"min":1.658},"duckdb_2_0":{"duration":12.649389,"max":12.661729,"min":12.58536}},"q1|16m|s3_same_region|rg1m":{"dfv":{"duration":3.908,"max":4.745,"min":3.142},"duckdb_2_0":{"duration":14.181414,"max":14.499098,"min":13.6949}},"q1|16m|s3_same_region|rg256k":{"dfv":{"duration":3.9915,"max":5.168,"min":3.417},"duckdb_2_0":{"duration":13.610212,"max":13.860105,"min":13.553226}},"q1|16m|s3_same_region|rg64k":{"dfv":{"duration":3.757,"max":5.679,"min":3.421},"duckdb_2_0":{"duration":13.39048,"max":13.654687,"min":13.057266}},"q1|1m|nvme_cold|rg1m":{"dfv":{"duration":0.4525,"max":0.455,"min":0.448},"duckdb_2_0":{"duration":5.999887,"max":6.029333,"min":5.972234}},"q1|1m|nvme_cold|rg256k":{"dfv":{"duration":0.177,"max":0.18,"min":0.177},"duckdb_2_0":{"duration":1.618402,"max":1.628243,"min":1.612834}},"q1|1m|nvme_cold|rg64k":{"dfv":{"duration":0.138,"max":0.139,"min":0.137},"duckdb_2_0":{"duration":0.852793,"max":0.860002,"min":0.84909}},"q1|1m|s3_same_region|rg1m":{"dfv":{"duration":1.4745,"max":1.587,"min":1.474},"duckdb_2_0":{"duration":6.086522,"max":6.140324,"min":5.97201}},"q1|1m|s3_same_region|rg256k":{"dfv":{"duration":0.408,"max":0.559,"min":0.407},"duckdb_2_0":{"duration":1.720172,"max":1.960828,"min":1.70071}},"q1|1m|s3_same_region|rg64k":{"dfv":{"duration":0.222,"max":0.402,"min":0.218},"duckdb_2_0":{"duration":0.926223,"max":0.935712,"min":0.920911}},"q1|4m|nvme_cold|rg1m":{"dfv":{"duration":0.556,"max":0.557,"min":0.552},"duckdb_2_0":{"duration":6.491575,"max":6.50612,"min":6.477918}},"q1|4m|nvme_cold|rg256k":{"dfv":{"duration":0.378,"max":0.384,"min":0.373},"duckdb_2_0":{"duration":3.3519,"max":3.359154,"min":3.344627}},"q1|4m|nvme_cold|rg64k":{"dfv":{"duration":0.369,"max":0.373,"min":0.362},"duckdb_2_0":{"duration":3.302493,"max":3.319234,"min":3.299093}},"q1|4m|s3_same_region|rg1m":{"dfv":{"duration":1.5755,"max":2.463,"min":1.566},"duckdb_2_0":{"duration":6.673015,"max":6.704895,"min":6.562083}},"q1|4m|s3_same_region|rg256k":{"dfv":{"duration":0.818,"max":1.13,"min":0.809},"duckdb_2_0":{"duration":3.521155,"max":3.709732,"min":3.461636}},"q1|4m|s3_same_region|rg64k":{"dfv":{"duration":0.851,"max":1.362,"min":0.84},"duckdb_2_0":{"duration":3.488355,"max":3.493075,"min":3.478028}},"q1|8m|nvme_cold|rg1m":{"dfv":{"duration":0.746,"max":0.8,"min":0.688},"duckdb_2_0":{"duration":6.848009,"max":6.915796,"min":6.788054}},"q1|8m|nvme_cold|rg256k":{"dfv":{"duration":0.688,"max":0.694,"min":0.683},"duckdb_2_0":{"duration":6.583465,"max":6.590164,"min":6.572999}},"q1|8m|nvme_cold|rg64k":{"dfv":{"duration":0.623,"max":0.98,"min":0.601},"duckdb_2_0":{"duration":6.522569,"max":6.552991,"min":6.520391}},"q1|8m|s3_same_region|rg1m":{"dfv":{"duration":1.5815,"max":2.266,"min":1.579},"duckdb_2_0":{"duration":7.044739,"max":7.130296,"min":6.955107}},"q1|8m|s3_same_region|rg256k":{"dfv":{"duration":1.605,"max":2.247,"min":1.6},"duckdb_2_0":{"duration":6.856275,"max":6.885891,"min":6.837195}},"q1|8m|s3_same_region|rg64k":{"dfv":{"duration":1.741,"max":2.919,"min":1.674},"duckdb_2_0":{"duration":6.791521,"max":6.834298,"min":6.729601}},"q3|16m|nvme_cold|rg1m":{"dfv":{"duration":2.3105,"max":2.347,"min":1.635},"duckdb_2_0":{"duration":30.821023,"max":31.06615,"min":30.334846}},"q3|16m|nvme_cold|rg256k":{"dfv":{"duration":1.8785,"max":1.957,"min":1.814},"duckdb_2_0":{"duration":30.760551,"max":30.864911,"min":30.595597}},"q3|16m|nvme_cold|rg64k":{"dfv":{"duration":2.1565,"max":2.708,"min":1.598},"duckdb_2_0":{"duration":30.505873,"max":30.684272,"min":30.491935}},"q3|16m|s3_same_region|rg1m":{"dfv":{"duration":4.6905,"max":4.809,"min":4.419},"duckdb_2_0":{"duration":31.299496,"max":31.863374,"min":31.100599}},"q3|16m|s3_same_region|rg256k":{"dfv":{"duration":4.954,"max":5.124,"min":4.707},"duckdb_2_0":{"duration":31.407307,"max":31.772689,"min":31.279393}},"q3|16m|s3_same_region|rg64k":{"dfv":{"duration":4.581,"max":6.644,"min":3.399},"duckdb_2_0":{"duration":31.183302,"max":31.649606,"min":31.075412}},"q3|1m|nvme_cold|rg1m":{"dfv":{"duration":0.5125,"max":0.523,"min":0.512},"duckdb_2_0":{"duration":13.828031,"max":13.850728,"min":13.793273}},"q3|1m|nvme_cold|rg256k":{"dfv":{"duration":0.202,"max":0.202,"min":0.201},"duckdb_2_0":{"duration":3.776957,"max":3.820877,"min":3.752917}},"q3|1m|nvme_cold|rg64k":{"dfv":{"duration":0.1565,"max":0.163,"min":0.156},"duckdb_2_0":{"duration":1.971836,"max":2.012758,"min":1.956683}},"q3|1m|s3_same_region|rg1m":{"dfv":{"duration":1.5305,"max":1.533,"min":1.528},"duckdb_2_0":{"duration":13.839806,"max":14.009461,"min":13.636077}},"q3|1m|s3_same_region|rg256k":{"dfv":{"duration":0.422,"max":0.426,"min":0.417},"duckdb_2_0":{"duration":3.808844,"max":3.878841,"min":3.761619}},"q3|1m|s3_same_region|rg64k":{"dfv":{"duration":0.238,"max":0.269,"min":0.23},"duckdb_2_0":{"duration":2.084518,"max":2.103728,"min":2.043102}},"q3|4m|nvme_cold|rg1m":{"dfv":{"duration":0.6195,"max":0.621,"min":0.617},"duckdb_2_0":{"duration":14.964889,"max":15.081829,"min":14.747328}},"q3|4m|nvme_cold|rg256k":{"dfv":{"duration":0.4175,"max":0.421,"min":0.416},"duckdb_2_0":{"duration":7.770771,"max":7.832002,"min":7.713195}},"q3|4m|nvme_cold|rg64k":{"dfv":{"duration":0.402,"max":0.404,"min":0.397},"duckdb_2_0":{"duration":7.783283,"max":7.799448,"min":7.770586}},"q3|4m|s3_same_region|rg1m":{"dfv":{"duration":1.6385,"max":1.645,"min":1.63},"duckdb_2_0":{"duration":15.061586,"max":15.138787,"min":14.950804}},"q3|4m|s3_same_region|rg256k":{"dfv":{"duration":0.847,"max":0.895,"min":0.845},"duckdb_2_0":{"duration":7.921667,"max":8.03524,"min":7.868059}},"q3|4m|s3_same_region|rg64k":{"dfv":{"duration":0.8915,"max":0.923,"min":0.868},"duckdb_2_0":{"duration":7.967182,"max":8.004324,"min":7.8992}},"q3|8m|nvme_cold|rg1m":{"dfv":{"duration":0.8095,"max":0.877,"min":0.751},"duckdb_2_0":{"duration":15.716434,"max":16.020199,"min":15.4527}},"q3|8m|nvme_cold|rg256k":{"dfv":{"duration":0.7595,"max":0.761,"min":0.756},"duckdb_2_0":{"duration":15.43928,"max":15.522546,"min":15.406381}},"q3|8m|nvme_cold|rg64k":{"dfv":{"duration":0.7735,"max":0.948,"min":0.662},"duckdb_2_0":{"duration":15.652043,"max":15.674072,"min":15.620151}},"q3|8m|s3_same_region|rg1m":{"dfv":{"duration":1.645,"max":1.649,"min":1.643},"duckdb_2_0":{"duration":15.6918,"max":16.086069,"min":15.595669}},"q3|8m|s3_same_region|rg256k":{"dfv":{"duration":1.676,"max":1.711,"min":1.663},"duckdb_2_0":{"duration":15.674629,"max":15.815331,"min":15.559782}},"q3|8m|s3_same_region|rg64k":{"dfv":{"duration":1.802,"max":2.295,"min":1.733},"duckdb_2_0":{"duration":15.843284,"max":15.912779,"min":15.685677}},"q4|16m|nvme_cold|rg1m":{"dfv":{"duration":2.3145,"max":2.319,"min":1.755},"duckdb_2_0":{"duration":19.255156,"max":19.309549,"min":19.175455}},"q4|16m|nvme_cold|rg256k":{"dfv":{"duration":1.886,"max":2.022,"min":1.759},"duckdb_2_0":{"duration":20.537676,"max":20.842986,"min":20.508594}},"q4|16m|nvme_cold|rg64k":{"dfv":{"duration":2.142,"max":2.709,"min":1.578},"duckdb_2_0":{"duration":24.153301,"max":24.289231,"min":24.138018}},"q4|16m|s3_same_region|rg1m":{"dfv":{"duration":4.191,"max":4.577,"min":3.645},"duckdb_2_0":{"duration":19.735242,"max":19.80687,"min":19.686415}},"q4|16m|s3_same_region|rg256k":{"dfv":{"duration":4.6875,"max":4.945,"min":4.478},"duckdb_2_0":{"duration":21.157738,"max":21.243167,"min":21.038968}},"q4|16m|s3_same_region|rg64k":{"dfv":{"duration":4.5825,"max":5.375,"min":3.687},"duckdb_2_0":{"duration":25.009663,"max":25.159791,"min":24.829724}},"q4|1m|nvme_cold|rg1m":{"dfv":{"duration":0.4935,"max":0.496,"min":0.491},"duckdb_2_0":{"duration":8.531225,"max":8.572579,"min":8.475665}},"q4|1m|nvme_cold|rg256k":{"dfv":{"duration":0.194,"max":0.201,"min":0.192},"duckdb_2_0":{"duration":2.635638,"max":2.647134,"min":2.545529}},"q4|1m|nvme_cold|rg64k":{"dfv":{"duration":0.1475,"max":0.149,"min":0.145},"duckdb_2_0":{"duration":1.596974,"max":1.602721,"min":1.57514}},"q4|1m|s3_same_region|rg1m":{"dfv":{"duration":1.511,"max":1.549,"min":1.509},"duckdb_2_0":{"duration":8.476475,"max":8.583977,"min":8.430045}},"q4|1m|s3_same_region|rg256k":{"dfv":{"duration":0.414,"max":0.417,"min":0.412},"duckdb_2_0":{"duration":2.7191,"max":2.793905,"min":2.632097}},"q4|1m|s3_same_region|rg64k":{"dfv":{"duration":0.233,"max":0.241,"min":0.224},"duckdb_2_0":{"duration":1.680184,"max":1.687187,"min":1.654096}},"q4|4m|nvme_cold|rg1m":{"dfv":{"duration":0.594,"max":0.598,"min":0.592},"duckdb_2_0":{"duration":9.256339,"max":9.441649,"min":9.221583}},"q4|4m|nvme_cold|rg256k":{"dfv":{"duration":0.4025,"max":0.405,"min":0.401},"duckdb_2_0":{"duration":5.328963,"max":5.367514,"min":5.309677}},"q4|4m|nvme_cold|rg64k":{"dfv":{"duration":0.3905,"max":0.398,"min":0.37},"duckdb_2_0":{"duration":6.237291,"max":6.279477,"min":6.229476}},"q4|4m|s3_same_region|rg1m":{"dfv":{"duration":1.613,"max":1.615,"min":1.609},"duckdb_2_0":{"duration":9.508531,"max":9.650251,"min":9.396669}},"q4|4m|s3_same_region|rg256k":{"dfv":{"duration":0.8335,"max":0.838,"min":0.832},"duckdb_2_0":{"duration":5.447408,"max":5.524743,"min":5.384151}},"q4|4m|s3_same_region|rg64k":{"dfv":{"duration":0.8875,"max":1.033,"min":0.85},"duckdb_2_0":{"duration":6.429576,"max":6.449364,"min":6.387166}},"q4|8m|nvme_cold|rg1m":{"dfv":{"duration":0.7325,"max":0.852,"min":0.728},"duckdb_2_0":{"duration":9.804337,"max":10.043166,"min":9.66606}},"q4|8m|nvme_cold|rg256k":{"dfv":{"duration":0.732,"max":0.74,"min":0.73},"duckdb_2_0":{"duration":10.509902,"max":10.621965,"min":10.381055}},"q4|8m|nvme_cold|rg64k":{"dfv":{"duration":0.839,"max":1.107,"min":0.647},"duckdb_2_0":{"duration":12.428398,"max":12.466308,"min":12.370106}},"q4|8m|s3_same_region|rg1m":{"dfv":{"duration":1.6245,"max":1.719,"min":1.618},"duckdb_2_0":{"duration":9.819418,"max":10.041271,"min":9.676542}},"q4|8m|s3_same_region|rg256k":{"dfv":{"duration":1.6635,"max":1.717,"min":1.657},"duckdb_2_0":{"duration":10.671396,"max":10.814472,"min":10.582624}},"q4|8m|s3_same_region|rg64k":{"dfv":{"duration":1.75,"max":1.766,"min":1.737},"duckdb_2_0":{"duration":12.695199,"max":12.765015,"min":12.561355}}},"secondary_label":"Storage arm & row group","series":[{"id":"dfv","label":"DataFusion Variant (dfv @ dcb3870)","tone":"accent"},{"id":"duckdb_2_0","label":"DuckDB 2.0.0 (external Parquet)","tone":"amber"}],"title":"Explore all 144 Bluesky cells (c928f745 \u00b7 576 cold ABBA runs)"}}</script>
+<!-- search:start -->
+<div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
+  <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
+    <button type="button" class="searchmodal__close" aria-label="Close search" data-search-close>&times;</button>
+    <div id="search"></div>
+  </div>
+</div>
+<link href="../../pagefind/pagefind-ui.css" rel="stylesheet">
+<script src="../../pagefind/pagefind-ui.js"></script>
+<script>
+(() => {
+  const modal = document.getElementById('searchmodal');
+  let ui = null;
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!ui) {
+      ui = new PagefindUI({
+        element: '#search',
+        bundlePath: "../../pagefind/",
+        showSubResults: true,
+        showImages: false,
+        pageSize: 8,
+        highlightParam: "highlight",
+        translations: {
+          placeholder: 'Search this site',
+          zero_results: 'Nothing found for [SEARCH_TERM]'
+        }
+      });
+    }
+    const saved = sessionStorage.getItem('pagefind_query');
+    const input = modal.querySelector('input');
+    if (input) {
+      if (saved && !input.value) {
+        ui.triggerSearch(saved);
+      }
+      input.focus();
+    }
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+  document.querySelectorAll('[data-search-close]').forEach(b => b.addEventListener('click', close));
+
+  modal.addEventListener('input', e => {
+    if (e.target && e.target.tagName === 'INPUT') {
+      sessionStorage.setItem('pagefind_query', e.target.value);
+    }
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) close();
+    const link = e.target.closest('a');
+    if (link && link.getAttribute('href')) {
+      close();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); modal.hidden ? open() : close(); }
+  });
+})();
+</script>
+<!-- search:end -->
+</body>
+</html>

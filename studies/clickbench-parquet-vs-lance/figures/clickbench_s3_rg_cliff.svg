@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 392" role="img" aria-label="ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2">
+  <rect width="860" height="392" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">ClickBench 16M on Same-Region S3: The 6.5×–7.1× Parquet Footer Cliff vs. Lance v2.2 (47cc581c)</text>
+  <rect x="20" y="42" width="11" height="10" rx="2" fill="#dc2626"/>
+  <text x="36" y="51" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">DataFusion 56 · rg64k (3.16 MiB footer)</text>
+  <rect x="350" y="42" width="11" height="10" rx="2" fill="#1c5d99"/>
+  <text x="366" y="51" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">DataFusion 56 · rg1m (227 KiB footer)</text>
+  <rect x="20" y="57" width="11" height="10" rx="2" fill="#047857"/>
+  <text x="36" y="66" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">DuckDB 2.0 · rg1m (same Parquet)</text>
+  <rect x="350" y="57" width="11" height="10" rx="2" fill="#b45309"/>
+  <text x="366" y="66" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">Lance 15 · v2.2 (16 frags)</text>
+  <line x1="20" y1="72" x2="840" y2="72" stroke="#e2e8f0"/>
+  <text x="24" y="110" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">Q1 (1-col filter)</text>
+  <rect x="178" y="80" width="320.0" height="12" rx="2.5" fill="#dc2626"/>
+  <text x="505.0" y="90" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">831.7 ms</text>
+  <rect x="178" y="95" width="49.3" height="12" rx="2.5" fill="#1c5d99"/>
+  <text x="234.3" y="105" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">128.1 ms (6.49× vs rg64k)</text>
+  <rect x="178" y="110" width="31.0" height="12" rx="2.5" fill="#047857"/>
+  <text x="216.0" y="120" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">80.5 ms</text>
+  <rect x="178" y="125" width="66.9" height="12" rx="2.5" fill="#b45309"/>
+  <text x="251.9" y="135" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">173.9 ms</text>
+  <line x1="20" y1="146" x2="840" y2="146" stroke="#e2e8f0"/>
+  <text x="24" y="184" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">Q9 (4-col group + distinct)</text>
+  <rect x="178" y="154" width="586.0" height="12" rx="2.5" fill="#dc2626"/>
+  <text x="771.0" y="164" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1.52 s</text>
+  <rect x="178" y="169" width="136.0" height="12" rx="2.5" fill="#1c5d99"/>
+  <text x="321.0" y="179" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">353.4 ms (4.31× vs rg64k)</text>
+  <rect x="178" y="184" width="93.4" height="12" rx="2.5" fill="#047857"/>
+  <text x="278.4" y="194" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">242.7 ms</text>
+  <rect x="178" y="199" width="126.4" height="12" rx="2.5" fill="#b45309"/>
+  <text x="311.4" y="209" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">328.5 ms</text>
+  <line x1="20" y1="220" x2="840" y2="220" stroke="#e2e8f0"/>
+  <text x="24" y="258" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">Q19 (UserID lookup)</text>
+  <rect x="178" y="228" width="283.2" height="12" rx="2.5" fill="#dc2626"/>
+  <text x="468.2" y="238" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">735.9 ms</text>
+  <rect x="178" y="243" width="40.2" height="12" rx="2.5" fill="#1c5d99"/>
+  <text x="225.2" y="253" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">104.4 ms (7.05× vs rg64k)</text>
+  <rect x="178" y="258" width="40.6" height="12" rx="2.5" fill="#047857"/>
+  <text x="225.6" y="268" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">105.4 ms</text>
+  <rect x="178" y="273" width="73.0" height="12" rx="2.5" fill="#b45309"/>
+  <text x="258.0" y="283" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">189.7 ms</text>
+  <line x1="20" y1="294" x2="840" y2="294" stroke="#e2e8f0"/>
+  <text x="24" y="332" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">Q20 (URL LIKE scan)</text>
+  <rect x="178" y="302" width="492.1" height="12" rx="2.5" fill="#dc2626"/>
+  <text x="677.1" y="312" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">1.28 s</text>
+  <rect x="178" y="317" width="277.4" height="12" rx="2.5" fill="#1c5d99"/>
+  <text x="462.4" y="327" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">721.0 ms (1.77× vs rg64k)</text>
+  <rect x="178" y="332" width="169.9" height="12" rx="2.5" fill="#047857"/>
+  <text x="354.9" y="342" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">441.5 ms</text>
+  <rect x="178" y="347" width="292.2" height="12" rx="2.5" fill="#b45309"/>
+  <text x="477.2" y="357" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">759.4 ms</text>
+</svg>

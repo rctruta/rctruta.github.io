@@ -94,6 +94,8 @@ def _fmt_value(val: float, fmt: str) -> str:
         return _fmt_sec(val)
     if fmt == "ms":
         return f"{val * 1000:.1f} ms"
+    if fmt == "raw_ms2":
+        return f"{val:.2f} ms"
     if fmt == "sec3":
         return f"{val:.3f} s"
     if fmt == "mult":
@@ -104,6 +106,14 @@ def _fmt_value(val: float, fmt: str) -> str:
         return f"{val:.0f}×"
     if fmt == "mib":
         return f"{val / (1024 * 1024):.1f} MiB"
+    if fmt == "mib_raw":
+        return f"{val:,.1f} MiB"
+    if fmt == "mb":
+        return f"{val / 1_000_000:.2f} MB"
+    if fmt == "mb_raw":
+        return f"{val:,.0f} MB"
+    if fmt == "kib":
+        return f"{val / 1024:.1f} KiB"
     if fmt == "int":
         return f"{int(round(val))}"
     if fmt == "pct1":
@@ -150,11 +160,31 @@ def _select_cell(
     return float(matches[0][col])
 
 
+def _select_meta(capsule_meta: dict[str, dict[str, Any]], cid: str, dotted_path: str) -> float:
+    node: Any = capsule_meta.get(cid)
+    if node is None:
+        raise ContractError(f"Metadata metric references undeclared capsule {cid!r}")
+    for key in dotted_path.split("."):
+        if isinstance(node, list):
+            try:
+                idx = int(key)
+            except ValueError as exc:
+                raise ContractError(f"Expected integer index for list path segment {key!r} in {dotted_path!r}") from exc
+            node = node[idx]
+        elif isinstance(node, dict) and key in node:
+            node = node[key]
+        else:
+            raise ContractError(f"Missing metadata path {dotted_path!r} in capsule {cid!r}")
+    return float(node)
+
+
 def _compute_metrics(
     spec: dict[str, Any],
     capsule_rows: dict[str, list[dict[str, str]]],
+    capsule_meta: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, str]:
     metrics: dict[str, str] = {}
+    meta_map = capsule_meta or {}
     for m in spec.get("metrics", []):
         mid = m["id"]
         kind = m["kind"]
@@ -187,6 +217,10 @@ def _compute_metrics(
         elif kind == "row_count":
             cid = m["capsule"]
             metrics[mid] = _fmt_value(float(len(capsule_rows[cid])), fmt)
+        elif kind == "meta":
+            cid = m["capsule"]
+            val = _select_meta(meta_map, cid, m["meta_path"])
+            metrics[mid] = _fmt_value(val, fmt)
         else:
             raise ContractError(f"Unsupported metric kind {kind!r} on {mid!r}")
     return metrics
@@ -763,6 +797,243 @@ def _svg_contribeross_dag_audit(capsule_rows: dict[str, list[dict[str, str]]]) -
 """
 
 
+def _svg_bluesky_rg_scaling(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+    scales = ["1m", "4m", "8m", "16m"]
+    rgs = [
+        ("rg64k", "rg64k (245 RGs @ 16M)", "#1c5d99"),
+        ("rg256k", "rg256k (62 RGs @ 16M)", "#047857"),
+        ("rg1m", "rg1m (16 RGs @ 16M)", "#b45309"),
+    ]
+    w, h = 860, 360
+    panels = [
+        ("nvme_cold", "Cold Local NVMe (drop_caches=3)", 64, 392),
+        ("s3_same_region", "Same-Region AWS S3 (us-east-1 · 8.42 ms RTT)", 466, 824),
+    ]
+    pt, pb = 78, 52
+    plot_h = h - pt - pb
+
+    max_y = 0.1
+    vals: dict[tuple[str, str, str], float] = {}
+    for arm, _, _, _ in panels:
+        for sc in scales:
+            for rg, _, _ in rgs:
+                v = _select_cell(
+                    capsule_rows,
+                    {"capsule": "c928f745", "partition": f"{arm}_{sc}_{rg}", "engine": "dfv", "query": "q1", "column": "Duration"},
+                )
+                vals[(arm, sc, rg)] = v
+                max_y = max(max_y, v)
+    max_y = max(max_y * 1.15, 5.0)
+
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
+        'aria-label="Bluesky dfv Q1 scaling from 1M to 16M rows across rg64k, rg256k, and rg1m on cold NVMe and same-region S3">',
+        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
+        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
+        "Bluesky 1M→16M Scaling (dfv Q1 · Median of 4 ABBA Cold Runs · Capsule c928f745)</text>",
+    ]
+    lx = 20
+    for _rg, label, color in rgs:
+        lines.append(f'  <line x1="{lx}" y1="45" x2="{lx + 18}" y2="45" stroke="{color}" stroke-width="3"/>')
+        lines.append(f'  <circle cx="{lx + 9}" cy="45" r="4" fill="{color}"/>')
+        lines.append(f'  <text x="{lx + 24}" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">{html.escape(label)}</text>')
+        lx += 210
+
+    for arm, title, x0, x1 in panels:
+        pw = x1 - x0
+        lines.append(f'  <text x="{x0}" y="68" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#334155">{html.escape(title)}</text>')
+        for tick in (0.0, 1.0, 2.0, 3.0, 4.0, 5.0):
+            if tick > max_y:
+                continue
+            ty = pt + plot_h - (tick / max_y) * plot_h
+            lines.append(f'  <line x1="{x0}" y1="{ty:.1f}" x2="{x1}" y2="{ty:.1f}" stroke="#e2e8f0" stroke-dasharray="3,3"/>')
+            lines.append(f'  <text x="{x0 - 8}" y="{ty + 4:.1f}" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#64748b">{tick:.0f}s</text>')
+        lines.append(f'  <line x1="{x0}" y1="{pt + plot_h}" x2="{x1}" y2="{pt + plot_h}" stroke="#94a3b8"/>')
+
+        xs = [x0 + (i / (len(scales) - 1)) * pw for i in range(len(scales))]
+        for i, sc in enumerate(scales):
+            lines.append(f'  <text x="{xs[i]:.1f}" y="{h - 24}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">{sc.upper()}</text>')
+
+        for rg, _, color in rgs:
+            pts = []
+            for i, sc in enumerate(scales):
+                v = vals[(arm, sc, rg)]
+                py = pt + plot_h - (v / max_y) * plot_h
+                pts.append((xs[i], py, v))
+            poly = " ".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts)
+            lines.append(f'  <polyline fill="none" stroke="{color}" stroke-width="2.5" points="{poly}"/>')
+            for idx_p, (px, py, v) in enumerate(pts):
+                lines.append(f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="4.2" fill="{color}" stroke="#ffffff" stroke-width="1.2"/>')
+                if idx_p in (0, 3) or (arm == "s3_same_region" and rg == "rg1m" and idx_p == 2):
+                    dy = -9 if rg == "rg1m" else (14 if rg == "rg64k" else -8)
+                    lines.append(
+                        f'  <text x="{px:.1f}" y="{py + dy:.1f}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" '
+                        f'font-size="10" font-weight="700" fill="{color}">{_fmt_sec(v)}</text>'
+                    )
+
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def _svg_bluesky_rss_tax(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+    rows_spec = [
+        ("dfv · NVMe Cold (Q1)", "nvme_cold_16m", "dfv", "q1", "#1c5d99"),
+        ("dfv · Same-Region S3 (Q1)", "s3_same_region_16m", "dfv", "q1", "#2563eb"),
+        ("dfv · NVMe Cold (Q4)", "nvme_cold_16m", "dfv", "q4", "#047857"),
+        ("DuckDB 2.0 · NVMe Cold (Q1)", "nvme_cold_16m", "duckdb_2_0", "q1", "#b45309"),
+        ("DuckDB 2.0 · Same-Region S3 (Q1)", "s3_same_region_16m", "duckdb_2_0", "q1", "#d97706"),
+    ]
+    w, left, right = 860, 232, 92
+    plot_w = w - left - right
+    row_h, top = 56, 62
+    h = top + len(rows_spec) * row_h + 22
+    max_rss = 100.0
+    data = []
+    for label, part_prefix, eng, q, _color in rows_spec:
+        r64 = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg64k", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
+        r256 = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg256k", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
+        r1m = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg1m", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
+        data.append((label, r64, r256, r1m))
+        max_rss = max(max_rss, r64, r256, r1m)
+
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
+        'aria-label="Peak RSS memory tax at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0">',
+        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
+        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
+        "Hidden Memory Tax at 16M Rows: Peak RSS Across Row-Group Sizes &amp; S3 (c928f745)</text>",
+        '  <rect x="20" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>',
+        '  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg64k</text>',
+        '  <rect x="100" y="40" width="12" height="10" rx="2" fill="#047857"/>',
+        '  <text x="118" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg256k</text>',
+        '  <rect x="190" y="40" width="12" height="10" rx="2" fill="#b45309"/>',
+        '  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg1m</text>',
+    ]
+    for idx, (label, r64, r256, r1m) in enumerate(data):
+        y = top + idx * row_h
+        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
+        lines.append(f'  <text x="24" y="{y + 32}" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">{html.escape(label)}</text>')
+        for val, color, by in ((r64, "#1c5d99", y + 8), (r256, "#047857", y + 23), (r1m, "#b45309", y + 38)):
+            bw = max(4.0, (val / max_rss) * plot_w)
+            lines.append(f'  <rect x="{left}" y="{by}" width="{bw:.1f}" height="11" rx="2.5" fill="{color}"/>')
+            lines.append(
+                f'  <text x="{left + bw + 7:.1f}" y="{by + 9.5}" font-family="ui-monospace,Menlo,monospace" '
+                f'font-size="10.5" font-weight="700" fill="#0f172a">{val:,.0f} MB</text>'
+            )
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def _svg_clickbench_s3_rg_cliff(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+    queries = [
+        ("q1", "Q1 (1-col filter)"),
+        ("q9", "Q9 (4-col group + distinct)"),
+        ("q19", "Q19 (UserID lookup)"),
+        ("q20", "Q20 (URL LIKE scan)"),
+    ]
+    series = [
+        ("DataFusion 56 · rg64k (3.16 MiB footer)", "s3_same_region_16m_rg64k", "datafusion", "#dc2626"),
+        ("DataFusion 56 · rg1m (227 KiB footer)", "s3_same_region_16m_rg1m", "datafusion", "#1c5d99"),
+        ("DuckDB 2.0 · rg1m (same Parquet)", "s3_same_region_16m_rg1m", "duckdb_2_0", "#047857"),
+        ("Lance 15 · v2.2 (16 frags)", "s3_same_region_16m_lance_v2", "lance", "#b45309"),
+    ]
+    w, left, right = 860, 178, 96
+    plot_w = w - left - right
+    row_h, top = 74, 72
+    h = top + len(queries) * row_h + 24
+
+    max_d = 0.1
+    grid = []
+    for qid, qlabel in queries:
+        vals = [
+            _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": part, "engine": eng, "query": qid, "column": "Duration"})
+            for _, part, eng, _ in series
+        ]
+        max_d = max(max_d, *vals)
+        grid.append((qid, qlabel, vals))
+
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
+        'aria-label="ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2">',
+        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
+        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
+        "ClickBench 16M on Same-Region S3: The 6.5×–7.1× Parquet Footer Cliff vs. Lance v2.2 (47cc581c)</text>",
+    ]
+    lx, ly = 20, 42
+    for idx_s, (slabel, _, _, color) in enumerate(series):
+        if idx_s == 2:
+            lx, ly = 20, 57
+        lines.append(f'  <rect x="{lx}" y="{ly}" width="11" height="10" rx="2" fill="{color}"/>')
+        lines.append(f'  <text x="{lx + 16}" y="{ly + 9}" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">{html.escape(slabel)}</text>')
+        lx += 330
+
+    for idx, (_qid, qlabel, vals) in enumerate(grid):
+        y = top + idx * row_h
+        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
+        lines.append(f'  <text x="24" y="{y + 38}" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">{html.escape(qlabel)}</text>')
+        for j, v in enumerate(vals):
+            color = series[j][3]
+            by = y + 8 + j * 15
+            bw = max(4.0, (v / max_d) * plot_w)
+            lines.append(f'  <rect x="{left}" y="{by}" width="{bw:.1f}" height="12" rx="2.5" fill="{color}"/>')
+            extra = f" ({vals[0] / vals[1]:.2f}× vs rg64k)" if j == 1 else ""
+            lines.append(
+                f'  <text x="{left + bw + 7:.1f}" y="{by + 10}" font-family="ui-monospace,Menlo,monospace" '
+                f'font-size="10.5" font-weight="700" fill="#0f172a">{_fmt_sec(v)}{extra}</text>'
+            )
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+def _svg_clickbench_q23_engine_gap(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+    lanes = [
+        ("DuckDB 2.0 · rg256k", "duckdb_2_0", "rg256k", "#047857"),
+        ("DuckDB 2.0 · rg64k", "duckdb_2_0", "rg64k", "#059669"),
+        ("DuckDB 2.0 · rg1m", "duckdb_2_0", "rg1m", "#10b981"),
+        ("DataFusion 56 · rg64k", "datafusion", "rg64k", "#1c5d99"),
+        ("Lance 15 · v2.2", "lance", "lance_v2", "#b45309"),
+        ("DataFusion 56 · rg256k", "datafusion", "rg256k", "#2563eb"),
+        ("DataFusion 56 · rg1m", "datafusion", "rg1m", "#dc2626"),
+    ]
+    w, left, right = 860, 184, 155
+    plot_w = w - left - right
+    row_h, top = 44, 62
+    h = top + len(lanes) * row_h + 20
+
+    rows = []
+    max_d = 0.1
+    for label, eng, layout, color in lanes:
+        nv = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"nvme_cold_16m_{layout}", "engine": eng, "query": "q23", "column": "Duration"})
+        s3 = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"s3_same_region_16m_{layout}", "engine": eng, "query": "q23", "column": "Duration"})
+        rss = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"s3_same_region_16m_{layout}", "engine": eng, "query": "q23", "column": "Peak_RSS_MB"})
+        rows.append((label, nv, s3, rss, color))
+        max_d = max(max_d, nv, s3)
+
+    lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
+        'aria-label="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3">',
+        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
+        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
+        "Q23 (SELECT * All 105 Cols + LIKE + Top-10) at 16M Rows: NVMe Cold vs. Same-Region S3 (47cc581c)</text>",
+        '  <rect x="20" y="40" width="12" height="10" rx="2" fill="#94a3b8"/>',
+        '  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cold NVMe (top bar)</text>',
+        '  <rect x="190" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>',
+        '  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Same-Region S3 + VmHWM Peak RSS (bottom bar)</text>',
+    ]
+    for idx, (label, nv, s3, rss, color) in enumerate(rows):
+        y = top + idx * row_h
+        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
+        lines.append(f'  <text x="24" y="{y + 26}" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">{html.escape(label)}</text>')
+        bw_nv = max(4.0, (nv / max_d) * plot_w)
+        bw_s3 = max(4.0, (s3 / max_d) * plot_w)
+        lines.append(f'  <rect x="{left}" y="{y + 7}" width="{bw_nv:.1f}" height="12" rx="2.5" fill="#94a3b8"/>')
+        lines.append(f'  <text x="{left + bw_nv + 7:.1f}" y="{y + 17}" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">{_fmt_sec(nv)} NVMe</text>')
+        lines.append(f'  <rect x="{left}" y="{y + 22}" width="{bw_s3:.1f}" height="14" rx="2.5" fill="{color}"/>')
+        lines.append(f'  <text x="{left + bw_s3 + 7:.1f}" y="{y + 33}" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">{_fmt_sec(s3)} S3 · {rss:,.0f} MB</text>')
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
 def _render_generated_svg(svg_kind: str, capsule_rows: dict[str, list[dict[str, str]]]) -> str:
     if svg_kind == "shredding_architecture":
         return _svg_shredding_diagram(capsule_rows)
@@ -780,6 +1051,14 @@ def _render_generated_svg(svg_kind: str, capsule_rows: dict[str, list[dict[str, 
         return _svg_contribeross_surfaces()
     if svg_kind == "contribeross_dag_audit":
         return _svg_contribeross_dag_audit(capsule_rows)
+    if svg_kind == "bluesky_rg_scaling":
+        return _svg_bluesky_rg_scaling(capsule_rows)
+    if svg_kind == "bluesky_rss_tax":
+        return _svg_bluesky_rss_tax(capsule_rows)
+    if svg_kind == "clickbench_s3_rg_cliff":
+        return _svg_clickbench_s3_rg_cliff(capsule_rows)
+    if svg_kind == "clickbench_q23_engine_gap":
+        return _svg_clickbench_q23_engine_gap(capsule_rows)
     raise ContractError(f"Unsupported svg_kind {svg_kind!r}")
 
 
@@ -806,7 +1085,11 @@ def _fmt_generic_cell(raw: str, fmt: str) -> tuple[str, bool]:
     return html.escape(raw), False
 
 
-def _render_csv_table(block: dict[str, Any], capsule_rows: dict[str, list[dict[str, str]]]) -> str:
+def _render_csv_table(
+    block: dict[str, Any],
+    capsule_rows: dict[str, list[dict[str, str]]],
+    capsule_meta: dict[str, dict[str, Any]] | None = None,
+) -> str:
     kind = block["table_kind"]
     cid = block["capsule"]
 
@@ -1036,6 +1319,122 @@ def _render_csv_table(block: dict[str, Any], capsule_rows: dict[str, list[dict[s
             f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
         )
 
+    if kind == "bluesky_16m_summary":
+        rows_html = []
+        for arm, arm_label in (("nvme_cold", "Cold NVMe"), ("s3_same_region", "Same-Region S3")):
+            for qid, qlabel in (("q1", "Q1"), ("q3", "Q3"), ("q4", "Q4")):
+                df64 = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg64k", "engine": "dfv", "query": qid, "column": "Duration"})
+                df256 = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg256k", "engine": "dfv", "query": qid, "column": "Duration"})
+                df1m = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg1m", "engine": "dfv", "query": qid, "column": "Duration"})
+                r64 = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg64k", "engine": "dfv", "query": qid, "column": "Peak_RSS_MB"})
+                r1m = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg1m", "engine": "dfv", "query": qid, "column": "Peak_RSS_MB"})
+                dd1m = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg1m", "engine": "duckdb_2_0", "query": qid, "column": "Duration"})
+                ddr1m = _select_cell(capsule_rows, {"capsule": cid, "partition": f"{arm}_16m_rg1m", "engine": "duckdb_2_0", "query": qid, "column": "Peak_RSS_MB"})
+                best_df = min(df64, df256, df1m)
+                rows_html.append(
+                    "<tr>"
+                    f"<td>{html.escape(arm_label)}</td><td><code>{qlabel}</code></td>"
+                    f'<td class="num">{"<strong>" + _fmt_sec(df64) + "</strong>" if df64 == best_df else _fmt_sec(df64)}<br><small>{r64:,.0f} MB</small></td>'
+                    f'<td class="num">{"<strong>" + _fmt_sec(df256) + "</strong>" if df256 == best_df else _fmt_sec(df256)}</td>'
+                    f'<td class="num">{"<strong>" + _fmt_sec(df1m) + "</strong>" if df1m == best_df else _fmt_sec(df1m)}<br><small>{r1m:,.0f} MB</small></td>'
+                    f'<td class="num">{_fmt_sec(dd1m)}<br><small>{ddr1m:,.0f} MB</small></td>'
+                    "</tr>"
+                )
+        return (
+            "<h4>16M Bluesky Summary (c928f745 · Median of 4 ABBA Cold Runs &amp; Peak RSS)</h4>"
+            '<div class="table-wrap"><table class="data-table"><thead><tr>'
+            '<th>Storage Arm</th><th>Query</th><th class="num">dfv rg64k</th>'
+            '<th class="num">dfv rg256k</th><th class="num">dfv rg1m</th><th class="num">DuckDB 2.0 rg1m</th>'
+            f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
+        )
+
+    if kind == "bluesky_physical_audit":
+        meta = (capsule_meta or {}).get(cid, {})
+        rows_html = []
+        for art in meta.get("artifacts", []):
+            rows_html.append(
+                "<tr>"
+                f'<td><code>{html.escape(art["scale"])}</code></td>'
+                f'<td><code>{html.escape(art["row_group"])}</code></td>'
+                f'<td class="num">{art["num_rows"]:,}</td>'
+                f'<td class="num"><strong>{art["num_row_groups"]}</strong></td>'
+                f'<td class="num">{art["min_rg_rows"]:,}–{art["max_rg_rows"]:,}</td>'
+                f'<td class="num">{art["file_mib"]:,.2f} MiB</td>'
+                f'<td class="num">{art["footer_kib"]:,.2f} KiB</td>'
+                "</tr>"
+            )
+        return (
+            "<h4>Physical Parquet Audit (pq.ParquetFile · 12 Bluesky Variant Files · c928f745)</h4>"
+            '<div class="table-wrap"><table class="data-table"><thead><tr>'
+            '<th>Scale</th><th>RG Knob</th><th class="num">Rows</th><th class="num">Actual RGs</th>'
+            '<th class="num">Min–Max Rows/RG</th><th class="num">File MiB</th><th class="num">Footer KiB</th>'
+            f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
+        )
+
+    if kind == "clickbench_16m_s3_summary":
+        q_labels = [("q1", "Q1 (1-col filter)"), ("q9", "Q9 (4-col group)"), ("q19", "Q19 (UserID lookup)"), ("q20", "Q20 (URL LIKE)"), ("q23", "Q23 (SELECT * 105 cols)")]
+        rows_html = []
+        for qid, qlabel in q_labels:
+            df64 = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg64k", "engine": "datafusion", "query": qid, "column": "Duration"})
+            df1m = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg1m", "engine": "datafusion", "query": qid, "column": "Duration"})
+            dd64 = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg64k", "engine": "duckdb_2_0", "query": qid, "column": "Duration"})
+            dd1m = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg1m", "engine": "duckdb_2_0", "query": qid, "column": "Duration"})
+            ln = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_lance_v2", "engine": "lance", "query": qid, "column": "Duration"})
+            df1m_r = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg1m", "engine": "datafusion", "query": qid, "column": "Peak_RSS_MB"})
+            dd1m_r = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_rg1m", "engine": "duckdb_2_0", "query": qid, "column": "Peak_RSS_MB"})
+            ln_r = _select_cell(capsule_rows, {"capsule": cid, "partition": "s3_same_region_16m_lance_v2", "engine": "lance", "query": qid, "column": "Peak_RSS_MB"})
+            best = min(df64, df1m, dd64, dd1m, ln)
+            cls = ' class="cliff-row"' if qid == "q23" else ""
+            rows_html.append(
+                f"<tr{cls}><td>{html.escape(qlabel)}</td>"
+                f'<td class="num">{_fmt_sec(df64)}</td>'
+                f'<td class="num">{"<strong>" + _fmt_sec(df1m) + "</strong>" if df1m == best else _fmt_sec(df1m)} ({df64 / df1m:.2f}×)<br><small>{df1m_r:,.0f} MB</small></td>'
+                f'<td class="num">{_fmt_sec(dd64)}</td>'
+                f'<td class="num">{"<strong>" + _fmt_sec(dd1m) + "</strong>" if dd1m == best else _fmt_sec(dd1m)}<br><small>{dd1m_r:,.0f} MB</small></td>'
+                f'<td class="num">{"<strong>" + _fmt_sec(ln) + "</strong>" if ln == best else _fmt_sec(ln)}<br><small>{ln_r:,.0f} MB</small></td>'
+                "</tr>"
+            )
+        return (
+            "<h4>16M ClickBench Same-Region S3 Summary (47cc581c · Median of 4 ABBA Runs &amp; VmHWM Peak RSS)</h4>"
+            '<div class="table-wrap"><table class="data-table"><thead><tr>'
+            '<th>Query</th><th class="num">DF 56 rg64k</th><th class="num">DF 56 rg1m (vs rg64k)</th>'
+            '<th class="num">DuckDB 2.0 rg64k</th><th class="num">DuckDB 2.0 rg1m</th><th class="num">Lance 15 v2.2</th>'
+            f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
+        )
+
+    if kind == "clickbench_physical_audit":
+        meta = (capsule_meta or {}).get(cid, {})
+        rows_html = []
+        for art in meta.get("parquet_artifacts", []):
+            rows_html.append(
+                "<tr>"
+                f'<td><code>{html.escape(art["scale"])}</code></td>'
+                f'<td>Parquet <code>{html.escape(art["row_group"])}</code></td>'
+                f'<td class="num">{art["num_row_groups"]} RGs</td>'
+                f'<td class="num">{art["file_mib"]:,.1f} MiB</td>'
+                f'<td class="num">{art["footer_kib"]:,.1f} KiB</td>'
+                f'<td class="num">{art["write_s"]:.2f} s</td>'
+                "</tr>"
+            )
+        for art in meta.get("lance_artifacts", []):
+            rows_html.append(
+                "<tr>"
+                f'<td><code>{html.escape(art["scale"])}</code></td>'
+                f'<td>Lance <code>v{html.escape(art["storage_version"])}</code></td>'
+                f'<td class="num">{art["fragments"]} frags</td>'
+                f'<td class="num"><strong>{art["total_mib"]:,.1f} MiB</strong></td>'
+                '<td class="num">—</td>'
+                f'<td class="num"><strong>{art["write_s"]:.2f} s</strong></td>'
+                "</tr>"
+            )
+        return (
+            "<h4>Physical Storage &amp; Write-Time Audit (12 Parquet + 4 Lance v2.2 Datasets · 47cc581c)</h4>"
+            '<div class="table-wrap"><table class="data-table"><thead><tr>'
+            '<th>Scale</th><th>Format / Layout</th><th class="num">RGs / Frags</th>'
+            '<th class="num">Size MiB</th><th class="num">Footer KiB</th><th class="num">Write Time</th>'
+            f'</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>'
+        )
+
     raise ContractError(f"Unsupported table_kind {kind!r}")
 
 
@@ -1061,6 +1460,10 @@ def _render_block(
 
     if btype == "paragraph":
         return f"<p>{_interp(block['html'], metrics, src_label)}</p>"
+
+    if btype == "bullets":
+        li_html = "".join(f"<li>{_interp(item, metrics, src_label)}</li>" for item in block.get("items", []))
+        return f'<ul class="study-list">{li_html}</ul>'
 
     if btype == "heading":
         return f"<h3>{html.escape(_interp(block['text'], metrics, src_label))}</h3>"
@@ -1118,7 +1521,7 @@ def _render_block(
         )
 
     if btype == "csv_table":
-        return _render_csv_table(block, capsule_rows)
+        return _render_csv_table(block, capsule_rows, capsule_meta)
 
     if btype == "explorer_mount":
         eid = block["explorer_id"]
@@ -1213,10 +1616,13 @@ def _render_block(
             meta = capsule_meta[cid]
             if "environment" in meta:
                 env_info = meta["environment"]
+                cores = env_info.get("cpu_count_logical") or env_info.get("cpus")
+                ram = env_info.get("ram_total_gb") or env_info.get("ram_gb")
+                gen = meta.get("generator") or f"ec2-c7gd.2xlarge · {meta.get('s3_info', {}).get('region', 'us-east-1')}"
                 env_desc = (
-                    f"{html.escape(env_info['os'])} {html.escape(env_info['machine'])}, "
-                    f"{env_info['cpu_count_logical']} cores, {env_info['ram_total_gb']} GB · "
-                    f"<code>{html.escape(meta['generator'])}</code>"
+                    f"{html.escape(str(env_info['os']))} {html.escape(str(env_info['machine']))}, "
+                    f"{cores} cores, {ram} GB · "
+                    f"<code>{html.escape(str(gen))}</code>"
                 )
             else:
                 parts = []
@@ -1239,7 +1645,7 @@ def _render_block(
             rows_html.append(
                 "<tr>"
                 f"<td><code>{html.escape(cid)}</code>{ots_tag}</td>"
-                f"<td><strong>{html.escape(cap['role'])}</strong><br>{html.escape(cap['scope'])}</td>"
+                f"<td><strong>{html.escape(cap['role'])}</strong><br>{html.escape(_interp(cap['scope'], metrics, src_label))}</td>"
                 f"<td>{env_desc}</td>"
                 f'<td><a href="data/{html.escape(cap["csv"], quote=True)}">{html.escape(cap["csv"])}</a> · '
                 f'<a href="data/{html.escape(cap["metadata"], quote=True)}">metadata</a> · '
@@ -1302,8 +1708,9 @@ def _build_explorer_payload(
             eng = s["engine"]
             ignored = set(s.get("ignore_axes", []))
             want_q = combo[query_axis] if (query_axis and query_axis not in ignored) else None
-            if part_tpl and not any(f"{{{ig}}}" in part_tpl for ig in ignored):
-                want_part: str | None = part_tpl.format_map(combo)
+            series_part_tpl = s.get("partition_template", part_tpl)
+            if series_part_tpl and not any(f"{{{ig}}}" in series_part_tpl for ig in ignored):
+                want_part: str | None = series_part_tpl.format_map(combo)
             else:
                 want_part = None
 
@@ -1319,11 +1726,12 @@ def _build_explorer_payload(
 
             if len(matches) == 1:
                 m = matches[0]
-                slice_map[s["id"]] = {
-                    "duration": float(m["Duration"]),
-                    "min": float(m["Duration_Min"]),
-                    "max": float(m["Duration_Max"]),
-                }
+                if m.get("Duration") not in (None, "", "None"):
+                    slice_map[s["id"]] = {
+                        "duration": float(m["Duration"]),
+                        "min": float(m["Duration_Min"]),
+                        "max": float(m["Duration_Max"]),
+                    }
         records[sig] = slice_map
 
     context_items: dict[str, dict[str, str]] = {}
@@ -1517,7 +1925,7 @@ def build_study(
         capsule_meta[cid] = json.loads(meta_path.read_text(encoding="utf-8"))
         capsule_seals[cid] = seal_path.read_text(encoding="utf-8").strip()
 
-    metrics = _compute_metrics(spec, capsule_rows)
+    metrics = _compute_metrics(spec, capsule_rows, capsule_meta)
     src_label = f"data/studies/{slug}.yaml"
 
     explorers_by_id: dict[str, dict[str, Any]] = {}

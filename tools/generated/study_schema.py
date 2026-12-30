@@ -82,7 +82,7 @@ class CellSelector(BaseModel):
     partition: constr(min_length=1, strict=True) | None = None
     engine: constr(min_length=1, strict=True) | None = None
     query: constr(min_length=1, strict=True) | None = None
-    column: Literal['Duration', 'Duration_Min', 'Duration_Max', 'Output_Bytes', 'Peak_RSS_MB']
+    column: Literal['Duration', 'Duration_Min', 'Duration_Max', 'Output_Bytes', 'Peak_RSS_MB', 'Init_Seconds', 'Rows', 'Row_Groups', 'File_Bytes', 'Footer_Bytes', 'RGs_Or_Frags', 'Size_Bytes']
 
 
 class Metric(BaseModel):
@@ -90,9 +90,10 @@ class Metric(BaseModel):
         extra='forbid',
     )
     id: constr(pattern=r'^[a-z][a-z0-9_]*$', strict=True)
-    kind: Literal['cell', 'ratio', 'ratio_range', 'cell_range', 'row_count']
-    format: Literal['sec', 'ms', 'sec3', 'mult', 'mult0', 'mult1', 'mib', 'int', 'pct1']
+    kind: Literal['cell', 'ratio', 'ratio_range', 'cell_range', 'row_count', 'meta']
+    format: Literal['sec', 'ms', 'raw_ms2', 'sec3', 'mult', 'mult0', 'mult1', 'mib', 'mib_raw', 'mb', 'mb_raw', 'kib', 'int', 'pct1']
     capsule: constr(pattern=r'^[0-9a-f]{8}$', strict=True) | None = None
+    meta_path: constr(min_length=1, strict=True) | None = None
     cell: CellSelector | None = None
     numerator: CellSelector | None = None
     denominator: CellSelector | None = None
@@ -139,19 +140,20 @@ class Block(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    type: Literal['paragraph', 'heading', 'figure', 'generated_svg', 'callout', 'csv_table', 'explorer_mount', 'scenario_mount', 'expand', 'errata', 'capsules_verification', 'code_block']
+    type: Literal['paragraph', 'bullets', 'heading', 'figure', 'generated_svg', 'callout', 'csv_table', 'explorer_mount', 'scenario_mount', 'expand', 'errata', 'capsules_verification', 'code_block']
     html: StrictStr | None = None
+    items: list[constr(min_length=1, strict=True)] | None = Field(None, min_length=1)
     text: StrictStr | None = None
     title: StrictStr | None = None
     tone: Literal['accent', 'emerald', 'amber'] | None = None
     src: StrictStr | None = None
     alt: StrictStr | None = None
     caption: StrictStr | None = None
-    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe', 'contribeross_graph_schema', 'contribeross_surfaces', 'contribeross_dag_audit'] | None = (
+    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe', 'contribeross_graph_schema', 'contribeross_surfaces', 'contribeross_dag_audit', 'bluesky_rg_scaling', 'bluesky_rss_tax', 'clickbench_s3_rg_cliff', 'clickbench_q23_engine_gap'] | None = (
         None
     )
     filename: StrictStr | None = None
-    table_kind: Literal['generic', 'variant_read_summary', 'variant_write_matrix', 'variant_fsync_check', 'variant_rg_read_sweep', 'variant_rg_write_sweep', 'quack_head_to_head', 'quack_execution_modes', 'quack_thread_probe', 'quack_selectivity'] | None = (
+    table_kind: Literal['generic', 'variant_read_summary', 'variant_write_matrix', 'variant_fsync_check', 'variant_rg_read_sweep', 'variant_rg_write_sweep', 'quack_head_to_head', 'quack_execution_modes', 'quack_thread_probe', 'quack_selectivity', 'bluesky_16m_summary', 'bluesky_physical_audit', 'clickbench_16m_s3_summary', 'clickbench_physical_audit'] | None = (
         None
     )
     columns: list[GenericTableColumn] | None = None
@@ -205,6 +207,7 @@ class ExplorerSeries(BaseModel):
     capsule: constr(pattern=r'^[0-9a-f]{8}$', strict=True)
     engine: constr(min_length=1, strict=True)
     ignore_axes: list[StrictStr] | None = None
+    partition_template: constr(min_length=1, strict=True) | None = None
 
 
 class ExplorerRatio(BaseModel):

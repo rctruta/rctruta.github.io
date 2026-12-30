@@ -38,6 +38,8 @@ class TestReleaseArtifacts(unittest.TestCase):
             self.assertTrue((target / 'studies.html').is_file())
             self.assertTrue((target / 'studies/index.html').is_file())
             self.assertTrue((target / 'studies/study.js').is_file())
+            self.assertTrue((target / 'studies/bluesky-row-group-scaling/index.html').is_file())
+            self.assertTrue((target / 'studies/clickbench-parquet-vs-lance/index.html').is_file())
             self.assertTrue((target / 'studies/parquet-variant/index.html').is_file())
             self.assertTrue((target / 'studies/quack-protocol/index.html').is_file())
             self.assertTrue((target / 'studies/contribeross-manual/index.html').is_file())

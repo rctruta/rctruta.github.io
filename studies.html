@@ -47,6 +47,7 @@
 </div></nav>
 
 <nav class="subnav" id="top" data-pagefind-ignore><div class="wrap">
+<a href="#sql-cloud-storage" data-tip="sqlbenchdag">SQL &amp; Cloud Storage</a>
 <a href="#field-manuals" data-tip="contribeross">Field Manuals</a>
 <a href="#sql-storage" data-tip="sqlbenchdag">SQL &amp; Storage</a>
 </div></nav>
@@ -64,6 +65,69 @@
   </div>
 </header>
 
+
+<section class="studies-cat">
+  <div class="wrap">
+    <div class="studies-cat-head">
+      <h2 id="sql-cloud-storage">SQL &amp; Cloud Storage</h2>
+      <div class="studies-pkg-list">
+        
+        <span class="studies-pkg-pill">sqlbenchdag</span>
+        
+      </div>
+    </div>
+
+    <div class="study-grid">
+      
+      <article class="study-card">
+        <div class="study-card-top">
+          <span class="studies-eyebrow">sqlbenchdag · Study 04 · December 2026</span>
+          <span class="studies-pkg-pill">sqlbenchdag</span>
+        </div>
+        <h3><a href="studies/clickbench-parquet-vs-lance/index.html">ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2</a></h3>
+        <dl class="study-triad-mini">
+          <div><dt>Hypothesis</dt><dd>On wide 105-column real web analytics tables over same-region AWS S3, Lance v2.2 outperforms Parquet on selective queries and wide SELECT * hydration, while Parquet row-group sizing produces only modest differences.</dd></div>
+          <div><dt>What Was Observed</dt><dd>On 16M-row same-region S3, tuning Parquet from rg64k (3,232.6 KiB Thrift footer) to rg1m (227.4 KiB footer) speeds DataFusion 56 up 6.49× on Q1 (831.7 ms → 128.1 ms), 4.31× on Q9, 7.05× on Q19, and 1.77× on Q20 — while cold NVMe stays flat (89.3 ms vs. 81.5 ms). Lance writes 5× faster (9.46 s vs. 48.04 s) and wins cold-open Init (109.9 ms).</dd></div>
+          <div><dt>What Was Falsified / Bounded</dt><dd>Lance v2.2 does NOT beat tuned rg1m Parquet on S3: against untuned rg64k DataFusion, Lance looks 4.78× faster on Q1, yet tuned rg1m DataFusion beats Lance on Q1 (128.1 ms vs. 173.9 ms), Q19 (104.4 ms vs. 189.7 ms), and Q20 (721.0 ms vs. 759.4 ms) at half the disk size (1,481.8 MiB vs. 3,134.0 MiB). On 105-col SELECT * (Q23), DuckDB 2.0 beats both DataFusion and Lance by 7×–10× (473.4 ms vs. 4.97 s / 3.94 s).</dd></div>
+        </dl>
+        <div class="study-card-chips">
+          
+          <span class="matrix-chip"><strong>280</strong> cells (2 arms × 4 scales × 5 queries × 7 lanes · 1,120 runs)</span>
+          
+        </div>
+        <div class="study-card-foot">
+          <a class="btn-study-primary" href="studies/clickbench-parquet-vs-lance/index.html">Open interactive study &rarr;</a>
+          
+          <span class="seal-pill">1 sealed capsules</span>
+        </div>
+      </article>
+      
+      <article class="study-card">
+        <div class="study-card-top">
+          <span class="studies-eyebrow">sqlbenchdag · Study 03 · December 2026</span>
+          <span class="studies-pkg-pill">sqlbenchdag</span>
+        </div>
+        <h3><a href="studies/bluesky-row-group-scaling/index.html">Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3</a></h3>
+        <dl class="study-triad-mini">
+          <div><dt>Hypothesis</dt><dd>Scaling from 1M to 16M real Bluesky Variant rows restores multi-core parallelism for 1M-row Parquet row groups (rg1m) on an 8-core host, turning rg1m from a 1M-row cliff into a clear cloud S3 winner.</dd></div>
+          <div><dt>What Was Observed</dt><dd>At 1M rows, rg1m creates a 6.64× S3 cliff on dfv (222.0 ms vs. 1.47 s); at 8M rows (8 RGs = 1 per core), rg1m wins all 3 dfv S3 queries. At 16M cold NVMe, rg256k (62 RGs) wins every dfv query (1.90 s–1.89 s) at roughly half rg1m&#39;s Peak RSS (752 MB vs. 1,361 MB).</dd></div>
+          <div><dt>What Was Falsified / Bounded</dt><dd>rg1m does NOT eliminate S3 overhead on shredded Variant today: EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and DataSourceExec scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending datafusion-variant#203 / PR #225. Meanwhile rg1m spikes dfv Peak RSS 2.62×, and DuckDB httpfs adds ~1.95 GB RSS moving from NVMe to S3.</dd></div>
+        </dl>
+        <div class="study-card-chips">
+          
+          <span class="matrix-chip"><strong>144</strong> cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines · 576 runs)</span>
+          
+        </div>
+        <div class="study-card-foot">
+          <a class="btn-study-primary" href="studies/bluesky-row-group-scaling/index.html">Open interactive study &rarr;</a>
+          
+          <span class="seal-pill">1 sealed capsules</span>
+        </div>
+      </article>
+      
+    </div>
+  </div>
+</section>
 
 <section class="studies-cat">
   <div class="wrap">

@@ -471,7 +471,7 @@ chapters:
       - type: callout
         tone: emerald
         title: "What this study does NOT claim:"
-        html: "All six capsules ran on one local NVMe machine (Apple Silicon arm64, 8 cores, 16 GB RAM, 3 replications per cell) over 1M Bluesky rows with process-cold engine startups and warm macOS OS page cache. Local NVMe hides cloud object-store HTTP Range-GET RTTs and wide-schema Thrift footer downloads — variables isolated separately in the Cloud Object-Store Cliff study."
+        html: "All six capsules ran on one local NVMe machine (Apple Silicon arm64, 8 cores, 16 GB RAM, 3 replications per cell) over 1M Bluesky rows with process-cold engine startups and warm macOS OS page cache. Multi-million-row cold NVMe and real same-region AWS S3 behavior are measured separately in <a href=\"../bluesky-row-group-scaling/index.html\">Study 03 (Bluesky 16M)</a> and <a href=\"../clickbench-parquet-vs-lance/index.html\">Study 04 (ClickBench 16M)</a>."
 
 explorers:
   - id: variant-read-explorer
