@@ -79,3 +79,20 @@ class TestSitePipeline(unittest.TestCase):
         self.assertFalse(_is_github_url("https://evil.example/github.com/rctruta/repo"))
         self.assertFalse(_is_github_url("http://github.com/rctruta/repo"))
         self.assertFalse(_is_github_url("https://github.com/"))
+
+    def test_featured_card_live_demo_link_rendered(self):
+        """Verify featured projects with a Live Demo link render it on index.html."""
+        import re
+        from urllib.parse import urlparse
+
+        index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+        matches = re.findall(r'<a href="([^"]+)" target="_blank" rel="noopener">Live demo &rarr;</a>', index_html)
+        self.assertGreaterEqual(len(matches), 1, "Expected at least one Live demo link on index.html")
+        parsed_links = [urlparse(u) for u in matches]
+        self.assertTrue(
+            any(
+                p.scheme == "https" and p.hostname == "rctruta.github.io" and p.path == "/ashby-location-filter/"
+                for p in parsed_links
+            ),
+            f"Expected ashby-location-filter Live demo link in {matches!r}",
+        )

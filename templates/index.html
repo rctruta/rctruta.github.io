@@ -110,6 +110,9 @@
       {% endif %}
 
       <div class="cs-foot">
+        {% if card.demo_url %}
+        <a href="{{ card.demo_url }}" target="_blank" rel="noopener">Live demo &rarr;</a>
+        {% endif %}
         {% if card.study_url %}
         <a href="{{ card.study_url }}">{{ 'Interactive manual' if card.study_kind == 'manual' else 'Interactive study' }} &rarr;</a>
         {% endif %}
