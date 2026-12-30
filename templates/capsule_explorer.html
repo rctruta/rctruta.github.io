@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capsule Explorer (benchplot) — {{ site.author.name }}</title>
+  <meta name="description" content="Interactive SQLBenchDAG capsule catalog powered by benchplot: slice, plot across any axis or metric, copy permalinks, and download provenance-tagged SVG/CSV charts.">
+  <link rel="canonical" href="{{ explorer.canonical_url }}">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ explorer.canonical_url }}">
+  <meta property="og:title" content="SQLBenchDAG Capsule Explorer (benchplot)">
+  <meta property="og:description" content="Slice, plot, and export SHA-256 sealed benchmark capsules across engines, scales, row groups, and storage regimes.">
+  <meta property="og:image" content="{{ explorer.og_image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../study.css?v={{ explorer.css_v }}">
+  <link rel="stylesheet" href="explorer.css?v={{ explorer.exp_css_v }}">
+  <script src="../study.js?v={{ explorer.js_v }}" defer></script>
+  <script type="module" src="../benchplot.js?v={{ explorer.bp_v }}"></script>
+  <script type="module" src="explorer.js?v={{ explorer.exp_js_v }}"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to capsule explorer</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">{{ site.author.name }}</a>
+    <nav class="top-nav" aria-label="Site">
+      {% for nav in navigation %}
+      <a href="../../{{ nav.href }}"{% if nav.id == 'studies' %} class="here"{% endif %} data-tip="{{ nav.description }}">{{ nav.label }}</a>
+      {% endfor %}
+      <button type="button" class="searchbtn" aria-label="{{ site.search_label }}" data-tip="{{ site.search_label }}" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="exp-hero wrap">
+    <div class="eyebrow">sqlbenchdag · benchplot · Interactive Capsule Catalog</div>
+    <h1>SQLBenchDAG Capsule Explorer<span class="period">.</span></h1>
+    <p class="hero-lead">
+      Select any SHA-256 sealed benchmark capsule below — or upload your own tidy CSV/JSON — to slice parameters, switch X-axes and metrics (Execution Time, Cold Open, Peak RSS), copy capsule-aware permalinks, and download provenance-tagged SVG/CSV artifacts.
+    </p>
+    <div class="exp-hero-actions">
+      <a class="btn-secondary" href="../../studies.html">&larr; Back to Empirical Studies</a>
+      <a class="btn-secondary" href="https://github.com/rctruta/benchplot" target="_blank" rel="noopener">benchplot Source &nearr;</a>
+      <a class="btn-secondary" href="https://github.com/rctruta/sql-benchmarks-dagster" target="_blank" rel="noopener">sqlbenchdag Capsules &nearr;</a>
+      <label class="btn-primary exp-upload-label" for="exp-file-input">Load Local CSV / JSON&hellip;</label>
+      <input id="exp-file-input" type="file" accept=".csv,.json" class="sr-only">
+    </div>
+  </section>
+
+  <section class="wrap exp-catalog-section" aria-label="Capsule selector">
+    <div class="exp-filter-bar">
+      <input type="search" id="exp-search" class="exp-search" placeholder="Filter capsules by ID, dataset, engine, or tag (e.g. 47cc581c, s3, lance, duckdb)…" aria-label="Filter capsules">
+      <div class="exp-tag-pills" id="exp-tag-pills" role="group" aria-label="Filter by tag"></div>
+    </div>
+
+    <div class="exp-cards" id="exp-cards" role="list">
+      {% for item in explorer.catalog.cubes %}
+      <article class="exp-card" role="listitem" data-cube-id="{{ item.cube_id }}">
+        <div class="exp-card-top">
+          <button type="button" class="exp-card-select" data-select-cube="{{ item.cube_id }}">
+            <span class="exp-cube-id">{{ item.cube_id }}</span>
+            <span class="exp-card-title">{{ item.title }}</span>
+          </button>
+        </div>
+        <div class="exp-card-meta">
+          <span><strong>{{ item.record_count }}</strong> cells</span>
+          <span>&middot; {{ item.series|length }} series</span>
+          <span>&middot; {{ item.metrics|join(', ') }}</span>
+        </div>
+        <div class="exp-card-links">
+          {% if item.source_uri %}<a href="{{ item.source_uri }}" target="_blank" rel="noopener">Source Capsule &nearr;</a>{% endif %}
+          {% if item.study_slug %}<a href="../{{ item.study_slug }}/index.html">Read Study &rarr;</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="wrap exp-stage-section" aria-label="Interactive benchplot workspace">
+    <div class="exp-status-bar" id="exp-status" aria-live="polite">Loading capsule catalog&hellip;</div>
+    <bench-plot id="capsule-benchplot" sync-hash></bench-plot>
+  </section>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Catalog generated deterministically by <code>tools/build_studies.py</code> from bundled SHA-256 sealed capsules and rendered by <a href="https://github.com/rctruta/benchplot" target="_blank" rel="noopener"><code>benchplot</code></a>.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;2026 {{ site.author.name }}
+      &middot; <a href="{{ site.copyright_license_url }}" rel="license">{{ site.copyright_license }}</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="catalog-data" type="application/json">{{ explorer.catalog_json|safe }}</script>
+</body>
+</html>

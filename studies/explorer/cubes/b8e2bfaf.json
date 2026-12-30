@@ -1,0 +1,306 @@
+{
+  "context_notes": {
+    "scale=large": {
+      "code": "-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;",
+      "label": "10,000,000 rows \u00b7 12-row GROUP BY output"
+    },
+    "scale=medium": {
+      "code": "-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;",
+      "label": "1,000,000 rows \u00b7 12-row GROUP BY output"
+    },
+    "scale=small": {
+      "code": "-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;",
+      "label": "100,000 rows \u00b7 12-row GROUP BY output"
+    },
+    "scale=tiny": {
+      "code": "-- analytical_wall.sql (DuckDB)\nSELECT\n    region,\n    category,\n    COUNT(*) as transaction_count,\n    ROUND(SUM(price * quantity * (1 - discount)), 2) as net_revenue,\n    ROUND(AVG(price * quantity * (1 - discount)), 2) as avg_transaction_value,\n    ROUND(SUM(CASE WHEN discount > 0.15 THEN price * quantity ELSE 0 END) / SUM(price * quantity + 0.00001) * 100, 2) as high_discount_impact_pct\nFROM\n    {{ analytical_data_table }}\nGROUP BY\n    region,\n    category\nORDER BY\n    net_revenue DESC;",
+      "label": "1,000 rows \u00b7 12-row GROUP BY output"
+    }
+  },
+  "default_chart": "auto",
+  "default_x": "scale",
+  "dimensions": [
+    {
+      "default": "large",
+      "key": "scale",
+      "label": "Table Size (analytical_data)",
+      "labels": {
+        "large": "10M rows (large)",
+        "medium": "1M rows (medium)",
+        "small": "100K rows (small)",
+        "tiny": "1K rows (tiny)"
+      },
+      "ordered": true,
+      "values": [
+        "tiny",
+        "small",
+        "medium",
+        "large"
+      ]
+    }
+  ],
+  "meta": {
+    "cube_id": "b8e2bfaf",
+    "dataset": "Declarative synthetic sales transactions (seeded deterministic generator)",
+    "host": "Apple Silicon arm64 (8 cores, 16 GB RAM) \u00b7 Local loopback client-server vs. in-process DuckDB (PostgreSQL carries macOS Docker-VM tax)",
+    "seal_sha256": "d86a363fc658be5f610dc286e09ea93deaef2ebeadf65cb8c0b06d59106b1c33",
+    "slug": "quack-scale",
+    "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf",
+    "study_id": "study-01",
+    "tags": [
+      "sqlbenchdag",
+      "duckdb",
+      "quack",
+      "postgres"
+    ]
+  },
+  "metrics": [
+    {
+      "decimals": 3,
+      "default": true,
+      "direction": "lower_is_better",
+      "key": "duration",
+      "label": "Execution Time",
+      "unit": "s"
+    }
+  ],
+  "records": [
+    {
+      "dims": {
+        "scale": "tiny"
+      },
+      "series": "duckdb",
+      "values": {
+        "duration": {
+          "max": 0.003275156021118164,
+          "min": 0.0022830963134765625,
+          "value": 0.002557
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "tiny"
+      },
+      "series": "quack_pushdown",
+      "values": {
+        "duration": {
+          "max": 0.006103992462158203,
+          "min": 0.005739927291870117,
+          "value": 0.005957
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "tiny"
+      },
+      "series": "quack_attach",
+      "values": {
+        "duration": {
+          "max": 0.0049610137939453125,
+          "min": 0.0037670135498046875,
+          "value": 0.004035
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "tiny"
+      },
+      "series": "postgres",
+      "values": {
+        "duration": {
+          "max": 0.006453990936279297,
+          "min": 0.004449129104614258,
+          "value": 0.005631
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "small"
+      },
+      "series": "duckdb",
+      "values": {
+        "duration": {
+          "max": 0.008103132247924805,
+          "min": 0.007021903991699219,
+          "value": 0.007478
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "small"
+      },
+      "series": "quack_pushdown",
+      "values": {
+        "duration": {
+          "max": 0.015273094177246094,
+          "min": 0.014284133911132812,
+          "value": 0.014861
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "small"
+      },
+      "series": "quack_attach",
+      "values": {
+        "duration": {
+          "max": 0.02089095115661621,
+          "min": 0.018445968627929688,
+          "value": 0.019557
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "small"
+      },
+      "series": "postgres",
+      "values": {
+        "duration": {
+          "max": 0.07335782051086426,
+          "min": 0.062229156494140625,
+          "value": 0.067042
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "medium"
+      },
+      "series": "duckdb",
+      "values": {
+        "duration": {
+          "max": 0.017311811447143555,
+          "min": 0.011593818664550781,
+          "value": 0.014141
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "medium"
+      },
+      "series": "quack_pushdown",
+      "values": {
+        "duration": {
+          "max": 0.02682971954345703,
+          "min": 0.023714065551757812,
+          "value": 0.0246
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "medium"
+      },
+      "series": "quack_attach",
+      "values": {
+        "duration": {
+          "max": 0.06826996803283691,
+          "min": 0.06484293937683105,
+          "value": 0.0658
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "medium"
+      },
+      "series": "postgres",
+      "values": {
+        "duration": {
+          "max": 0.21146607398986816,
+          "min": 0.15052294731140137,
+          "value": 0.173673
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "large"
+      },
+      "series": "duckdb",
+      "values": {
+        "duration": {
+          "max": 0.10076189041137695,
+          "min": 0.07581782341003418,
+          "value": 0.082233
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "large"
+      },
+      "series": "quack_pushdown",
+      "values": {
+        "duration": {
+          "max": 0.18012285232543945,
+          "min": 0.14393186569213867,
+          "value": 0.159211
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "large"
+      },
+      "series": "quack_attach",
+      "values": {
+        "duration": {
+          "max": 0.8564658164978027,
+          "min": 0.7452220916748047,
+          "value": 0.778829
+        }
+      }
+    },
+    {
+      "dims": {
+        "scale": "large"
+      },
+      "series": "postgres",
+      "values": {
+        "duration": {
+          "max": 2.166341781616211,
+          "min": 1.958620309829712,
+          "value": 2.04922
+        }
+      }
+    }
+  ],
+  "schema_version": "1.0",
+  "series": [
+    {
+      "color": "#047857",
+      "constant_over": [],
+      "id": "duckdb",
+      "label": "DuckDB 1.5.3 (in-process floor)"
+    },
+    {
+      "color": "#1c5d99",
+      "constant_over": [],
+      "id": "quack_pushdown",
+      "label": "Quack (pushdown mode)"
+    },
+    {
+      "color": "#b45309",
+      "constant_over": [],
+      "id": "quack_attach",
+      "label": "Quack (attach mode)"
+    },
+    {
+      "color": "#4f46e5",
+      "constant_over": [],
+      "id": "postgres",
+      "label": "PostgreSQL (macOS Docker)"
+    }
+  ],
+  "subtitle": "Capsule b8e2bfaf \u00b7 16 verified cells \u00b7 sqlbenchdag",
+  "title": "Execution Modes & Postgres Head-to-Head Explorer"
+}

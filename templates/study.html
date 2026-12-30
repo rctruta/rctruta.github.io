@@ -22,7 +22,8 @@
   <meta name="twitter:description" content="{{ study.description }}">
   <meta name="twitter:image" content="{{ study.og_image }}">
   <link rel="stylesheet" href="../study.css?v={{ study.css_v }}">
-  <script src="../study.js?v={{ study.js_v }}" defer></script>
+  <script src="../study.js?v={{ study.js_v }}" defer></script>{% if study.bp_v %}
+  <script type="module" src="../benchplot.js?v={{ study.bp_v }}"></script>{% endif %}
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to study</a>

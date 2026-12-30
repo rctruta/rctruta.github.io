@@ -18,6 +18,18 @@ TOOLS_DIR = ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+from benchplot_schema import (  # noqa: E402
+    BenchPlotCatalog,
+    BenchPlotCube,
+    CatalogEntry,
+    ContextNote,
+    CubeMeta,
+    CubeRecord,
+    DimensionSpec,
+    MetricPoint,
+    MetricSpec,
+    SeriesSpec,
+)
 from config_loader import load_config  # noqa: E402
 from contracts import ContractError, parse_yaml, read_document, schema_validate  # noqa: E402
 from page import AUTHOR, SITE_IMAGE, SITE_URL, render_template, slug as slugify, when as fmt_month_year  # noqa: E402
@@ -1450,6 +1462,15 @@ def _render_block(
         eid = block["explorer_id"]
         if eid not in explorers_by_id:
             raise ContractError(f"{src_label}: unknown explorer_id {eid!r}")
+        bp_cube = (explorers_by_id[eid] or {}).get("_benchplot_cube")
+        if bp_cube is not None:
+            cube_json = json.dumps(bp_cube, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
+            return (
+                f'<div class="benchplot-host" id="{html.escape(eid, quote=True)}">'
+                f'<bench-plot data-explorer-id="{html.escape(eid, quote=True)}" sync-hash>'
+                f'<script type="application/json">{cube_json}</script>'
+                "</bench-plot></div>"
+            )
         return (
             f'<div class="explorer" id="{html.escape(eid, quote=True)}" data-explorer-id="{html.escape(eid, quote=True)}">'
             '  <div class="explorer-controls" data-controls></div>'
@@ -1602,6 +1623,214 @@ def _render_block(
         return intro + table_html + verify_html + seals_drawer
 
     raise ContractError(f"Unsupported block type {btype!r}")
+
+
+TONE_TO_HEX = {
+    "accent": "#1c5d99",
+    "amber": "#b45309",
+    "emerald": "#047857",
+    "indigo": "#4f46e5",
+    "slate": "#475569",
+}
+ORDERED_DIM_KEYS = {"scale", "rg", "row_group", "selectivity", "threads"}
+
+
+def _clean_slug_token(raw: str) -> str:
+    chars = [ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in raw.lower()]
+    s = "".join(chars).strip("_-")
+    return s[:60] if len(s) >= 2 else "cube"
+
+
+def _parse_optional_float(raw: str | None) -> float | None:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    if not s or s.lower() == "none":
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _build_benchplot_cube(
+    spec: dict[str, Any],
+    exp_spec: dict[str, Any],
+    data_dir: pathlib.Path,
+    capsule_rows: dict[str, list[dict[str, str]]],
+    capsule_seals: dict[str, str],
+) -> dict[str, Any]:
+    """Compile a frozen Pydantic-validated BenchPlotCube from a study explorer spec & sealed CSVs."""
+    axes = exp_spec["axes"]
+    part_tpl = exp_spec.get("partition_template")
+    query_axis = exp_spec.get("query_axis")
+    axis_keys = [a["key"] for a in axes]
+
+    primary_cid = exp_spec["series"][0]["capsule"]
+    cap_by_id = {c["id"]: c for c in spec["capsules"]}
+    primary_cap = cap_by_id.get(primary_cid, {})
+
+    combos: list[dict[str, str]] = [{}]
+    for a in axes:
+        combos = [{**c, a["key"]: v} for c in combos for v in a["values"]]
+
+    # Detect constant_over per series (explicit ignore_axes OR omitted axis placeholder in series partition_template)
+    series_const_map: dict[str, list[str]] = {}
+    for s in exp_spec["series"]:
+        const_dims = list(s.get("ignore_axes", []))
+        s_tpl = s.get("partition_template", part_tpl)
+        if part_tpl and s_tpl and s_tpl != part_tpl:
+            for ak in axis_keys:
+                if f"{{{ak}}}" in part_tpl and f"{{{ak}}}" not in s_tpl and ak not in const_dims:
+                    const_dims.append(ak)
+        series_const_map[s["id"]] = const_dims
+
+    has_init = False
+    has_rss = False
+    raw_records: list[tuple[dict[str, str], str, dict[str, MetricPoint]]] = []
+    seen_rec_keys: set[tuple[str, tuple[tuple[str, str], ...]]] = set()
+
+    for combo in combos:
+        for s in exp_spec["series"]:
+            cid = s["capsule"]
+            eng = s["engine"]
+            const_dims = set(series_const_map[s["id"]])
+            ignored = set(s.get("ignore_axes", []))
+            want_q = combo[query_axis] if (query_axis and query_axis not in ignored) else None
+            s_tpl = s.get("partition_template", part_tpl)
+            if s_tpl and not any(f"{{{ig}}}" in s_tpl for ig in ignored):
+                want_part: str | None = s_tpl.format_map(combo)
+            else:
+                want_part = None
+
+            matches = [
+                row
+                for row in capsule_rows[cid]
+                if row.get("Engine") == eng
+                and (want_part is None or row.get("Partition") == want_part)
+                and (want_q is None or row.get("_query") == want_q.lower())
+            ]
+            if len(matches) != 1:
+                continue
+            m = matches[0]
+            dur = _parse_optional_float(m.get("Duration"))
+            if dur is None:
+                continue
+
+            rec_dims = {k: combo[k] for k in axis_keys if k not in const_dims}
+            dedup_key = (s["id"], tuple(sorted(rec_dims.items())))
+            if dedup_key in seen_rec_keys:
+                continue
+            seen_rec_keys.add(dedup_key)
+
+            pts: dict[str, MetricPoint] = {
+                "duration": MetricPoint(
+                    value=round(dur, 6),
+                    min=_parse_optional_float(m.get("Duration_Min")),
+                    max=_parse_optional_float(m.get("Duration_Max")),
+                )
+            }
+            init_v = _parse_optional_float(m.get("Init_Seconds"))
+            if init_v is not None:
+                has_init = True
+                pts["init"] = MetricPoint(value=round(init_v, 6))
+            rss_v = _parse_optional_float(m.get("Peak_RSS_MB"))
+            if rss_v is not None:
+                has_rss = True
+                pts["rss"] = MetricPoint(value=round(rss_v, 2))
+
+            raw_records.append((rec_dims, s["id"], pts))
+
+    metrics_specs = [
+        MetricSpec(key="duration", label="Execution Time", unit="s", decimals=3, default=True),
+    ]
+    if has_init:
+        metrics_specs.append(MetricSpec(key="init", label="Cold Open / Init", unit="s", decimals=3))
+    if has_rss:
+        metrics_specs.append(MetricSpec(key="rss", label="Peak Memory (RSS)", unit="MB", decimals=0))
+
+    dim_specs = [
+        DimensionSpec(
+            key=a["key"],
+            label=a["label"],
+            ordered=a["key"] in ORDERED_DIM_KEYS,
+            values=list(a["values"]),
+            labels=dict(a.get("labels", {})),
+            default=a.get("default"),
+        )
+        for a in axes
+    ]
+
+    series_specs = []
+    for s in exp_spec["series"]:
+        const_dims = series_const_map[s["id"]]
+        const_note = None
+        if const_dims:
+            if s["id"] == "lance" and "rg" in const_dims:
+                const_note = "constant baseline — Lance v2.2 uses 1M-row fragments (no Parquet RG knob)"
+            else:
+                const_note = f"constant baseline — independent of {', '.join(const_dims)}"
+        series_specs.append(
+            SeriesSpec(
+                id=s["id"],
+                label=s["label"],
+                color=TONE_TO_HEX.get(s.get("tone", "accent"), "#1c5d99"),
+                constant_over=const_dims,
+                constant_note=const_note,
+            )
+        )
+
+    context_notes: dict[str, ContextNote] = {}
+    ctx_axis = exp_spec.get("context_axis")
+    q_titles = exp_spec.get("query_titles", {})
+    q_files = exp_spec.get("query_files", {})
+    if ctx_axis:
+        for key in sorted(set(q_titles) | set(q_files)):
+            sql_text = None
+            if key in q_files:
+                sql_text = _safe_under(data_dir, q_files[key]).read_text(encoding="utf-8").strip()
+            context_notes[f"{ctx_axis}={key}"] = ContextNote(
+                label=q_titles.get(key, key.upper()),
+                code=sql_text,
+            )
+
+    default_x = exp_spec.get("trend_axis")
+    if default_x not in axis_keys:
+        ordered_multi = next((d.key for d in dim_specs if d.ordered and len(d.values) >= 2), None)
+        default_x = ordered_multi or axis_keys[0]
+
+    dp = spec.get("dataset_profile") or {}
+    tags_set: list[str] = []
+    for candidate in (
+        spec.get("package", "").lower(),
+        *[s["id"].lower().split("_")[0] for s in exp_spec["series"]],
+        *[v.lower().split("_")[0] for a in axes if a["key"] == "arm" for v in a["values"]],
+    ):
+        if candidate and candidate not in tags_set:
+            tags_set.append(candidate)
+
+    cube = BenchPlotCube(
+        meta=CubeMeta(
+            cube_id=primary_cid,
+            slug=_clean_slug_token(exp_spec["id"].replace("-explorer", "")),
+            study_id=f"study-{spec['number']:02d}",
+            dataset=dp.get("dataset_label"),
+            host=dp.get("host_and_regimes"),
+            seal_sha256=capsule_seals.get(primary_cid),
+            source_uri=primary_cap.get("repo_url"),
+            tags=tags_set,
+        ),
+        title=exp_spec["title"],
+        subtitle=f"Capsule {primary_cid} · {len(raw_records)} verified cells · {spec['package']}",
+        default_x=default_x,
+        default_chart="auto",
+        dimensions=dim_specs,
+        series=series_specs,
+        metrics=metrics_specs,
+        records=[CubeRecord(dims=d, series=sid, values=pts) for d, sid, pts in raw_records],
+        context_notes=context_notes,
+    )
+    return cube.model_dump(exclude_none=True)
 
 
 def _build_explorer_payload(
@@ -1823,6 +2052,7 @@ def build_study(
     articles_by_work_id: dict[str, list[dict[str, Any]]],
     css_v: str,
     js_v: str,
+    bp_v: str,
 ) -> dict[str, Any]:
     slug = spec["slug"]
     studies_real = os.path.realpath(str(STUDIES_DIR))
@@ -1854,8 +2084,13 @@ def build_study(
     src_label = f"data/studies/{slug}.yaml"
 
     explorers_by_id: dict[str, dict[str, Any]] = {}
+    benchplot_cubes: list[dict[str, Any]] = []
     for exp_spec in spec.get("explorers", []):
-        explorers_by_id[exp_spec["id"]] = _build_explorer_payload(exp_spec, data_dir, capsule_rows)
+        payload = _build_explorer_payload(exp_spec, data_dir, capsule_rows)
+        cube_dict = _build_benchplot_cube(spec, exp_spec, data_dir, capsule_rows, capsule_seals)
+        payload["_benchplot_cube"] = cube_dict
+        explorers_by_id[exp_spec["id"]] = payload
+        benchplot_cubes.append(cube_dict)
 
     scenarios_by_id: dict[str, dict[str, Any]] = {}
     for sc_spec in spec.get("scenario_explorers", []):
@@ -2000,6 +2235,12 @@ def build_study(
     canonical_url = f"{site_url}/studies/{slug}/"
     og_image = _study_og_image(spec, site_url, SITE_IMAGE)
 
+    # Strip internal _benchplot_cube before serializing legacy study-data JSON (preserves strict parity tests)
+    explorers_public = {
+        eid: {k: v for k, v in payload.items() if k != "_benchplot_cube"}
+        for eid, payload in explorers_by_id.items()
+    }
+
     study_ctx = {
         "slug": slug,
         "kind": doc_kind,
@@ -2016,6 +2257,7 @@ def build_study(
         "og_image": og_image,
         "css_v": css_v,
         "js_v": js_v,
+        "bp_v": bp_v if benchplot_cubes else "",
         "title": _interp(spec["title"], metrics, src_label),
         "hero_title": _interp(spec["hero_title"], metrics, src_label),
         "description": _interp(spec["description"], metrics, src_label),
@@ -2033,7 +2275,7 @@ def build_study(
         "stats": stats,
         "toc_groups": toc_groups,
         "chapters": chapters_rendered,
-        "explorers_json": json.dumps(explorers_by_id, separators=(",", ":"), sort_keys=True).replace("</", "<\\/"),
+        "explorers_json": json.dumps(explorers_public, separators=(",", ":"), sort_keys=True).replace("</", "<\\/"),
         "scenarios_json": json.dumps(scenarios_by_id, separators=(",", ":"), sort_keys=True).replace("</", "<\\/")
         if scenarios_by_id
         else "",
@@ -2064,7 +2306,86 @@ def build_study(
         "capsule_count": len(study_ctx["capsules"]),
         "breakdown": breakdown,
         "articles": linked_articles,
+        "benchplot_cubes": benchplot_cubes,
     }
+
+
+def _build_capsule_explorer(
+    summaries: list[dict[str, Any]],
+    env: Environment,
+    site_config: dict[str, Any],
+    css_v: str,
+    js_v: str,
+    bp_v: str,
+) -> None:
+    """Generate /studies/explorer/index.html, catalog.json, and validated cube JSON files."""
+    exp_dir = STUDIES_DIR / "explorer"
+    cubes_dir = exp_dir / "cubes"
+    cubes_dir.mkdir(parents=True, exist_ok=True)
+
+    catalog_entries: list[CatalogEntry] = []
+    template_items: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for s in summaries:
+        for cube_dict in s.get("benchplot_cubes", []):
+            meta = cube_dict.get("meta") or {}
+            cid = meta.get("cube_id")
+            if not cid or cid in seen_ids:
+                continue
+            seen_ids.add(cid)
+            cube_filename = f"{cid}.json"
+            (cubes_dir / cube_filename).write_text(
+                json.dumps(cube_dict, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+            entry = CatalogEntry(
+                cube_id=cid,
+                slug=meta["slug"],
+                title=cube_dict["title"],
+                study_id=meta.get("study_id"),
+                dataset=meta.get("dataset"),
+                host=meta.get("host"),
+                seal_sha256=meta.get("seal_sha256"),
+                source_uri=meta.get("source_uri"),
+                cube_path=f"cubes/{cube_filename}",
+                dimensions=[d["key"] for d in cube_dict["dimensions"]],
+                series=[sr["id"] for sr in cube_dict["series"]],
+                metrics=[m["key"] for m in cube_dict["metrics"]],
+                record_count=len(cube_dict["records"]),
+                tags=meta.get("tags", []),
+            )
+            catalog_entries.append(entry)
+            item_dict = entry.model_dump(exclude_none=True)
+            item_dict["study_slug"] = s["slug"]
+            template_items.append(item_dict)
+
+    catalog = BenchPlotCatalog(cubes=catalog_entries)
+    catalog_dump = catalog.model_dump(exclude_none=True)
+    (exp_dir / "catalog.json").write_text(
+        json.dumps(catalog_dump, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+    exp_css_v = _file_version(exp_dir / "explorer.css")
+    exp_js_v = _file_version(exp_dir / "explorer.js")
+    site_url = SITE_URL.rstrip("/")
+    explorer_ctx = {
+        "canonical_url": f"{site_url}/studies/explorer/",
+        "og_image": SITE_IMAGE,
+        "css_v": css_v,
+        "js_v": js_v,
+        "bp_v": bp_v,
+        "exp_css_v": exp_css_v,
+        "exp_js_v": exp_js_v,
+        "catalog": {"cubes": template_items},
+        "catalog_json": json.dumps(catalog_dump, separators=(",", ":"), sort_keys=True).replace("</", "<\\/"),
+    }
+    html_out = env.get_template("capsule_explorer.html").render(
+        explorer=explorer_ctx,
+        site=site_config["site"],
+        navigation=site_config["navigation"],
+    )
+    html_clean = "\n".join(line.rstrip() for line in html_out.splitlines()) + "\n"
+    (exp_dir / "index.html").write_text(html_clean, encoding="utf-8")
 
 
 def _write_studies_redirect() -> None:
@@ -2103,6 +2424,7 @@ def _write_sitemap(site_config: dict[str, Any], summaries: list[dict[str, Any]])
         freq, prio = priorities.get(href, ("monthly", "0.7"))
         entries.append((f"{base}/{href}", freq, prio))
         if href == "studies.html":
+            entries.append((f"{base}/studies/explorer/", "weekly", "0.9"))
             for s in summaries:
                 entries.append((f"{base}/studies/{s['slug']}/", "monthly", "0.9"))
 
@@ -2136,10 +2458,12 @@ def main() -> None:
 
     css_v = _file_version(STUDIES_DIR / "study.css")
     js_v = _file_version(STUDIES_DIR / "study.js")
+    bp_v = _file_version(STUDIES_DIR / "benchplot.js")
     index_css_v = _file_version(STUDIES_DIR / "index.css")
 
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
-    summaries = [build_study(spec, env, site_config, articles_by_work_id, css_v, js_v) for spec in specs]
+    summaries = [build_study(spec, env, site_config, articles_by_work_id, css_v, js_v, bp_v) for spec in specs]
+    _build_capsule_explorer(summaries, env, site_config, css_v, js_v, bp_v)
 
     # Group studies by category while preserving newest-first order inside each category
     categories_map: dict[str, dict[str, Any]] = {}
