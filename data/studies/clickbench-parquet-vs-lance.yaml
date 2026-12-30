@@ -9,10 +9,18 @@ title: "ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2"
 hero_title: "ClickBench 16M: Parquet vs. Lance"
 description: "1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench hits rows (105 columns) on cold NVMe and same-region AWS S3."
 claim_summary:
-  hypothesis: "On wide 105-column real web analytics tables over same-region AWS S3, Lance v2.2 outperforms Parquet on selective queries and wide SELECT * hydration, while Parquet row-group sizing produces only modest differences."
-  observed: "On 16M-row same-region S3, tuning Parquet from rg64k (3,232.6 KiB Thrift footer) to rg1m (227.4 KiB footer) speeds DataFusion 56 up {df_q1_s3_cliff} on Q1 ({df_16m_rg64k_q1_s3} → {df_16m_rg1m_q1_s3}), {df_q9_s3_cliff} on Q9, {df_q19_s3_cliff} on Q19, and {df_q20_s3_cliff} on Q20 — while cold NVMe stays flat ({df_16m_rg64k_q1_nvme} vs. {df_16m_rg1m_q1_nvme}). Lance writes 5× faster ({lance_16m_write} vs. {pq_16m_rg1m_write}) and wins cold-open Init ({lance_16m_q1_s3_init})."
-  falsified: "Lance v2.2 does NOT beat tuned rg1m Parquet on S3: against untuned rg64k DataFusion, Lance looks {lance_vs_df64_q1} faster on Q1, yet tuned rg1m DataFusion beats Lance on Q1 ({df_16m_rg1m_q1_s3} vs. {lance_16m_q1_s3}), Q19 ({df_16m_rg1m_q19_s3} vs. {lance_16m_q19_s3}), and Q20 ({df_16m_rg1m_q20_s3} vs. {lance_16m_q20_s3}) at half the disk size ({pq_16m_rg1m_mib} vs. {lance_16m_mib}). On 105-col SELECT * (Q23), DuckDB 2.0 beats both DataFusion and Lance by 7×–10× ({ddb_16m_rg256k_q23_s3} vs. {df_16m_rg1m_q23_s3} / {lance_16m_q23_s3})."
-hero_lead: "EC2 NVMe vs. Same-Region S3 Series (Part 2 of 2). Across 1,120 cold ABBA runs on 16M real ClickBench hits rows (105 columns), Parquet's Thrift footer creates a {df_q1_s3_cliff}–{df_q19_s3_cliff} S3 cliff invisible on local NVMe — and on 105-column SELECT *, DuckDB 2.0 beats DataFusion 56 and Lance 15 by 7×–10× on byte-identical files."
+  hypothesis:
+    - "On wide 105-column web analytics tables over cloud S3, Lance v2.2 should outperform Parquet on both selective lookups and wide SELECT * scans."
+    - "Parquet row-group size should have only a modest effect compared to switching storage formats."
+  observed:
+    - "On 16M same-region S3, tuning Parquet rg64k (3,232.6 KiB footer) → rg1m (227.4 KiB footer) speeds DataFusion up {df_q1_s3_cliff} (Q1), {df_q9_s3_cliff} (Q9), {df_q19_s3_cliff} (Q19), and {df_q20_s3_cliff} (Q20)."
+    - "On cold local NVMe, the exact same Parquet files stay flat ({df_16m_rg64k_q1_nvme} vs. {df_16m_rg1m_q1_nvme} on Q1) — hiding the cloud cliff locally."
+    - "Lance v2.2 writes 5× faster ({lance_16m_write} vs. {pq_16m_rg1m_write}) and opens fastest on S3 ({lance_16m_q1_s3_init})."
+  falsified:
+    - "Lance v2.2 does NOT beat tuned rg1m Parquet on narrow S3 queries: tuned DataFusion beats Lance on Q1, Q19, and Q20 at half the disk size ({pq_16m_rg1m_mib} vs. {lance_16m_mib})."
+    - "Untuned rg64k Parquet makes Lance look {lance_vs_df64_q1} faster on Q1 — a classic footer-fragmentation trap."
+    - "On 105-column SELECT * (Q23), DuckDB 2.0 beats both DataFusion 56 and Lance 15 by 7×–10× ({ddb_16m_rg256k_q23_s3} vs. {df_16m_rg1m_q23_s3} / {lance_16m_q23_s3})."
+hero_lead: "Part 2 of our AWS cloud scaling series. On 16M real ClickBench web-analytics rows (105 columns), we compare Parquet row-group tuning against Lance v2.2 across DataFusion, DuckDB, and Lance on the exact same EC2 host — separating file format from query engine."
 
 hero_actions:
   - label: "Read the 2×2 design ↓"
@@ -44,8 +52,18 @@ hero_sql:
   caption: "On byte-identical 16M-row Parquet files over same-region S3, DuckDB 2.0 finishes Q23 in <strong>{ddb_16m_rg256k_q23_s3}</strong> (<code>rg256k</code>) / <strong>{ddb_16m_rg1m_q23_s3}</strong> (<code>rg1m</code>) — <strong>{q23_df_vs_ddb}</strong> faster than DataFusion 56 (<strong>{df_16m_rg1m_q23_s3}</strong>) and <strong>{q23_lance_vs_ddb}</strong> faster than Lance 15 (<strong>{lance_16m_q23_s3}</strong>)."
 
 matrix_breakdown:
-  - label: "cells (2 arms × 4 scales × 5 queries × 7 lanes · 1,120 runs)"
+  - label: "cells (2 arms × 4 scales × 5 queries × 7 lanes) × 4 reps = 1,120 runs"
     capsule: "47cc581c"
+
+dataset_profile:
+  real_data: true
+  dataset_label: "ClickHouse ClickBench hits (partitions hits_0..hits_15)"
+  source_url: "https://benchmark.clickhouse.com/"
+  row_scale: "1M, 4M, 8M, and 16M rows per dataset"
+  group_math: "At 16M rows: 245 RGs (rg64k) · 62 RGs (rg256k) · 16 RGs (rg1m) · 16 Lance frags"
+  schema_width: "105 real heterogeneous columns (ints, timestamps, UTF-8 URLs & titles)"
+  files_and_size: "12 Parquet files (80 MiB → 1.54 GiB, Zstd) + 4 Lance v2.2 datasets (166 MiB → 3.13 GiB)"
+  host_and_regimes: "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) · Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)"
 
 capsules:
   - id: "47cc581c"
@@ -247,6 +265,31 @@ chapters:
               - "<strong>Isolates Query Engine &amp; S3 Reader (<code>DataFusion 56</code> vs. <code>DuckDB 2.0</code> on byte-identical Parquet):</strong> Both read the exact same <code>.parquet</code> objects in the same S3 bucket, isolating execution operators, late materialization, and S3 range-read scheduling."
               - "<strong>Anti-Manipulation Column-Index Audit (0..104):</strong> The columns queried across Q1/Q9/Q19/Q20/Q23 sit scattered across the 105-column schema — <code>EventTime</code> (4), <code>RegionID</code> (8), <code>UserID</code> (9), <code>URL</code> (13), <code>ResolutionWidth</code> (20), and <code>AdvEngineID</code> (40), plus <code>Q23</code> reading all 105 columns — preventing leading-column layout bias."
       - type: expand
+        summary: "Why ClickBench & Why These 5 Queries? (Defending Against Cherry-Picking)"
+        badge: "Benchmark Design"
+        blocks:
+          - type: paragraph
+            html: "We used the official public <a href=\"https://benchmark.clickhouse.com/\" target=\"_blank\" rel=\"noopener\">ClickHouse ClickBench</a> <code>hits</code> dataset (real anonymized web-analytics traffic, <strong>105 heterogeneous columns</strong>) rather than a narrow synthetic table, because wide schemas are where Parquet metadata and storage-format differences actually show up in production."
+          - type: bullets
+            items:
+              - "<strong>Why 5 queries instead of all 43 ClickBench queries?</strong> Running all 43 queries across 2 storage regimes × 4 scales × 7 engine/layout lanes × 4 cold reps would take <strong>9,632 fresh-subprocess runs</strong> (~2.5+ hours on EC2), mostly repeating similar narrow aggregations. Instead, we selected <strong>5 orthogonal access archetypes</strong> — intentionally including queries where each format/engine could lose:"
+              - "<strong>Q1 (1-col selective integer count · col 40/105):</strong> Purest test of metadata/footer cost and single-column scan ceiling."
+              - "<strong>Q9 (4-col scatter + GROUP BY + COUNT DISTINCT · cols 8, 9, 20, 40/105):</strong> Multi-column scattered projection + hash aggregation."
+              - "<strong>Q19 (64-bit UserID point lookup · col 9/105):</strong> High-selectivity point filter testing min–max row-group/fragment pruning."
+              - "<strong>Q20 (UTF-8 URL LIKE '%google%' · col 13/105):</strong> Real variable-length string substring scan testing string compression and decoding."
+              - "<strong>Q23 (SELECT * all 105 columns + LIKE + Top-10 sort):</strong> Honest full-width row hydration — deliberately included so narrow-projection winners could not hide a wide-materialization cliff (and indeed, Q23 flipped DataFusion's row-group winner and exposed DuckDB's 7×–10× engine lead)."
+      - type: expand
+        summary: "How a Parquet File Works: Row Groups & the Thrift Footer (Plain-English Primer)"
+        badge: "Parquet 101"
+        blocks:
+          - type: paragraph
+            html: "Why did changing only the Parquet row-group knob speed up same-region S3 queries by <strong>{df_q1_s3_cliff}–{df_q19_s3_cliff}</strong> while local NVMe barely moved? Two mechanics of the Apache Parquet format explain it:"
+          - type: bullets
+            items:
+              - "<strong>1. Row Groups × Columns = Metadata Explosion:</strong> A Parquet file divides rows into horizontal <em>row groups</em>, storing each column contiguously inside every group. At the end of the file sits the <strong>Thrift footer</strong> — a binary table of contents (serialized with Apache Thrift) holding byte offsets, sizes, and min/max statistics for <em>every (row group × column)</em> chunk."
+              - "<strong>2. Concrete math on 16M ClickBench (105 columns):</strong> With <code>rg64k</code>, 16M rows produce <strong>245 row groups × 105 columns = 25,725 chunk entries</strong> — inflating the Thrift footer to <strong>{pq_16m_rg64k_footer}</strong> (3.16 MiB). With <code>rg1m</code>, 16 row groups × 105 columns = <strong>1,680 entries</strong> — shrinking the footer 14× to <strong>{pq_16m_rg1m_footer}</strong>."
+              - "<strong>3. Why S3 feels it while local NVMe hides it:</strong> Reading 3.16 MiB and issuing hundreds of tiny column-chunk seeks on a local PCIe NVMe SSD takes microseconds. Over cloud S3 (where every HTTP Range-GET pays ~9.5 ms network round-trip latency), downloading a multi-megabyte footer and fanning out tiny fragmented ranges turns an 80 ms scan into an 830 ms cliff."
+      - type: expand
         summary: "Background Drawer: The 5 Storage & Network Regimes & Linux VmHWM Peak RSS"
         badge: "Mental Reference"
         blocks:
@@ -357,6 +400,7 @@ explorers:
     partition_template: "{arm}_{scale}_{rg}"
     query_axis: query
     context_axis: query
+    trend_axis: scale
     axes:
       - key: query
         label: "ClickBench Query"

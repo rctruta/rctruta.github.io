@@ -46,6 +46,14 @@ matrix_breakdown:
   - label: "selectivity cells (0.1%–64% × 4 engines × 1M/10M)"
     capsule: "461beee8"
 
+dataset_profile:
+  real_data: false
+  dataset_label: "Declarative synthetic sales transactions (seeded deterministic generator)"
+  row_scale: "1K, 100K, 1M, and 10M rows per table scale"
+  schema_width: "6 typed analytical columns (region, category, price, quantity, discount, selectivity bucket)"
+  files_and_size: "4 table scales loaded into DuckDB (.duckdb), Quack server, and Docker PostgreSQL"
+  host_and_regimes: "Apple Silicon arm64 (8 cores, 16 GB RAM) · Local loopback client-server vs. in-process DuckDB (PostgreSQL carries macOS Docker-VM tax)"
+
 capsules:
   - id: "902d1277"
     role: "Quack vs. PostgreSQL head-to-head"

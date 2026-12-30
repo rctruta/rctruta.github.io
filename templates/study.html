@@ -90,18 +90,64 @@
     {% endfor %}
   </div>
 
+  {% if study.dataset_profile %}
+  {% set dp = study.dataset_profile %}
+  <section class="dataset-strip wrap" id="dataset-profile" aria-label="Dataset and environment at a glance">
+    <div class="dataset-strip-head">
+      <span class="dataset-strip-title">Dataset &amp; Environment at a Glance</span>
+      <span class="real-badge {{ 'real-yes' if dp.real_data else 'real-synth' }}">
+        {{ 'Real Public Data: YES' if dp.real_data else 'Synthetic Controlled Data' }}
+      </span>
+    </div>
+    <dl class="dataset-grid">
+      <div class="dataset-cell">
+        <dt>Dataset</dt>
+        <dd>{% if dp.source_url %}<a href="{{ dp.source_url }}" target="_blank" rel="noopener">{{ dp.dataset_label }} ↗</a>{% else %}{{ dp.dataset_label }}{% endif %}</dd>
+      </div>
+      <div class="dataset-cell">
+        <dt>Total Records &amp; Scale</dt>
+        <dd>{{ dp.row_scale }}{% if dp.group_math %}<br><small>{{ dp.group_math }}</small>{% endif %}</dd>
+      </div>
+      <div class="dataset-cell">
+        <dt>Schema Width</dt>
+        <dd>{{ dp.schema_width }}</dd>
+      </div>
+      <div class="dataset-cell">
+        <dt>Files &amp; On-Disk Size</dt>
+        <dd>{{ dp.files_and_size }}</dd>
+      </div>
+      <div class="dataset-cell dataset-cell--wide">
+        <dt>Host &amp; Measured Regimes</dt>
+        <dd>{{ dp.host_and_regimes }}</dd>
+      </div>
+    </dl>
+  </section>
+  {% endif %}
+
   <section class="claim-triad wrap" id="claim-summary" aria-label="{{ study.triad_labels.first }}, {{ study.triad_labels.second }}, and {{ study.triad_labels.third }}">
     <div class="triad-card triad-hyp">
       <div class="triad-kicker">01 · {{ study.triad_labels.first }}</div>
+      {% if study.claim_summary.hypothesis is iterable and study.claim_summary.hypothesis is not string %}
+      <ul class="triad-list">{% for item in study.claim_summary.hypothesis %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}
       <p>{{ study.claim_summary.hypothesis }}</p>
+      {% endif %}
     </div>
     <div class="triad-card triad-obs">
       <div class="triad-kicker">02 · {{ study.triad_labels.second }}</div>
+      {% if study.claim_summary.observed is iterable and study.claim_summary.observed is not string %}
+      <ul class="triad-list">{% for item in study.claim_summary.observed %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}
       <p>{{ study.claim_summary.observed }}</p>
+      {% endif %}
     </div>
     <div class="triad-card triad-fal">
       <div class="triad-kicker">03 · {{ study.triad_labels.third }}</div>
+      {% if study.claim_summary.falsified is iterable and study.claim_summary.falsified is not string %}
+      <ul class="triad-list">{% for item in study.claim_summary.falsified %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}
       <p>{{ study.claim_summary.falsified }}</p>
+      {% endif %}
     </div>
   </section>
 

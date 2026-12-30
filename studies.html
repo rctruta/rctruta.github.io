@@ -86,13 +86,22 @@
         </div>
         <h3><a href="studies/clickbench-parquet-vs-lance/index.html">ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>Hypothesis</dt><dd>On wide 105-column real web analytics tables over same-region AWS S3, Lance v2.2 outperforms Parquet on selective queries and wide SELECT * hydration, while Parquet row-group sizing produces only modest differences.</dd></div>
-          <div><dt>What Was Observed</dt><dd>On 16M-row same-region S3, tuning Parquet from rg64k (3,232.6 KiB Thrift footer) to rg1m (227.4 KiB footer) speeds DataFusion 56 up 6.49× on Q1 (831.7 ms → 128.1 ms), 4.31× on Q9, 7.05× on Q19, and 1.77× on Q20 — while cold NVMe stays flat (89.3 ms vs. 81.5 ms). Lance writes 5× faster (9.46 s vs. 48.04 s) and wins cold-open Init (109.9 ms).</dd></div>
-          <div><dt>What Was Falsified / Bounded</dt><dd>Lance v2.2 does NOT beat tuned rg1m Parquet on S3: against untuned rg64k DataFusion, Lance looks 4.78× faster on Q1, yet tuned rg1m DataFusion beats Lance on Q1 (128.1 ms vs. 173.9 ms), Q19 (104.4 ms vs. 189.7 ms), and Q20 (721.0 ms vs. 759.4 ms) at half the disk size (1,481.8 MiB vs. 3,134.0 MiB). On 105-col SELECT * (Q23), DuckDB 2.0 beats both DataFusion and Lance by 7×–10× (473.4 ms vs. 4.97 s / 3.94 s).</dd></div>
+          <div>
+            <dt>Hypothesis</dt>
+            <dd>On wide 105-column web analytics tables over cloud S3, Lance v2.2 should outperform Parquet on both selective lookups and wide SELECT * scans. · Parquet row-group size should have only a modest effect compared to switching storage formats.</dd>
+          </div>
+          <div>
+            <dt>What Was Observed</dt>
+            <dd>On 16M same-region S3, tuning Parquet rg64k (3,232.6 KiB footer) → rg1m (227.4 KiB footer) speeds DataFusion up 6.49× (Q1), 4.31× (Q9), 7.05× (Q19), and 1.77× (Q20). · On cold local NVMe, the exact same Parquet files stay flat (89.3 ms vs. 81.5 ms on Q1) — hiding the cloud cliff locally. · Lance v2.2 writes 5× faster (9.46 s vs. 48.04 s) and opens fastest on S3 (109.9 ms).</dd>
+          </div>
+          <div>
+            <dt>What Was Falsified / Bounded</dt>
+            <dd>Lance v2.2 does NOT beat tuned rg1m Parquet on narrow S3 queries: tuned DataFusion beats Lance on Q1, Q19, and Q20 at half the disk size (1,481.8 MiB vs. 3,134.0 MiB). · Untuned rg64k Parquet makes Lance look 4.78× faster on Q1 — a classic footer-fragmentation trap. · On 105-column SELECT * (Q23), DuckDB 2.0 beats both DataFusion 56 and Lance 15 by 7×–10× (473.4 ms vs. 4.97 s / 3.94 s).</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           
-          <span class="matrix-chip"><strong>280</strong> cells (2 arms × 4 scales × 5 queries × 7 lanes · 1,120 runs)</span>
+          <span class="matrix-chip"><strong>280</strong> cells (2 arms × 4 scales × 5 queries × 7 lanes) × 4 reps = 1,120 runs</span>
           
         </div>
         <div class="study-card-foot">
@@ -109,13 +118,22 @@
         </div>
         <h3><a href="studies/bluesky-row-group-scaling/index.html">Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>Hypothesis</dt><dd>Scaling from 1M to 16M real Bluesky Variant rows restores multi-core parallelism for 1M-row Parquet row groups (rg1m) on an 8-core host, turning rg1m from a 1M-row cliff into a clear cloud S3 winner.</dd></div>
-          <div><dt>What Was Observed</dt><dd>At 1M rows, rg1m creates a 6.64× S3 cliff on dfv (222.0 ms vs. 1.47 s); at 8M rows (8 RGs = 1 per core), rg1m wins all 3 dfv S3 queries. At 16M cold NVMe, rg256k (62 RGs) wins every dfv query (1.90 s–1.89 s) at roughly half rg1m&#39;s Peak RSS (752 MB vs. 1,361 MB).</dd></div>
-          <div><dt>What Was Falsified / Bounded</dt><dd>rg1m does NOT eliminate S3 overhead on shredded Variant today: EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and DataSourceExec scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending datafusion-variant#203 / PR #225. Meanwhile rg1m spikes dfv Peak RSS 2.62×, and DuckDB httpfs adds ~1.95 GB RSS moving from NVMe to S3.</dd></div>
+          <div>
+            <dt>Hypothesis</dt>
+            <dd>At 1M rows, 1M-row Parquet groups (rg1m) leave 7 of 8 CPU cores idle because the entire file is 1 group. · Scaling real Bluesky Variant data up to 16M rows (16 groups) should restore full 8-core parallelism and make rg1m win clearly over cloud S3.</dd>
+          </div>
+          <div>
+            <dt>What Was Observed</dt>
+            <dd>At 1M rows, rg1m creates a 6.64× S3 cliff on dfv (222.0 ms vs. 1.47 s); at 8M rows (8 groups = 1 per core), rg1m wins all 3 dfv S3 queries. · On 16M cold local NVMe, rg256k (62 groups) beats both rg64k and rg1m on every dfv query (1.90 s–1.89 s). · rg256k also uses roughly half the memory of rg1m (752 MB vs. 1,361 MB).</dd>
+          </div>
+          <div>
+            <dt>What Was Falsified / Bounded</dt>
+            <dd>rg1m does NOT eliminate S3 overhead on shredded Variant today. · EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending #203 / PR #225. · Large groups carry a hidden RAM tax: rg1m spikes dfv Peak RSS 2.62×, and DuckDB httpfs adds ~1.95 GB moving from NVMe to S3.</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           
-          <span class="matrix-chip"><strong>144</strong> cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines · 576 runs)</span>
+          <span class="matrix-chip"><strong>144</strong> cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines) × 4 reps = 576 runs</span>
           
         </div>
         <div class="study-card-foot">
@@ -149,9 +167,18 @@
         </div>
         <h3><a href="studies/contribeross-manual/index.html">contribeross — Interactive Field Manual (v0.3.9)</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>Problem</dt><dd>Contributors and coding agents waste review cycles when flat GitHub search misses active PR hunk overlaps, parent-epic staffing warnings, unreferenced CI scripts, hidden GOVERNANCE.md maintainers, or issue-only fuzzing batches.</dd></div>
-          <div><dt>Graph Mechanism</dt><dd>Modeling issues, PRs, diff hunks, workflows, AST imports, git co-changes, and governance files inside one portable Relate (.rl) file answers preflight collision checks in 9.3 ms, Tarjan SCC cycle audits in 0.5 ms, and issue-author batch queries in 1.6 ms across CLI, Web UI, CI, and 14 read-only FastMCP tools.</dd></div>
-          <div><dt>Proof &amp; Boundaries</dt><dd>contribeross is a read-only local context engine, not a bot or merge gate: it never posts automated comments on upstream repos, never mutates repository state during queries, and explicitly flags stale snapshots via capture watermarks.</dd></div>
+          <div>
+            <dt>Problem</dt>
+            <dd>Contributors and coding agents waste review cycles when flat GitHub search misses active PR hunk overlaps, parent-epic staffing warnings, unreferenced CI scripts, hidden GOVERNANCE.md maintainers, or issue-only fuzzing batches.</dd>
+          </div>
+          <div>
+            <dt>Graph Mechanism</dt>
+            <dd>Modeling issues, PRs, diff hunks, workflows, AST imports, git co-changes, and governance files inside one portable Relate (.rl) file answers preflight collision checks in 9.3 ms, Tarjan SCC cycle audits in 0.5 ms, and issue-author batch queries in 1.6 ms across CLI, Web UI, CI, and 14 read-only FastMCP tools.</dd>
+          </div>
+          <div>
+            <dt>Proof &amp; Boundaries</dt>
+            <dd>contribeross is a read-only local context engine, not a bot or merge gate: it never posts automated comments on upstream repos, never mutates repository state during queries, and explicitly flags stale snapshots via capture watermarks.</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           
@@ -191,9 +218,18 @@
         </div>
         <h3><a href="studies/parquet-variant/index.html">Measuring Parquet Variant across DataFusion and DuckDB</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>Hypothesis</dt><dd>Parquet Variant shredding accelerates analytical reads across engines, while shredding deeper fields always costs more write time and row-group sizing trades compression against multi-core scan parallelism.</dd></div>
-          <div><dt>What Was Observed</dt><dd>DataFusion (dfv) speeds up 1.6×–4.1× over shared shredded Parquet; DuckDB 2.0 native storage wins Q1 and Q3–Q6 in 17.0 ms–39.8 ms after a 23.9 s ingest; 6-field sparse zstd(3) writes finish faster and smaller than 5-field envelope (1.673 s / 109.1 MiB vs. 2.164 s / 114.9 MiB).</dd></div>
-          <div><dt>What Was Falsified / Bounded</dt><dd>Shredding does NOT speed up DuckDB 2.0 external Parquet (0× — even on DuckDB&#39;s own Parquet files); DuckDB 2.0 native storage collapses 378× on mixed COUNT(DISTINCT) (Q2/Q7); rg1m starves 7 of 8 cores (3.0× slower); and initial PR #226 assumed commit.record.createdAt was sparse when profiling proved it 96% dense.</dd></div>
+          <div>
+            <dt>Hypothesis</dt>
+            <dd>Parquet Variant shredding accelerates analytical reads across engines, while shredding deeper fields always costs more write time and row-group sizing trades compression against multi-core scan parallelism.</dd>
+          </div>
+          <div>
+            <dt>What Was Observed</dt>
+            <dd>DataFusion (dfv) speeds up 1.6×–4.1× over shared shredded Parquet; DuckDB 2.0 native storage wins Q1 and Q3–Q6 in 17.0 ms–39.8 ms after a 23.9 s ingest; 6-field sparse zstd(3) writes finish faster and smaller than 5-field envelope (1.673 s / 109.1 MiB vs. 2.164 s / 114.9 MiB).</dd>
+          </div>
+          <div>
+            <dt>What Was Falsified / Bounded</dt>
+            <dd>Shredding does NOT speed up DuckDB 2.0 external Parquet (0× — even on DuckDB&#39;s own Parquet files); DuckDB 2.0 native storage collapses 378× on mixed COUNT(DISTINCT) (Q2/Q7); rg1m starves 7 of 8 cores (3.0× slower); and initial PR #226 assumed commit.record.createdAt was sparse when profiling proved it 96% dense.</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           
@@ -226,9 +262,18 @@
         </div>
         <h3><a href="studies/quack-protocol/index.html">Measuring Quack — DuckDB&#39;s client-server protocol against PostgreSQL</a></h3>
         <dl class="study-triad-mini">
-          <div><dt>Hypothesis</dt><dd>In Quack attach mode the client plans queries and streams table pages over HTTP (scaling with scan size), whereas pushdown executes server-side and ships only the 12-row result set — holding a flat overhead over in-process DuckDB.</dd></div>
-          <div><dt>What Was Observed</dt><dd>Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows (155.0 ms vs. 2.05 s) while holding a flat ~1.9× factor vs. in-process DuckDB; attach degrades 2.6× → 9.5× across 100K → 10M rows.</dd></div>
-          <div><dt>What Was Falsified / Bounded</dt><dd>The residual ~1.9× pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, 25.4× slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax.</dd></div>
+          <div>
+            <dt>Hypothesis</dt>
+            <dd>In Quack attach mode the client plans queries and streams table pages over HTTP (scaling with scan size), whereas pushdown executes server-side and ships only the 12-row result set — holding a flat overhead over in-process DuckDB.</dd>
+          </div>
+          <div>
+            <dt>What Was Observed</dt>
+            <dd>Pushdown beats PostgreSQL 4.4× at 100K rows and 13.2× at 10M rows (155.0 ms vs. 2.05 s) while holding a flat ~1.9× factor vs. in-process DuckDB; attach degrades 2.6× → 9.5× across 100K → 10M rows.</dd>
+          </div>
+          <div>
+            <dt>What Was Falsified / Bounded</dt>
+            <dd>The residual ~1.9× pushdown overhead is NOT HTTP transport or result serialization — the thread probe (25b0e134) proved server-side handler parallelism is capped. Attach mode does NOT push WHERE filters down (flat ~260–355 ms at 0.1%–64% selectivity, 25.4× slower than pushdown). PostgreSQL results carry a macOS Docker-VM filesystem tax.</dd>
+          </div>
         </dl>
         <div class="study-card-chips">
           

@@ -21,6 +21,20 @@ if str(TOOLS_DIR) not in sys.path:
 from config_loader import load_config  # noqa: E402
 from contracts import ContractError, parse_yaml, read_document, schema_validate  # noqa: E402
 from page import AUTHOR, SITE_IMAGE, SITE_URL, render_template, slug as slugify, when as fmt_month_year  # noqa: E402
+from svg_charts import (  # noqa: E402
+    BarGroup,
+    BarValue,
+    GroupedBarChartSpec,
+    LegendItem,
+    LinePanel,
+    LineSeries,
+    MultiPanelLineChartSpec,
+    PairedBarChartSpec,
+    PairedBarRow,
+    render_grouped_bar_svg,
+    render_multi_panel_line_svg,
+    render_paired_bar_svg,
+)
 
 DATA_STUDIES_DIR = ROOT / "data" / "studies"
 STUDIES_DIR = ROOT / "studies"
@@ -804,124 +818,69 @@ def _svg_bluesky_rg_scaling(capsule_rows: dict[str, list[dict[str, str]]]) -> st
         ("rg256k", "rg256k (62 RGs @ 16M)", "#047857"),
         ("rg1m", "rg1m (16 RGs @ 16M)", "#b45309"),
     ]
-    w, h = 860, 360
-    panels = [
-        ("nvme_cold", "Cold Local NVMe (drop_caches=3)", 64, 392),
-        ("s3_same_region", "Same-Region AWS S3 (us-east-1 · 8.42 ms RTT)", 466, 824),
-    ]
-    pt, pb = 78, 52
-    plot_h = h - pt - pb
-
-    max_y = 0.1
-    vals: dict[tuple[str, str, str], float] = {}
-    for arm, _, _, _ in panels:
-        for sc in scales:
-            for rg, _, _ in rgs:
-                v = _select_cell(
+    panels = []
+    for arm, ptitle in (("nvme_cold", "Cold Local NVMe (drop_caches=3)"), ("s3_same_region", "Same-Region AWS S3 (8.42 ms RTT)")):
+        series = []
+        for rg, label, color in rgs:
+            vals = [
+                _select_cell(
                     capsule_rows,
                     {"capsule": "c928f745", "partition": f"{arm}_{sc}_{rg}", "engine": "dfv", "query": "q1", "column": "Duration"},
                 )
-                vals[(arm, sc, rg)] = v
-                max_y = max(max_y, v)
-    max_y = max(max_y * 1.15, 5.0)
+                for sc in scales
+            ]
+            series.append(LineSeries(id=rg, label=label, color=color, values=vals, displays=[_fmt_sec(v) for v in vals]))
+        panels.append(LinePanel(title=ptitle, series=series))
 
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
-        'aria-label="Bluesky dfv Q1 scaling from 1M to 16M rows across rg64k, rg256k, and rg1m on cold NVMe and same-region S3">',
-        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
-        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
-        "Bluesky 1M→16M Scaling (dfv Q1 · Median of 4 ABBA Cold Runs · Capsule c928f745)</text>",
-    ]
-    lx = 20
-    for _rg, label, color in rgs:
-        lines.append(f'  <line x1="{lx}" y1="45" x2="{lx + 18}" y2="45" stroke="{color}" stroke-width="3"/>')
-        lines.append(f'  <circle cx="{lx + 9}" cy="45" r="4" fill="{color}"/>')
-        lines.append(f'  <text x="{lx + 24}" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">{html.escape(label)}</text>')
-        lx += 210
-
-    for arm, title, x0, x1 in panels:
-        pw = x1 - x0
-        lines.append(f'  <text x="{x0}" y="68" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#334155">{html.escape(title)}</text>')
-        for tick in (0.0, 1.0, 2.0, 3.0, 4.0, 5.0):
-            if tick > max_y:
-                continue
-            ty = pt + plot_h - (tick / max_y) * plot_h
-            lines.append(f'  <line x1="{x0}" y1="{ty:.1f}" x2="{x1}" y2="{ty:.1f}" stroke="#e2e8f0" stroke-dasharray="3,3"/>')
-            lines.append(f'  <text x="{x0 - 8}" y="{ty + 4:.1f}" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#64748b">{tick:.0f}s</text>')
-        lines.append(f'  <line x1="{x0}" y1="{pt + plot_h}" x2="{x1}" y2="{pt + plot_h}" stroke="#94a3b8"/>')
-
-        xs = [x0 + (i / (len(scales) - 1)) * pw for i in range(len(scales))]
-        for i, sc in enumerate(scales):
-            lines.append(f'  <text x="{xs[i]:.1f}" y="{h - 24}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">{sc.upper()}</text>')
-
-        for rg, _, color in rgs:
-            pts = []
-            for i, sc in enumerate(scales):
-                v = vals[(arm, sc, rg)]
-                py = pt + plot_h - (v / max_y) * plot_h
-                pts.append((xs[i], py, v))
-            poly = " ".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts)
-            lines.append(f'  <polyline fill="none" stroke="{color}" stroke-width="2.5" points="{poly}"/>')
-            for idx_p, (px, py, v) in enumerate(pts):
-                lines.append(f'  <circle cx="{px:.1f}" cy="{py:.1f}" r="4.2" fill="{color}" stroke="#ffffff" stroke-width="1.2"/>')
-                if idx_p in (0, 3) or (arm == "s3_same_region" and rg == "rg1m" and idx_p == 2):
-                    dy = -9 if rg == "rg1m" else (14 if rg == "rg64k" else -8)
-                    lines.append(
-                        f'  <text x="{px:.1f}" y="{py + dy:.1f}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" '
-                        f'font-size="10" font-weight="700" fill="{color}">{_fmt_sec(v)}</text>'
-                    )
-
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+    spec = MultiPanelLineChartSpec(
+        title="Bluesky 1M→16M Scaling (dfv Q1 · Median of 4 ABBA Cold Runs · c928f745)",
+        aria_label="Bluesky dfv Q1 scaling from 1M to 16M rows across rg64k, rg256k, and rg1m on cold NVMe and same-region S3",
+        x_labels=[s.upper() for s in scales],
+        legend=[LegendItem(label=lbl, color=col) for _, lbl, col in rgs],
+        panels=panels,
+        y_unit="s",
+    )
+    return render_multi_panel_line_svg(spec)
 
 
 def _svg_bluesky_rss_tax(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
     rows_spec = [
-        ("dfv · NVMe Cold (Q1)", "nvme_cold_16m", "dfv", "q1", "#1c5d99"),
-        ("dfv · Same-Region S3 (Q1)", "s3_same_region_16m", "dfv", "q1", "#2563eb"),
-        ("dfv · NVMe Cold (Q4)", "nvme_cold_16m", "dfv", "q4", "#047857"),
-        ("DuckDB 2.0 · NVMe Cold (Q1)", "nvme_cold_16m", "duckdb_2_0", "q1", "#b45309"),
-        ("DuckDB 2.0 · Same-Region S3 (Q1)", "s3_same_region_16m", "duckdb_2_0", "q1", "#d97706"),
+        ("dfv · NVMe Cold (Q1)", "nvme_cold_16m", "dfv", "q1"),
+        ("dfv · Same-Region S3 (Q1)", "s3_same_region_16m", "dfv", "q1"),
+        ("dfv · NVMe Cold (Q4)", "nvme_cold_16m", "dfv", "q4"),
+        ("DuckDB 2.0 · NVMe Cold (Q1)", "nvme_cold_16m", "duckdb_2_0", "q1"),
+        ("DuckDB 2.0 · Same-Region S3 (Q1)", "s3_same_region_16m", "duckdb_2_0", "q1"),
     ]
-    w, left, right = 860, 232, 92
-    plot_w = w - left - right
-    row_h, top = 56, 62
-    h = top + len(rows_spec) * row_h + 22
-    max_rss = 100.0
-    data = []
-    for label, part_prefix, eng, q, _color in rows_spec:
+    groups = []
+    for label, part_prefix, eng, q in rows_spec:
         r64 = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg64k", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
         r256 = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg256k", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
         r1m = _select_cell(capsule_rows, {"capsule": "c928f745", "partition": f"{part_prefix}_rg1m", "engine": eng, "query": q, "column": "Peak_RSS_MB"})
-        data.append((label, r64, r256, r1m))
-        max_rss = max(max_rss, r64, r256, r1m)
-
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
-        'aria-label="Peak RSS memory tax at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0">',
-        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
-        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
-        "Hidden Memory Tax at 16M Rows: Peak RSS Across Row-Group Sizes &amp; S3 (c928f745)</text>",
-        '  <rect x="20" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>',
-        '  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg64k</text>',
-        '  <rect x="100" y="40" width="12" height="10" rx="2" fill="#047857"/>',
-        '  <text x="118" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg256k</text>',
-        '  <rect x="190" y="40" width="12" height="10" rx="2" fill="#b45309"/>',
-        '  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">rg1m</text>',
-    ]
-    for idx, (label, r64, r256, r1m) in enumerate(data):
-        y = top + idx * row_h
-        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
-        lines.append(f'  <text x="24" y="{y + 32}" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#0f172a">{html.escape(label)}</text>')
-        for val, color, by in ((r64, "#1c5d99", y + 8), (r256, "#047857", y + 23), (r1m, "#b45309", y + 38)):
-            bw = max(4.0, (val / max_rss) * plot_w)
-            lines.append(f'  <rect x="{left}" y="{by}" width="{bw:.1f}" height="11" rx="2.5" fill="{color}"/>')
-            lines.append(
-                f'  <text x="{left + bw + 7:.1f}" y="{by + 9.5}" font-family="ui-monospace,Menlo,monospace" '
-                f'font-size="10.5" font-weight="700" fill="#0f172a">{val:,.0f} MB</text>'
+        groups.append(
+            BarGroup(
+                label=label,
+                bars=[
+                    BarValue(value=r64, display=f"{r64:,.0f} MB", color="#1c5d99", tooltip=f"{label} · rg64k: {r64:,.0f} MB"),
+                    BarValue(value=r256, display=f"{r256:,.0f} MB", color="#047857", tooltip=f"{label} · rg256k: {r256:,.0f} MB"),
+                    BarValue(value=r1m, display=f"{r1m:,.0f} MB", color="#b45309", tooltip=f"{label} · rg1m: {r1m:,.0f} MB"),
+                ],
             )
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+        )
+
+    spec = GroupedBarChartSpec(
+        title="Hidden Memory Tax at 16M Rows: Peak RSS Across Row-Group Sizes & S3 (c928f745)",
+        aria_label="Peak RSS memory tax at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0",
+        legend=[
+            LegendItem(label="rg64k (245 RGs)", color="#1c5d99"),
+            LegendItem(label="rg256k (62 RGs)", color="#047857"),
+            LegendItem(label="rg1m (16 RGs)", color="#b45309"),
+        ],
+        groups=groups,
+        bar_height=11,
+        bar_gap=4,
+        mono_labels=False,
+    )
+    return render_grouped_bar_svg(spec)
 
 
 def _svg_clickbench_s3_rg_cliff(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
@@ -937,52 +896,29 @@ def _svg_clickbench_s3_rg_cliff(capsule_rows: dict[str, list[dict[str, str]]]) -
         ("DuckDB 2.0 · rg1m (same Parquet)", "s3_same_region_16m_rg1m", "duckdb_2_0", "#047857"),
         ("Lance 15 · v2.2 (16 frags)", "s3_same_region_16m_lance_v2", "lance", "#b45309"),
     ]
-    w, left, right = 860, 178, 96
-    plot_w = w - left - right
-    row_h, top = 74, 72
-    h = top + len(queries) * row_h + 24
-
-    max_d = 0.1
-    grid = []
+    groups = []
     for qid, qlabel in queries:
         vals = [
             _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": part, "engine": eng, "query": qid, "column": "Duration"})
             for _, part, eng, _ in series
         ]
-        max_d = max(max_d, *vals)
-        grid.append((qid, qlabel, vals))
-
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
-        'aria-label="ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2">',
-        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
-        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
-        "ClickBench 16M on Same-Region S3: The 6.5×–7.1× Parquet Footer Cliff vs. Lance v2.2 (47cc581c)</text>",
-    ]
-    lx, ly = 20, 42
-    for idx_s, (slabel, _, _, color) in enumerate(series):
-        if idx_s == 2:
-            lx, ly = 20, 57
-        lines.append(f'  <rect x="{lx}" y="{ly}" width="11" height="10" rx="2" fill="{color}"/>')
-        lines.append(f'  <text x="{lx + 16}" y="{ly + 9}" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="600" fill="#0f172a">{html.escape(slabel)}</text>')
-        lx += 330
-
-    for idx, (_qid, qlabel, vals) in enumerate(grid):
-        y = top + idx * row_h
-        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
-        lines.append(f'  <text x="24" y="{y + 38}" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#0f172a">{html.escape(qlabel)}</text>')
-        for j, v in enumerate(vals):
-            color = series[j][3]
-            by = y + 8 + j * 15
-            bw = max(4.0, (v / max_d) * plot_w)
-            lines.append(f'  <rect x="{left}" y="{by}" width="{bw:.1f}" height="12" rx="2.5" fill="{color}"/>')
+        bars = []
+        for j, (slabel, _, _, color) in enumerate(series):
             extra = f" ({vals[0] / vals[1]:.2f}× vs rg64k)" if j == 1 else ""
-            lines.append(
-                f'  <text x="{left + bw + 7:.1f}" y="{by + 10}" font-family="ui-monospace,Menlo,monospace" '
-                f'font-size="10.5" font-weight="700" fill="#0f172a">{_fmt_sec(v)}{extra}</text>'
-            )
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+            disp = f"{_fmt_sec(vals[j])}{extra}"
+            bars.append(BarValue(value=vals[j], display=disp, color=color, tooltip=f"{qlabel} · {slabel}: {disp}"))
+        groups.append(BarGroup(label=qlabel, bars=bars))
+
+    spec = GroupedBarChartSpec(
+        title="ClickBench 16M on Same-Region S3: 6.5×–7.1× Parquet Footer Cliff vs. Lance v2.2 (47cc581c)",
+        aria_label="ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2",
+        legend=[LegendItem(label=lbl, color=col) for lbl, _, _, col in series],
+        groups=groups,
+        bar_height=12,
+        bar_gap=4,
+        mono_labels=True,
+    )
+    return render_grouped_bar_svg(spec)
 
 
 def _svg_clickbench_q23_engine_gap(capsule_rows: dict[str, list[dict[str, str]]]) -> str:
@@ -995,43 +931,30 @@ def _svg_clickbench_q23_engine_gap(capsule_rows: dict[str, list[dict[str, str]]]
         ("DataFusion 56 · rg256k", "datafusion", "rg256k", "#2563eb"),
         ("DataFusion 56 · rg1m", "datafusion", "rg1m", "#dc2626"),
     ]
-    w, left, right = 860, 184, 155
-    plot_w = w - left - right
-    row_h, top = 44, 62
-    h = top + len(lanes) * row_h + 20
-
     rows = []
-    max_d = 0.1
     for label, eng, layout, color in lanes:
         nv = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"nvme_cold_16m_{layout}", "engine": eng, "query": "q23", "column": "Duration"})
         s3 = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"s3_same_region_16m_{layout}", "engine": eng, "query": "q23", "column": "Duration"})
         rss = _select_cell(capsule_rows, {"capsule": "47cc581c", "partition": f"s3_same_region_16m_{layout}", "engine": eng, "query": "q23", "column": "Peak_RSS_MB"})
-        rows.append((label, nv, s3, rss, color))
-        max_d = max(max_d, nv, s3)
+        rows.append(
+            PairedBarRow(
+                label=label,
+                top_value=nv,
+                top_display=f"{_fmt_sec(nv)} NVMe",
+                bottom_value=s3,
+                bottom_display=f"{_fmt_sec(s3)} S3 · {rss:,.0f} MB",
+                bottom_color=color,
+            )
+        )
 
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
-        'aria-label="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3">',
-        f'  <rect width="{w}" height="{h}" rx="10" fill="#ffffff" stroke="#cbd5e1"/>',
-        '  <text x="20" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">'
-        "Q23 (SELECT * All 105 Cols + LIKE + Top-10) at 16M Rows: NVMe Cold vs. Same-Region S3 (47cc581c)</text>",
-        '  <rect x="20" y="40" width="12" height="10" rx="2" fill="#94a3b8"/>',
-        '  <text x="38" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cold NVMe (top bar)</text>',
-        '  <rect x="190" y="40" width="12" height="10" rx="2" fill="#1c5d99"/>',
-        '  <text x="208" y="49" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Same-Region S3 + VmHWM Peak RSS (bottom bar)</text>',
-    ]
-    for idx, (label, nv, s3, rss, color) in enumerate(rows):
-        y = top + idx * row_h
-        lines.append(f'  <line x1="20" y1="{y}" x2="{w - 20}" y2="{y}" stroke="#e2e8f0"/>')
-        lines.append(f'  <text x="24" y="{y + 26}" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#0f172a">{html.escape(label)}</text>')
-        bw_nv = max(4.0, (nv / max_d) * plot_w)
-        bw_s3 = max(4.0, (s3 / max_d) * plot_w)
-        lines.append(f'  <rect x="{left}" y="{y + 7}" width="{bw_nv:.1f}" height="12" rx="2.5" fill="#94a3b8"/>')
-        lines.append(f'  <text x="{left + bw_nv + 7:.1f}" y="{y + 17}" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#475569">{_fmt_sec(nv)} NVMe</text>')
-        lines.append(f'  <rect x="{left}" y="{y + 22}" width="{bw_s3:.1f}" height="14" rx="2.5" fill="{color}"/>')
-        lines.append(f'  <text x="{left + bw_s3 + 7:.1f}" y="{y + 33}" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#0f172a">{_fmt_sec(s3)} S3 · {rss:,.0f} MB</text>')
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+    spec = PairedBarChartSpec(
+        title="Q23 (SELECT * All 105 Cols + LIKE + Top-10) at 16M Rows: NVMe Cold vs. S3 (47cc581c)",
+        aria_label="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3",
+        top_legend="Cold NVMe (top bar)",
+        bottom_legend="Same-Region S3 + VmHWM Peak RSS (bottom bar)",
+        rows=rows,
+    )
+    return render_paired_bar_svg(spec)
 
 
 def _render_generated_svg(svg_kind: str, capsule_rows: dict[str, list[dict[str, str]]]) -> str:
@@ -1536,6 +1459,7 @@ def _render_block(
             '    <div class="explorer-meta" data-meta></div>'
             "  </div>"
             '  <div class="bars-wrap" data-bars></div>'
+            '  <div class="trend-wrap" data-trend style="display:none"></div>'
             '  <div class="sql-preview" data-sql></div>'
             "</div>"
         )
@@ -1756,6 +1680,7 @@ def _build_explorer_payload(
         "records": records,
         "ratio": exp_spec.get("ratio"),
         "context_axis": exp_spec.get("context_axis"),
+        "trend_axis": exp_spec.get("trend_axis"),
         "context_items": context_items,
     }
 
@@ -2023,11 +1948,30 @@ def build_study(
         for s in spec["stats"]
     ]
 
+    def _interp_claim(val: str | list[str]) -> str | list[str]:
+        if isinstance(val, list):
+            return [_interp(item, metrics, src_label) for item in val]
+        return _interp(val, metrics, src_label)
+
     claim_summary = {
-        "hypothesis": _interp(spec["claim_summary"]["hypothesis"], metrics, src_label),
-        "observed": _interp(spec["claim_summary"]["observed"], metrics, src_label),
-        "falsified": _interp(spec["claim_summary"]["falsified"], metrics, src_label),
+        "hypothesis": _interp_claim(spec["claim_summary"]["hypothesis"]),
+        "observed": _interp_claim(spec["claim_summary"]["observed"]),
+        "falsified": _interp_claim(spec["claim_summary"]["falsified"]),
     }
+
+    dataset_profile = None
+    if spec.get("dataset_profile"):
+        dp = spec["dataset_profile"]
+        dataset_profile = {
+            "real_data": bool(dp["real_data"]),
+            "dataset_label": _interp(dp["dataset_label"], metrics, src_label),
+            "source_url": dp.get("source_url"),
+            "row_scale": _interp(dp["row_scale"], metrics, src_label),
+            "group_math": _interp(dp["group_math"], metrics, src_label) if dp.get("group_math") else None,
+            "schema_width": _interp(dp["schema_width"], metrics, src_label),
+            "files_and_size": _interp(dp["files_and_size"], metrics, src_label),
+            "host_and_regimes": _interp(dp["host_and_regimes"], metrics, src_label),
+        }
 
     doc_kind = spec.get("kind", "study")
     if spec.get("triad_labels"):
@@ -2084,6 +2028,7 @@ def build_study(
         "hero_sql_html": spec["hero_sql"]["sql_html"],
         "hero_sql_caption": _interp(spec["hero_sql"]["caption"], metrics, src_label),
         "matrix_breakdown": breakdown,
+        "dataset_profile": dataset_profile,
         "capsules": [c["id"] for c in spec["capsules"]],
         "stats": stats,
         "toc_groups": toc_groups,

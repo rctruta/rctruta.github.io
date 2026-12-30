@@ -72,7 +72,145 @@
     const headlineEl = root.querySelector("[data-headline]");
     const metaEl = root.querySelector("[data-meta]");
     const barsEl = root.querySelector("[data-bars]");
+    const trendEl = root.querySelector("[data-trend]");
     const sqlEl = root.querySelector("[data-sql]");
+
+    const TONE_HEX = {
+      accent: "#1c5d99",
+      indigo: "#4f46e5",
+      amber: "#b45309",
+      emerald: "#047857",
+      slate: "#475569",
+    };
+
+    function renderTrendChart() {
+      if (!trendEl) return;
+      clearNode(trendEl);
+      const tAxisKey = payload.trend_axis;
+      if (!tAxisKey) {
+        trendEl.style.display = "none";
+        return;
+      }
+      const tAxis = axes.find((a) => a.key === tAxisKey);
+      if (!tAxis || !tAxis.values || tAxis.values.length < 2) {
+        trendEl.style.display = "none";
+        return;
+      }
+      trendEl.style.display = "block";
+      const xVals = tAxis.values;
+      const xLabels = xVals.map((v) => (tAxis.labels && tAxis.labels[v]) || v);
+
+      const seriesData = (payload.series || [])
+        .map((s) => {
+          const pts = xVals.map((xv) => {
+            const sl = (payload.records && payload.records[signatureFor({ [tAxisKey]: xv })]) || {};
+            const r = sl[s.id];
+            return r && typeof r.duration === "number" ? { xv, dur: r.duration, min: r.min, max: r.max } : null;
+          });
+          return { id: s.id, label: s.label, color: TONE_HEX[s.tone] || "#1c5d99", pts };
+        })
+        .filter((s) => s.pts.some(Boolean));
+
+      if (!seriesData.length) {
+        trendEl.style.display = "none";
+        return;
+      }
+
+      const head = document.createElement("div");
+      head.className = "trend-head";
+      const titleEl = document.createElement("div");
+      titleEl.className = "trend-title";
+      titleEl.textContent = `Scaling Trend Across ${tAxis.label} (Click any point to inspect)`;
+      const readoutEl = document.createElement("div");
+      readoutEl.className = "trend-readout";
+      readoutEl.textContent = `Selected: ${(tAxis.labels && tAxis.labels[state[tAxisKey]]) || state[tAxisKey]}`;
+      head.appendChild(titleEl);
+      head.appendChild(readoutEl);
+      trendEl.appendChild(head);
+
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, attrs) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, String(v)));
+        return node;
+      };
+
+      const W = 760, H = 228, pl = 56, pr = 26, pt = 34, pb = 38;
+      const pw = W - pl - pr, ph = H - pt - pb;
+      let maxY = 0.05;
+      seriesData.forEach((s) => s.pts.forEach((p) => { if (p) maxY = Math.max(maxY, p.dur); }));
+      const yCeil = maxY < 1.0 ? Math.ceil(maxY * 10) / 10 : Math.ceil(maxY * 1.12);
+
+      const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "trend-svg", role: "img", "aria-label": `Scaling trend across ${tAxis.label}` });
+      svg.appendChild(el("rect", { width: W, height: H, rx: 8, fill: "#ffffff", stroke: "#cbd5e1" }));
+
+      // Inline legend
+      let lx = 16;
+      seriesData.forEach((s) => {
+        svg.appendChild(el("rect", { x: lx, y: 10, width: 10, height: 10, rx: 2, fill: s.color }));
+        const lt = el("text", { x: lx + 14, y: 19, "font-size": 10.5, "font-weight": 600, fill: "#0f172a", "font-family": "-apple-system,Helvetica,Arial,sans-serif" });
+        lt.textContent = s.label;
+        svg.appendChild(lt);
+        lx += Math.min(250, s.label.length * 6.1 + 32);
+      });
+
+      // Y gridlines
+      for (let step = 0; step <= 4; step++) {
+        const val = (yCeil * step) / 4;
+        const gy = pt + ph - (step / 4) * ph;
+        svg.appendChild(el("line", { x1: pl, y1: gy.toFixed(1), x2: W - pr, y2: gy.toFixed(1), stroke: "#e2e8f0", "stroke-dasharray": "3,3" }));
+        const yt = el("text", { x: pl - 8, y: (gy + 3.5).toFixed(1), "text-anchor": "end", "font-size": 10, fill: "#64748b", "font-family": "ui-monospace,Menlo,monospace" });
+        yt.textContent = formatDuration(val);
+        svg.appendChild(yt);
+      }
+
+      const xs = xVals.map((_, i) => pl + (i / (xVals.length - 1)) * pw);
+      xVals.forEach((xv, i) => {
+        const isCur = state[tAxisKey] === xv;
+        if (isCur) {
+          svg.appendChild(el("line", { x1: xs[i].toFixed(1), y1: pt, x2: xs[i].toFixed(1), y2: pt + ph, stroke: "#1c5d99", "stroke-opacity": "0.25", "stroke-width": 2 }));
+        }
+        const xt = el("text", { x: xs[i].toFixed(1), y: H - 14, "text-anchor": "middle", "font-size": 11, "font-weight": isCur ? 800 : 600, fill: isCur ? "#1c5d99" : "#334155", "font-family": "ui-monospace,Menlo,monospace" });
+        xt.textContent = xLabels[i];
+        svg.appendChild(xt);
+      });
+
+      seriesData.forEach((s) => {
+        const coords = [];
+        s.pts.forEach((p, i) => {
+          if (!p) return;
+          const cy = pt + ph - (p.dur / yCeil) * ph;
+          coords.push({ x: xs[i], y: cy, p, label: xLabels[i] });
+        });
+        if (coords.length >= 2) {
+          svg.appendChild(el("polyline", { fill: "none", stroke: s.color, "stroke-width": 2.4, points: coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ") }));
+        }
+        coords.forEach((c) => {
+          const isCur = state[tAxisKey] === c.p.xv;
+          const dot = el("circle", {
+            cx: c.x.toFixed(1),
+            cy: c.y.toFixed(1),
+            r: isCur ? 5.5 : 4.2,
+            fill: s.color,
+            stroke: "#ffffff",
+            "stroke-width": isCur ? 2 : 1.3,
+            class: "trend-dot",
+          });
+          const tipText = `${s.label} @ ${c.label}: ${formatDuration(c.p.dur)} (min–max ${formatDuration(c.p.min)}–${formatDuration(c.p.max)})`;
+          const titleNode = el("title");
+          titleNode.textContent = tipText;
+          dot.appendChild(titleNode);
+          dot.addEventListener("mouseenter", () => { readoutEl.textContent = tipText; });
+          dot.addEventListener("click", () => {
+            state[tAxisKey] = c.p.xv;
+            render();
+          });
+          svg.appendChild(dot);
+        });
+      });
+
+      trendEl.appendChild(svg);
+    }
 
     const axes = payload.axes || [];
     const axisKeys = axes.map((a) => a.key);
@@ -241,6 +379,8 @@
         rowEl.appendChild(valEl);
         barsEl.appendChild(rowEl);
       });
+
+      renderTrendChart();
 
       if (sqlEl) {
         const sql = ctxItem && ctxItem.sql ? ctxItem.sql : "";
