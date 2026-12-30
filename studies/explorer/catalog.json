@@ -1,0 +1,168 @@
+{
+  "cubes": [
+    {
+      "cube_id": "47cc581c",
+      "cube_path": "cubes/47cc581c.json",
+      "dataset": "ClickHouse ClickBench hits (partitions hits_0..hits_15)",
+      "dimensions": [
+        "query",
+        "scale",
+        "arm",
+        "rg"
+      ],
+      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)",
+      "metrics": [
+        "duration",
+        "init",
+        "rss"
+      ],
+      "record_count": 280,
+      "seal_sha256": "ddd1a0d53edef73a5294305812589f3657c9de08c277483c6e540957346d88b6",
+      "series": [
+        "datafusion",
+        "duckdb_2_0",
+        "lance"
+      ],
+      "slug": "clickbench-ec2",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c",
+      "study_id": "study-04",
+      "tags": [
+        "sqlbenchdag",
+        "datafusion",
+        "duckdb",
+        "lance",
+        "nvme",
+        "s3"
+      ],
+      "title": "Explore all 280 ClickBench cells (47cc581c \u00b7 1,120 cold ABBA runs)"
+    },
+    {
+      "cube_id": "c928f745",
+      "cube_path": "cubes/c928f745.json",
+      "dataset": "ClickHouse JSONBench Bluesky Firehose (files 0001\u20130016)",
+      "dimensions": [
+        "query",
+        "scale",
+        "arm",
+        "rg"
+      ],
+      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)",
+      "metrics": [
+        "duration",
+        "init",
+        "rss"
+      ],
+      "record_count": 144,
+      "seal_sha256": "3dcbee1ba144a6ed485a6b1ca4f3f42d1d5659105d905173b7a5d0d08a9d2cd6",
+      "series": [
+        "dfv",
+        "duckdb_2_0"
+      ],
+      "slug": "bluesky-ec2",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745",
+      "study_id": "study-03",
+      "tags": [
+        "sqlbenchdag",
+        "dfv",
+        "duckdb",
+        "nvme",
+        "s3"
+      ],
+      "title": "Explore all 144 Bluesky cells (c928f745 \u00b7 576 cold ABBA runs)"
+    },
+    {
+      "cube_id": "014fb8f6",
+      "cube_path": "cubes/014fb8f6.json",
+      "dataset": "ClickHouse JSONBench Bluesky Firehose (file_0001.json.gz)",
+      "dimensions": [
+        "query",
+        "shredding",
+        "row_group",
+        "codec"
+      ],
+      "host": "Apple Silicon arm64 (8 cores, 16 GB RAM) \u00b7 Process-cold engine startups on local NVMe (warm macOS OS page cache)",
+      "metrics": [
+        "duration"
+      ],
+      "record_count": 385,
+      "seal_sha256": "bd79f355f52eb8829bf603b6bffe08251792982c9b7e5fe32302b8bed7d393d4",
+      "series": [
+        "dfv",
+        "duckdb_1_5",
+        "duckdb_2_0",
+        "duckdb_native"
+      ],
+      "slug": "variant-read",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/014fb8f6",
+      "study_id": "study-02",
+      "tags": [
+        "sqlbenchdag",
+        "dfv",
+        "duckdb"
+      ],
+      "title": "Parquet Variant Read Explorer (378 read cells + 7 native controls)"
+    },
+    {
+      "cube_id": "b8e2bfaf",
+      "cube_path": "cubes/b8e2bfaf.json",
+      "dataset": "Declarative synthetic sales transactions (seeded deterministic generator)",
+      "dimensions": [
+        "scale"
+      ],
+      "host": "Apple Silicon arm64 (8 cores, 16 GB RAM) \u00b7 Local loopback client-server vs. in-process DuckDB (PostgreSQL carries macOS Docker-VM tax)",
+      "metrics": [
+        "duration"
+      ],
+      "record_count": 16,
+      "seal_sha256": "d86a363fc658be5f610dc286e09ea93deaef2ebeadf65cb8c0b06d59106b1c33",
+      "series": [
+        "duckdb",
+        "quack_pushdown",
+        "quack_attach",
+        "postgres"
+      ],
+      "slug": "quack-scale",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/b8e2bfaf",
+      "study_id": "study-01",
+      "tags": [
+        "sqlbenchdag",
+        "duckdb",
+        "quack",
+        "postgres"
+      ],
+      "title": "Execution Modes & Postgres Head-to-Head Explorer"
+    },
+    {
+      "cube_id": "461beee8",
+      "cube_path": "cubes/461beee8.json",
+      "dataset": "Declarative synthetic sales transactions (seeded deterministic generator)",
+      "dimensions": [
+        "scale",
+        "selectivity"
+      ],
+      "host": "Apple Silicon arm64 (8 cores, 16 GB RAM) \u00b7 Local loopback client-server vs. in-process DuckDB (PostgreSQL carries macOS Docker-VM tax)",
+      "metrics": [
+        "duration"
+      ],
+      "record_count": 48,
+      "seal_sha256": "4e19c7771ab57f68faa0a7af18e3ece969bd8167807f531d0e5e876c586a4f06",
+      "series": [
+        "duckdb",
+        "quack_pushdown",
+        "quack_attach",
+        "postgres"
+      ],
+      "slug": "quack-selectivity",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/461beee8",
+      "study_id": "study-01",
+      "tags": [
+        "sqlbenchdag",
+        "duckdb",
+        "quack",
+        "postgres"
+      ],
+      "title": "Selectivity Sweep Explorer (48 cells \u00b7 Capsule 461beee8)"
+    }
+  ],
+  "schema_version": "1.0"
+}
