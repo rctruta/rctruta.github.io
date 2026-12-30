@@ -50,6 +50,15 @@ def _primary_repo_url(item) -> str | None:
     return None
 
 
+def _live_demo_url(item) -> str | None:
+    for lnk in item.links or []:
+        if (lnk.text or "").strip().lower() == "live demo":
+            parsed = urlparse(lnk.url)
+            if parsed.scheme == "https" and parsed.hostname:
+                return lnk.url
+    return None
+
+
 def _build_case_study_cards(sections, articles, featured_ids=None, study_meta_by_work_id=None):
     articles_by_work = {}
     for art in articles:
@@ -81,6 +90,7 @@ def _build_case_study_cards(sections, articles, featured_ids=None, study_meta_by
                     "item": item,
                     "section": sec,
                     "repo_url": _primary_repo_url(item),
+                    "demo_url": _live_demo_url(item),
                     "articles": articles_by_work.get(item.id, []),
                     "study_url": study_url,
                     "study_kind": study_kind,
