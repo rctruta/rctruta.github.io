@@ -340,7 +340,20 @@
         },
         "column": {
           "type": "string",
-          "enum": ["Duration", "Duration_Min", "Duration_Max", "Output_Bytes", "Peak_RSS_MB"]
+          "enum": [
+            "Duration",
+            "Duration_Min",
+            "Duration_Max",
+            "Output_Bytes",
+            "Peak_RSS_MB",
+            "Init_Seconds",
+            "Rows",
+            "Row_Groups",
+            "File_Bytes",
+            "Footer_Bytes",
+            "RGs_Or_Frags",
+            "Size_Bytes"
+          ]
         }
       },
       "required": ["capsule", "column"],
@@ -355,15 +368,19 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["cell", "ratio", "ratio_range", "cell_range", "row_count"]
+          "enum": ["cell", "ratio", "ratio_range", "cell_range", "row_count", "meta"]
         },
         "format": {
           "type": "string",
-          "enum": ["sec", "ms", "sec3", "mult", "mult0", "mult1", "mib", "int", "pct1"]
+          "enum": ["sec", "ms", "raw_ms2", "sec3", "mult", "mult0", "mult1", "mib", "mib_raw", "mb", "mb_raw", "kib", "int", "pct1"]
         },
         "capsule": {
           "type": "string",
           "pattern": "^[0-9a-f]{8}$"
+        },
+        "meta_path": {
+          "type": "string",
+          "minLength": 1
         },
         "cell": {
           "$ref": "#/$defs/cell_selector"
@@ -490,6 +507,7 @@
           "type": "string",
           "enum": [
             "paragraph",
+            "bullets",
             "heading",
             "figure",
             "generated_svg",
@@ -505,6 +523,14 @@
         },
         "html": {
           "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "text": {
           "type": "string"
@@ -535,7 +561,11 @@
             "quack_thread_probe",
             "contribeross_graph_schema",
             "contribeross_surfaces",
-            "contribeross_dag_audit"
+            "contribeross_dag_audit",
+            "bluesky_rg_scaling",
+            "bluesky_rss_tax",
+            "clickbench_s3_rg_cliff",
+            "clickbench_q23_engine_gap"
           ]
         },
         "filename": {
@@ -553,7 +583,11 @@
             "quack_head_to_head",
             "quack_execution_modes",
             "quack_thread_probe",
-            "quack_selectivity"
+            "quack_selectivity",
+            "bluesky_16m_summary",
+            "bluesky_physical_audit",
+            "clickbench_16m_s3_summary",
+            "clickbench_physical_audit"
           ]
         },
         "columns": {
@@ -709,6 +743,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "partition_template": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": ["id", "label", "tone", "capsule", "engine"],

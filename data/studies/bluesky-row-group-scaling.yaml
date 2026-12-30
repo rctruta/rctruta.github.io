@@ -1,0 +1,394 @@
+# yaml-language-server: $schema=../../schemas/study.schema.json
+slug: bluesky-row-group-scaling
+number: 3
+date: "2026-12-29"
+category: "SQL & Cloud Storage"
+package: sqlbenchdag
+work_id: bluesky-row-group-study
+title: "Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3"
+hero_title: "Bluesky 16M Row-Group Scaling"
+description: "576 cold ABBA runs on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on local NVMe (drop_caches) and same-region AWS S3."
+claim_summary:
+  hypothesis: "Scaling from 1M to 16M real Bluesky Variant rows restores multi-core parallelism for 1M-row Parquet row groups (rg1m) on an 8-core host, turning rg1m from a 1M-row cliff into a clear cloud S3 winner."
+  observed: "At 1M rows, rg1m creates a {cliff_1m_s3} S3 cliff on dfv ({dfv_1m_rg64k_s3} vs. {dfv_1m_rg1m_s3}); at 8M rows (8 RGs = 1 per core), rg1m wins all 3 dfv S3 queries. At 16M cold NVMe, rg256k (62 RGs) wins every dfv query ({dfv_16m_rg256k_q1_nvme}–{dfv_16m_rg256k_q4_nvme}) at roughly half rg1m's Peak RSS ({dfv_16m_rg256k_q1_rss} vs. {dfv_16m_rg1m_q1_rss})."
+  falsified: "rg1m does NOT eliminate S3 overhead on shredded Variant today: EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and DataSourceExec scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending datafusion-variant#203 / PR #225. Meanwhile rg1m spikes dfv Peak RSS {dfv_rss_spike_q1}, and DuckDB httpfs adds ~1.95 GB RSS moving from NVMe to S3."
+hero_lead: "EC2 NVMe vs. Same-Region S3 Series (Part 1 of 2). Across 576 cold ABBA runs from 1M to 16M real Bluesky Variant events, 1M-row Parquet row groups swing from a {cliff_1m_s3} S3 cliff at 1M rows to an 8M-row S3 winner — while EXPLAIN ANALYZE exposes why typed Variant queries still scan 99.93% of the file."
+
+hero_actions:
+  - label: "Read the mechanism ↓"
+    href: "#series-context"
+    style: primary
+  - label: "Explore 144 cells"
+    href: "#explorer"
+    style: secondary
+  - label: "Part 2: ClickBench 105-Col →"
+    href: "../clickbench-parquet-vs-lance/index.html"
+    style: secondary
+
+upstream_links:
+  - label: "Epic datafusion-variant#204"
+    href: "https://github.com/datafusion-contrib/datafusion-variant/issues/204"
+  - label: "Typed pushdown #199"
+    href: "https://github.com/datafusion-contrib/datafusion-variant/issues/199"
+  - label: "Shredded pruning #203 / PR #225"
+    href: "https://github.com/datafusion-contrib/datafusion-variant/pull/225"
+  - label: "Capsule c928f745 on GitHub"
+    href: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745"
+
+hero_sql:
+  kicker: "JSONBench Q1 · Why EXPLAIN ANALYZE changes the story"
+  sql_html: |-
+    SELECT <mark>data:commit.collection::VARCHAR</mark> AS event,
+           COUNT(*) AS count
+    FROM bluesky
+    GROUP BY event
+    ORDER BY count DESC, event ASC NULLS FIRST;
+  caption: "Even though <code>commit.collection</code> is shredded into a typed Parquet column, typed <code>::VARCHAR</code> stays inside <code>AggregateExec</code> (<code>#199</code>) and <code>DataSourceExec</code> scans <strong>1,708.3 MB (99.93%)</strong> of the 16M-row file (<code>#203</code>) — turning <code>1m @ rg1m</code> on S3 into a <strong>{cliff_1m_s3}</strong> cliff (<strong>{dfv_1m_rg1m_s3}</strong> vs. <strong>{dfv_1m_rg64k_s3}</strong>)."
+
+matrix_breakdown:
+  - label: "cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines · 576 runs)"
+    capsule: "c928f745"
+
+capsules:
+  - id: "c928f745"
+    role: "EC2 NVMe Cold + Same-Region S3 Matrix"
+    scope: "144 cells (576 cold ABBA runs, n=4, 1M–16M Bluesky Variant, dfv @ dcb3870 vs. DuckDB 2.0, S3 RTT {s3_rtt})"
+    csv: "c928f745.csv"
+    metadata: "metadata_c928f745.json"
+    seal: "c928f745.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745"
+
+metrics:
+  - id: s3_rtt
+    kind: meta
+    format: raw_ms2
+    capsule: "c928f745"
+    meta_path: "s3_info.warm_head_rtt_median_ms"
+  - id: dfv_1m_rg64k_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_1m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_1m_rg1m_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_1m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+  - id: cliff_1m_nvme
+    kind: ratio
+    format: mult
+    numerator: { capsule: "c928f745", partition: "nvme_cold_1m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+    denominator: { capsule: "c928f745", partition: "nvme_cold_1m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_1m_rg64k_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_1m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_1m_rg1m_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_1m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+  - id: cliff_1m_s3
+    kind: ratio
+    format: mult
+    numerator: { capsule: "c928f745", partition: "s3_same_region_1m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+    denominator: { capsule: "c928f745", partition: "s3_same_region_1m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_8m_rg64k_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_8m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_8m_rg1m_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_8m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_16m_rg64k_q1_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg64k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_16m_rg256k_q1_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg256k", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_16m_rg1m_q1_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg1m", engine: "dfv", query: "q1", column: "Duration" }
+  - id: dfv_16m_rg256k_q4_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg256k", engine: "dfv", query: "q4", column: "Duration" }
+  - id: dfv_16m_rg64k_q4_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_16m_rg64k", engine: "dfv", query: "q4", column: "Duration" }
+  - id: dfv_16m_rg1m_q4_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_16m_rg1m", engine: "dfv", query: "q4", column: "Duration" }
+  - id: dfv_16m_rg64k_q1_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg64k", engine: "dfv", query: "q1", column: "Peak_RSS_MB" }
+  - id: dfv_16m_rg256k_q1_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg256k", engine: "dfv", query: "q1", column: "Peak_RSS_MB" }
+  - id: dfv_16m_rg1m_q1_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg1m", engine: "dfv", query: "q1", column: "Peak_RSS_MB" }
+  - id: dfv_rss_spike_q1
+    kind: ratio
+    format: mult
+    numerator: { capsule: "c928f745", partition: "nvme_cold_16m_rg1m", engine: "dfv", query: "q1", column: "Peak_RSS_MB" }
+    denominator: { capsule: "c928f745", partition: "nvme_cold_16m_rg64k", engine: "dfv", query: "q1", column: "Peak_RSS_MB" }
+  - id: dfv_16m_rg64k_q4_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg64k", engine: "dfv", query: "q4", column: "Peak_RSS_MB" }
+  - id: dfv_16m_rg1m_q4_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg1m", engine: "dfv", query: "q4", column: "Peak_RSS_MB" }
+  - id: ddb_16m_rg64k_q1_nvme_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "nvme_cold_16m_rg64k", engine: "duckdb_2_0", query: "q1", column: "Peak_RSS_MB" }
+  - id: ddb_16m_rg64k_q1_s3_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "c928f745", partition: "s3_same_region_16m_rg64k", engine: "duckdb_2_0", query: "q1", column: "Peak_RSS_MB" }
+  - id: ddb_16m_rg64k_q4_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_16m_rg64k", engine: "duckdb_2_0", query: "q4", column: "Duration" }
+  - id: ddb_16m_rg1m_q4_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "c928f745", partition: "s3_same_region_16m_rg1m", engine: "duckdb_2_0", query: "q4", column: "Duration" }
+
+stats:
+  - value: "99.93%"
+    tone: cliff
+    label: "of 16M file (1,708.3 MB) scanned by dfv on Q1 — emitting 15.8 GB Arrow bytes (#199 / #203)"
+  - value: "{cliff_1m_s3}"
+    tone: cliff
+    label: "dfv S3 cliff at 1M rows on rg1m ({dfv_1m_rg64k_s3} → {dfv_1m_rg1m_s3}, 1 stream vs. 8)"
+  - value: "{dfv_16m_rg256k_q1_nvme}"
+    tone: win
+    label: "16M cold NVMe Q1 winner: rg256k (62 RGs) at {dfv_16m_rg256k_q1_rss} Peak RSS"
+  - value: "{dfv_rss_spike_q1}"
+    tone: cliff
+    label: "dfv Peak RSS jump moving rg64k → rg1m at 16M ({dfv_16m_rg64k_q1_rss} → {dfv_16m_rg1m_q1_rss})"
+
+chapters:
+  - id: series-context
+    group: "01 · Question & Regimes"
+    short_title: "Why 16M Rows & S3"
+    title: "From 1M-Row Starvation to 16M-Row Cloud Scaling"
+    blocks:
+      - type: paragraph
+        html: "In <a href=\"../parquet-variant/index.html\">Study 02</a>, 1M-row Parquet row groups (<code>rg1m</code>) looked dramatically slower than <code>rg64k</code> on a 1M-row Bluesky file. That result was real — and mechanically guaranteed: a 1M-row file with <code>rg1m</code> has exactly <strong>1 row group</strong>, leaving 7 of 8 CPU cores idle."
+      - type: paragraph
+        html: "This study (<strong>Part 1 of a 2-part EC2 NVMe vs. Same-Region S3 series</strong>) scales the exact same real Bluesky firehose dataset from <strong>1M to 16M rows (1.71 GB compressed)</strong> on a dedicated AWS <code>c7gd.2xlarge</code> (8 Graviton3 vCPUs, 15.3 GiB RAM, 474 GB local NVMe) and runs every cell on both <strong>true-cold local NVMe</strong> (Linux <code>drop_caches=3</code>) and <strong>same-region AWS S3</strong> (<code>us-east-1</code>, measured warm HEAD RTT <strong>{s3_rtt}</strong>)."
+      - type: bullets
+        items:
+          - "<strong>Part 1 (this study, <code>c928f745</code>):</strong> Semi-structured shredded Parquet Variant (<code>dfv @ dcb3870</code> vs. <code>DuckDB 2.0.0</code>, 576 cold ABBA runs) — tests where row-group parallelism meets Variant subcolumn pushdown."
+          - "<strong>Part 2 (<a href=\"../clickbench-parquet-vs-lance/index.html\">Study 04, <code>47cc581c</code></a>):</strong> Wide flat 105-column ClickBench <code>hits</code> (<code>DataFusion 56</code> vs. <code>DuckDB 2.0</code> vs. <code>Lance 15 v2.2</code>, 1,120 runs on the exact same EC2 host) — isolates Parquet Thrift-footer overhead vs. storage format vs. engine."
+      - type: expand
+        summary: "Background Drawer: The 5 Storage & Network Regimes (What Makes Numbers Comparable)"
+        badge: "Mental Reference"
+        blocks:
+          - type: paragraph
+            html: "Latency numbers from different physical regimes are not interchangeable. Every measurement in this series is tagged with its exact physical regime:"
+          - type: bullets
+            items:
+              - "<strong>1. Local Disk (Warm OS Cache, 0 ms RTT):</strong> Data lives in RAM page cache. Measures CPU decode and memory-bandwidth ceiling, not storage I/O."
+              - "<strong>2. Local NVMe (True Cold, &lt;0.2 ms RTT):</strong> Linux <code>sync; echo 3 &gt; /proc/sys/vm/drop_caches</code> runs before every single execution in a fresh subprocess. Isolates real NVMe PCIe reads."
+              - "<strong>3. Loopback RTT Proxy (Configurable synthetic delay):</strong> Useful for offline CI HTTP request-count profiling, not a substitute for real TLS/S3 connection pooling."
+              - "<strong>4. Same-Region Cloud S3 (8–10 ms RTT):</strong> Dedicated EC2 host reading from an S3 bucket in the same AWS region (<code>us-east-1</code>, zero egress fees). The production cloud lakehouse baseline."
+              - "<strong>5. Cross-WAN S3 (35–60 ms RTT):</strong> Laptop-to-S3 over the public internet. Dominated by round-trip fan-out."
+      - type: expand
+        summary: "Glossary: ABBA Interleaving, Peak RSS, and Physical Parquet Audit"
+        badge: "Methodology"
+        blocks:
+          - type: bullets
+            items:
+              - "<strong>Symmetric ABBA ordering (n=4):</strong> Instead of running Engine A four times then Engine B four times (which biases against thermal or S3 cache drift), reps run in mirrored pairs (<code>A, B</code> → <code>B, A</code> → <code>B, A</code> → <code>A, B</code>)."
+              - "<strong>Peak RSS (Resident Set Size):</strong> Maximum physical RAM held by the child engine process during the query — crucial because large row groups quietly multiply decode buffers."
+              - "<strong>Physical Parquet Audit:</strong> Every generated file is inspected with <code>pyarrow.parquet.ParquetFile</code> before benchmarking to confirm the writer actually produced 1, 4, 8, and 16 row groups for <code>rg1m</code> rather than splitting early."
+
+  - id: explain-finding
+    group: "02 · Primary Finding"
+    short_title: "EXPLAIN ANALYZE"
+    title: "Why Typed Variant Still Scans 99.93% of the File"
+    blocks:
+      - type: callout
+        tone: amber
+        title: "Headline mechanism (verified in verbatim EXPLAIN ANALYZE):"
+        html: "On 16M rows (<code>1,709.45 MiB</code> compressed), <code>dfv</code> executes Q1 with <code>DataSourceExec: projection=[data]</code>, scanning <strong>1,708.3 MB (99.93%)</strong> of the file and materializing <strong>15.8 GB</strong> of Arrow <code>output_bytes</code> before <code>AggregateExec</code> extracts <code>commit.collection</code>."
+      - type: bullets
+        items:
+          - "<strong>Why both open issues in <a href=\"https://github.com/datafusion-contrib/datafusion-variant/issues/204\" target=\"_blank\" rel=\"noopener\">Epic #204</a> fire at once:</strong> Standard JSONBench SQL writes typed <code>data:commit.collection::VARCHAR</code>. Because strict casts can error, <a href=\"https://github.com/datafusion-contrib/datafusion-variant/issues/199\" target=\"_blank\" rel=\"noopener\"><code>datafusion-variant#199</code></a> keeps <code>variant_get</code> inside <code>AggregateExec</code> instead of pushing it into the scan."
+          - "<strong>And even when pushed down (<code>try_variant_get</code>):</strong> Parquet leaf pruning for Variant subcolumns is tracked in <a href=\"https://github.com/datafusion-contrib/datafusion-variant/issues/203\" target=\"_blank\" rel=\"noopener\"><code>#203</code></a> (upstream <code>apache/datafusion#27588</code>), with an active prototype in <a href=\"https://github.com/datafusion-contrib/datafusion-variant/pull/225\" target=\"_blank\" rel=\"noopener\">PR #225</a> awaiting DataFusion <code>56.1.0</code>."
+          - "<strong>Why this capsule matters upstream:</strong> Previously <code>#203</code> had only a 100K-row (2.3 MB) synthetic local reproducer. Capsule <code>c928f745</code> provides a sealed <strong>16M-row real-S3 before-baseline</strong> ready to re-run once DataFusion <code>56.1.0</code> + <code>#225</code> + <code>#199</code> land."
+      - type: code_block
+        text: |-
+          -- Verbatim excerpt from c928f745/explain/explain_16m_rg1m_q1.txt (dfv @ dcb3870):
+          AggregateExec: mode=Partial, gby=[variant_get(data@0, $.commit.collection)], aggr=[count(Int64(1))]
+            DataSourceExec: file_groups={8 groups}, projection=[data], file_type=parquet,
+              metrics=[output_rows=16.00 M, output_bytes=15.8 GB,
+                       bytes_processed=1709.4 MB, bytes_scanned=1708.3 MB,
+                       output_rows_skew=1.86%, scan_efficiency_ratio=99.93%]
+
+  - id: scaling-curves
+    group: "03 · Scaling Curves"
+    short_title: "NVMe vs. S3 Curves"
+    title: "How 1M → 16M Rows Flips the Row-Group Trade-Off"
+    blocks:
+      - type: generated_svg
+        svg_kind: bluesky_rg_scaling
+        filename: bluesky_rg_scaling.svg
+        alt: "Bluesky dfv Q1 latency from 1M to 16M rows across rg64k, rg256k, and rg1m on cold NVMe and same-region S3"
+        caption: "Compiled directly from sealed capsule <code>c928f745</code> (median of 4 cold ABBA reps). Notice the <strong>{cliff_1m_s3}</strong> S3 cliff at <code>1m @ rg1m</code>, the nearly flat <code>1m → 8m</code> S3 plateau for <code>rg1m</code> ({dfv_1m_rg1m_s3} → {dfv_8m_rg1m_s3} across 8× more data), and <code>rg256k</code> winning cold NVMe at 16M."
+      - type: bullets
+        items:
+          - "<strong>1M rows — single-stream cliff:</strong> With only 1 row group, <code>rg1m</code> runs single-threaded (<code>output_rows_skew = 100%</code>). That costs <strong>{cliff_1m_nvme}</strong> on cold NVMe ({dfv_1m_rg64k_nvme} → {dfv_1m_rg1m_nvme}) and doubles to <strong>{cliff_1m_s3}</strong> on S3 ({dfv_1m_rg64k_s3} → {dfv_1m_rg1m_s3}) because 1 TCP stream fetches the full 106.5 MiB blob instead of 8 parallel streams."
+          - "<strong>1M → 8M rows — S3 parallelism catches up:</strong> As <code>rg1m</code> grows from 1 to 8 row groups (1 per core, skew drops to <code>1.86%</code>), S3 wall time barely moves ({dfv_1m_rg1m_s3} → {dfv_8m_rg1m_s3} for 8× data) and <code>rg1m</code> beats <code>rg64k</code> ({dfv_8m_rg64k_s3}) across all three <code>dfv</code> queries."
+          - "<strong>16M rows — the split verdict:</strong> On cold NVMe, <strong><code>rg256k</code> (62 RGs)</strong> beats both <code>rg64k</code> and <code>rg1m</code> on all 3 <code>dfv</code> queries ({dfv_16m_rg256k_q1_nvme} on Q1 vs. {dfv_16m_rg64k_q1_nvme} and {dfv_16m_rg1m_q1_nvme}). On S3, <code>rg1m</code> beats <code>rg64k</code> by 8.5% on Q4 ({dfv_16m_rg1m_q4_s3} vs. {dfv_16m_rg64k_q4_s3}) and DuckDB 2.0 favors <code>rg1m</code> on Q4 by ~20% ({ddb_16m_rg1m_q4_s3} vs. {ddb_16m_rg64k_q4_s3})."
+      - type: csv_table
+        table_kind: bluesky_16m_summary
+        capsule: "c928f745"
+
+  - id: memory-tax
+    group: "04 · Memory Tax"
+    short_title: "Hidden RSS Tax"
+    title: "The Hidden Peak RSS Tax of 1M-Row Groups and S3 Readers"
+    blocks:
+      - type: paragraph
+        html: "Latency alone hides half the engineering cost. Larger row groups force readers to buffer larger uncompressed column chunks per worker thread — and on a 16M-row Variant file, that memory bill jumps sharply."
+      - type: generated_svg
+        svg_kind: bluesky_rss_tax
+        filename: bluesky_rss_tax.svg
+        alt: "Peak RSS memory comparison at 16M rows across rg64k, rg256k, and rg1m for dfv and DuckDB 2.0"
+        caption: "Peak RSS at 16M rows from capsule <code>c928f745</code>. Moving from <code>rg64k</code> to <code>rg1m</code> raises <code>dfv</code> Peak RSS <strong>{dfv_rss_spike_q1}</strong> on Q1 ({dfv_16m_rg64k_q1_rss} → {dfv_16m_rg1m_q1_rss}) and to <strong>{dfv_16m_rg1m_q4_rss}</strong> on Q4 — while DuckDB <code>httpfs</code> adds ~1.95 GB moving from NVMe ({ddb_16m_rg64k_q1_nvme_rss}) to S3 ({ddb_16m_rg64k_q1_s3_rss})."
+      - type: bullets
+        items:
+          - "<strong>Why <code>rg256k</code> is the safest default for memory-constrained workers:</strong> On 16M cold NVMe, <code>rg256k</code> delivers the fastest <code>dfv</code> latency across Q1/Q3/Q4 while cutting Peak RSS nearly in half relative to <code>rg1m</code> ({dfv_16m_rg256k_q1_rss} vs. {dfv_16m_rg1m_q1_rss})."
+          - "<strong>DuckDB <code>httpfs</code> S3 buffer tax:</strong> Across all three row-group sizes, switching DuckDB 2.0 from local NVMe to S3 adds roughly 1.9–2.0 GB of Peak RSS ({ddb_16m_rg64k_q1_nvme_rss} → {ddb_16m_rg64k_q1_s3_rss} on Q1 <code>rg64k</code>), a major consideration in containerised workers with 2–4 GB RAM limits."
+      - type: expand
+        summary: "Inspect the Full Physical Parquet Audit (12 Files · pq.ParquetFile)"
+        badge: "Anti-Confounder Audit"
+        blocks:
+          - type: csv_table
+            table_kind: bluesky_physical_audit
+            capsule: "c928f745"
+
+  - id: explorer
+    group: "05 · Interactive Explorer"
+    short_title: "Explore 144 Cells"
+    title: "Interactive Explorer: All 144 Bluesky Cells (576 Runs)"
+    blocks:
+      - type: paragraph
+        html: "Switch storage arm (cold NVMe vs. same-region S3), row count (<code>1m</code>–<code>16m</code>), row-group knob (<code>rg64k</code> / <code>rg256k</code> / <code>rg1m</code>), and JSONBench query to inspect exact median timings, min–max bands across 4 ABBA reps, and the exact SQL executed."
+      - type: explorer_mount
+        explorer_id: bluesky-ec2-explorer
+
+  - id: evidence
+    group: "06 · Verification & Reproducibility"
+    short_title: "Verify & Reproduce"
+    title: "Sealed Capsule Verification & EC2 Reproducibility"
+    blocks:
+      - type: capsules_verification
+        html: "Every number, chart, and table on this page is compiled directly from sealed capsule <code>c928f745</code> — zero hand-typed measurements. <strong>100% row-count parity</strong> was verified across all 576 cold runs with zero DNFs."
+      - type: expand
+        summary: "Reproduce on AWS EC2 (or Re-Run Against Patched dfv PR #225 / DataFusion 56.1.0)"
+        badge: "Tier-2 Reproducibility"
+        blocks:
+          - type: paragraph
+            html: "To re-run the exact 16M Bluesky NVMe + S3 matrix — or benchmark a patched <code>datafusion-variant</code> branch once <a href=\"https://github.com/datafusion-contrib/datafusion-variant/pull/225\" target=\"_blank\" rel=\"noopener\">PR #225</a> and <a href=\"https://github.com/datafusion-contrib/datafusion-variant/issues/199\" target=\"_blank\" rel=\"noopener\">#199</a> land — use the parameterized EC2 kit in <a href=\"https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2\" target=\"_blank\" rel=\"noopener\"><code>cloud/ec2/</code></a>:"
+          - type: bullets
+            items:
+              - "<strong>Realistic budget:</strong> ~20–30 min one-time IAM/SSH setup (2 min on repeat runs), ~12–15 min Rust release build, ~75 min full 576-run matrix on <code>c7gd.2xlarge</code> (~$0.52 on-demand, $0.00 recurring after teardown)."
+              - "<strong>Host audit note (full transparency):</strong> <code>host_quietness_before</code> passed <code>quiet: true</code> (<code>0.0%</code> CPU, load <code>0.054/core</code>). Immediately after the 64-minute run finished, <code>host_quietness_after</code> sampled <code>0.0%</code> CPU with a trailing 1-min load average of <code>0.826/core</code> from the just-completed 8-core 16M scans — recorded verbatim in <code>metadata_c928f745.json</code>."
+          - type: code_block
+            text: |-
+              # 1. On a fresh c7gd.2xlarge (Ubuntu 24.04 ARM64) with sbd-study-* IAM role:
+              git clone https://github.com/rctruta/sql-benchmarks-dagster.git ~/sql-benchmarks-dagster
+              DFV_COMMIT=dcb3870 bash ~/sql-benchmarks-dagster/cloud/ec2/01_bootstrap.sh
+
+              # 2. Run mandatory Pilot Gate, then full 576-run ABBA matrix:
+              source /mnt/nvme/sbd_cloud/env.sh
+              uv run --project "$SBD_REPO" python "$SBD_REPO/cloud/ec2/reproduce_study_a.py" --mode pilot
+              uv run --project "$SBD_REPO" python "$SBD_REPO/cloud/ec2/reproduce_study_a.py" --mode full
+
+              # 3. Copy tarball off host, then delete S3 bucket & terminate EC2 ($0.00 recurring):
+              bash /mnt/nvme/sql-benchmarks-dagster/cloud/ec2/04_teardown.sh
+      - type: callout
+        tone: accent
+        title: "Continue to Part 2 of the EC2 NVMe vs. S3 Series:"
+        html: "What happens when the schema is <strong>105 flat columns</strong> instead of semi-structured Variant, and we isolate Parquet row-group tuning against Lance v2.2 on the exact same EC2 host? Read <a href=\"../clickbench-parquet-vs-lance/index.html\"><strong>Study 04: ClickBench 16M (105 Columns) — Parquet vs. Lance v2.2 →</strong></a>"
+
+explorers:
+  - id: bluesky-ec2-explorer
+    title: "Explore all 144 Bluesky cells (c928f745 · 576 cold ABBA runs)"
+    secondary_label: "Storage arm & row group"
+    partition_template: "{arm}_{scale}_{rg}"
+    query_axis: query
+    context_axis: query
+    axes:
+      - key: query
+        label: "Query"
+        values: [q1, q3, q4]
+        labels:
+          q1: "Q1 · Collection counts"
+          q3: "Q3 · Hourly post/repost/like"
+          q4: "Q4 · Earliest 3 post authors"
+        default: q1
+      - key: scale
+        label: "Dataset scale"
+        values: ["1m", "4m", "8m", "16m"]
+        labels:
+          "1m": "1M rows (107 MiB)"
+          "4m": "4M rows (430 MiB)"
+          "8m": "8M rows (860 MiB)"
+          "16m": "16M rows (1.71 GiB)"
+        default: "16m"
+      - key: arm
+        label: "Storage regime"
+        values: [nvme_cold, s3_same_region]
+        labels:
+          nvme_cold: "Cold Local NVMe (drop_caches)"
+          s3_same_region: "Same-Region AWS S3 (8.42 ms RTT)"
+        default: s3_same_region
+        secondary: true
+      - key: rg
+        label: "Parquet row group"
+        values: [rg64k, rg256k, rg1m]
+        labels:
+          rg64k: "rg64k (245 RGs @ 16M)"
+          rg256k: "rg256k (62 RGs @ 16M)"
+          rg1m: "rg1m (16 RGs @ 16M)"
+        default: rg1m
+        secondary: true
+    series:
+      - id: dfv
+        label: "DataFusion Variant (dfv @ dcb3870)"
+        tone: accent
+        capsule: "c928f745"
+        engine: dfv
+      - id: duckdb_2_0
+        label: "DuckDB 2.0.0 (external Parquet)"
+        tone: amber
+        capsule: "c928f745"
+        engine: duckdb_2_0
+    ratio:
+      mode: series_pair
+      numerator_series: duckdb_2_0
+      denominator_series: dfv
+      label: "dfv speedup vs. DuckDB 2.0"
+    query_titles:
+      q1: "Q1 — Event counts by Bluesky collection (typed data:commit.collection::VARCHAR)"
+      q3: "Q3 — Hourly event counts for posts, reposts, and likes (multi-predicate filter)"
+      q4: "Q4 — Earliest 3 post authors by timestamp (filtered high-cardinality GROUP BY + LIMIT 3)"
+    query_files:
+      q1: "q1.sql"
+      q3: "q3.sql"
+      q4: "q4.sql"

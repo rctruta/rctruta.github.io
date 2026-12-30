@@ -165,6 +165,10 @@
     
     <a class="chip" href="#sqlbenchdag">sqlbenchdag</a>
     
+    <a class="chip" href="#clickbench-parquet-lance-study">ClickBench 16M: Parquet vs. Lance</a>
+    
+    <a class="chip" href="#bluesky-row-group-study">Bluesky 16M Row-Group Scaling</a>
+    
     <a class="chip" href="#parquet-variant-study">Parquet Variant Study</a>
     
     <a class="chip" href="#quack-study">Quack Protocol Study</a>
@@ -875,6 +879,88 @@ not: those are research in progress, and they are the only thing held back.</p>
     <div class="note"><strong><a href="https://github.com/rctruta/sql-benchmarks-dagster/blob/main/.github/workflows/published_mcp.yml" target="_blank" rel="noopener">One command, cold, with nothing else running</a></strong> — the published server reads sealed capsules directly with no REST daemon, config, or API key. A scheduled CI job installs it from PyPI on a clean runner weekly and fails if the handshake or any tool schema breaks.</div>
         
       
+    
+  </div>
+  
+  <div class="proj" id="clickbench-parquet-lance-study">
+    <h3>ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2</h3>
+    <p>Part 2 of the EC2 NVMe vs. Same-Region S3 series in <strong>sqlbenchdag</strong> (<code>47cc581c</code>, <code>1,120</code> mirrored-cyclic ABBA cold runs on <code>c7gd.2xlarge</code>, <code>quiet: true</code> before and after, <code>9.51 ms</code> warm S3 RTT) comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench <code>hits</code> rows (105 heterogeneous columns) with a 2×2 format-vs-engine factorial design.</p>
+
+<p>On 16M cold local NVMe, Parquet <code>rg64k</code> vs <code>rg1m</code> is flat (<code>89 ms</code> vs <code>82 ms</code> on Q1). On same-region S3, the <code>3.16 MiB</code> vs <code>227 KiB</code> Thrift footer creates a <strong>6.50×–7.08×</strong> DataFusion speedup (<code>rg64k → rg1m</code>), flipping tuned <code>rg1m</code> DataFusion Parquet ahead of Lance v2.2 on Q1, Q19, and Q20 at half the storage footprint (<code>1,482 MiB</code> vs <code>3,134 MiB</code>). Meanwhile Lance writes <strong>5× faster</strong> (<code>9.46 s</code> vs <code>48 s</code>) and wins cold-open <code>Init_Seconds</code> (<code>102 ms</code>). On <code>Q23</code> (<code>SELECT *</code> all 105 columns + <code>LIKE</code> + Top-10), DuckDB 2.0 beats both DataFusion 56 and Lance 15 by <strong>7×–10×</strong> on byte-identical Parquet files.</p>
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#benchmarking">Benchmarking</a>
+      
+      <a class="tag" href="tags.html#content-addressing">Content addressing</a>
+      
+      <a class="tag" href="tags.html#cold-cache-measurement">Cold-cache measurement</a>
+      
+      <a class="tag" href="tags.html#datafusion">DataFusion</a>
+      
+      <a class="tag" href="tags.html#duckdb">DuckDB</a>
+      
+      <a class="tag" href="tags.html#sql">SQL</a>
+      
+    </div>
+    
+    
+    
+    <div class="links">
+      
+      <a href="studies/clickbench-parquet-vs-lance/index.html" target="_blank" rel="noopener">Interactive Study (1,120 runs · 47cc581c)</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c" target="_blank" rel="noopener">Capsule 47cc581c</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2" target="_blank" rel="noopener">EC2 Reproducibility Kit</a>
+      
+      
+    </div>
+    
+    
+    
+    
+  </div>
+  
+  <div class="proj" id="bluesky-row-group-study">
+    <h3>Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3</h3>
+    <p>Part 1 of the EC2 NVMe vs. Same-Region S3 series in <strong>sqlbenchdag</strong> (<code>c928f745</code>, <code>576</code> symmetric ABBA cold runs on <code>c7gd.2xlarge</code>, <code>8.42 ms</code> warm S3 RTT) scaling real Bluesky Parquet Variant from 1M to 16M rows (<code>1.71 GB</code>) across <code>rg64k</code>, <code>rg256k</code>, and <code>rg1m</code> on both cold local NVMe (<code>drop_caches=3</code>) and same-region AWS S3.</p>
+
+<p>Verbatim <code>dfv</code> <code>EXPLAIN ANALYZE</code> plans show that typed <code>data:commit.collection::VARCHAR</code> remains in <code>AggregateExec</code> (<a href="https://github.com/datafusion-contrib/datafusion-variant/issues/199" target="_blank" rel="noopener"><code>datafusion-variant#199</code></a>) and <code>DataSourceExec</code> scans <strong>1,708.3 MB (99.93%)</strong> of the 16M file, emitting <strong>15.8 GB</strong> of Arrow <code>output_bytes</code> pending <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/203" target="_blank" rel="noopener"><code>datafusion-variant#203</code></a> / <a href="https://github.com/datafusion-contrib/datafusion-variant/pull/225" target="_blank" rel="noopener">PR <code>#225</code></a>. That full-file scan explains the <strong>6.64×</strong> <code>1m @ rg1m</code> S3 cliff (<code>222 ms → 1.47 s</code>), the flat <code>1m → 8m</code> S3 plateau (<code>1.47 s → 1.58 s</code> for 8× data), the <code>rg256k</code> cold NVMe sweet spot at 16M, and the <strong>2.0×–2.6×</strong> <code>rg1m</code> Peak RSS memory tax.</p>
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#benchmarking">Benchmarking</a>
+      
+      <a class="tag" href="tags.html#content-addressing">Content addressing</a>
+      
+      <a class="tag" href="tags.html#cold-cache-measurement">Cold-cache measurement</a>
+      
+      <a class="tag" href="tags.html#datafusion">DataFusion</a>
+      
+      <a class="tag" href="tags.html#duckdb">DuckDB</a>
+      
+      <a class="tag" href="tags.html#sql">SQL</a>
+      
+    </div>
+    
+    
+    
+    <div class="links">
+      
+      <a href="studies/bluesky-row-group-scaling/index.html" target="_blank" rel="noopener">Interactive Study (576 runs · c928f745)</a>
+      
+      <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745" target="_blank" rel="noopener">Capsule c928f745 + EXPLAIN ANALYZE</a>
+      
+      <a href="https://github.com/datafusion-contrib/datafusion-variant/issues/204" target="_blank" rel="noopener">Upstream Epic datafusion-variant#204</a>
+      
+      
+    </div>
+    
+    
+    
     
   </div>
   

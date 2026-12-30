@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2 — Ramona C. Truta</title>
+  <meta name="description" content="1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench hits rows (105 columns) on cold NVMe and same-region AWS S3.">
+  <link rel="canonical" href="https://ramonactruta.com/studies/clickbench-parquet-vs-lance/">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="Ramona C. Truta">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ramonactruta.com/studies/clickbench-parquet-vs-lance/">
+  <meta property="og:title" content="ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2">
+  <meta property="og:description" content="1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench hits rows (105 columns) on cold NVMe and same-region AWS S3.">
+  <meta property="og:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2">
+  <meta name="twitter:description" content="1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench hits rows (105 columns) on cold NVMe and same-region AWS S3.">
+  <meta name="twitter:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <link rel="stylesheet" href="../study.css?v=d83344b3">
+  <script src="../study.js?v=e6abde91" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to study</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">Ramona C. Truta</a>
+    <nav class="top-nav" aria-label="Site">
+
+      <a href="../../studies.html" class="here" data-tip="Empirical systems, database, and AI evaluation studies — hypotheses tested under isolated, reproducible conditions.">Studies</a>
+
+      <a href="../../work.html" data-tip="AI evaluation, AI security, benchmarking, and data engineering. Where the work is public, the experiment is attached.">Work</a>
+
+      <a href="../../teaching.html" data-tip="Teaching philosophy, course design, student testimonials, materials, and academic leadership.">Teaching</a>
+
+      <a href="../../speaking.html" data-tip="Conference talks and podcast appearances, as guest and as guest host.">Speaking</a>
+
+      <a href="../../writing.html" data-tip="Essays on data modeling, AI evaluation, security and the people using these systems. Each piece published with its repository when there is one.">Writing</a>
+
+      <a href="../../tags.html" data-tip="Every tag used on this site, and all the work it points to.">Index</a>
+
+      <a href="../../contact.html" data-tip="Open to consulting, contracting, project scoping &amp; development, speaking engagements, research advisory, and conversations that don&#39;t have a job attached.">Contact</a>
+
+      <button type="button" class="searchbtn" aria-label="Search this site — every page, project, article and talk (⌘K)" data-tip="Search this site — every page, project, article and talk (⌘K)" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="jump-bar">
+    <label for="jump">Chapter</label>
+    <select id="jump">
+      <option value="top">Jump to chapter…</option>
+
+      <optgroup label="01 · 2×2 Design &amp; Audit">
+
+        <option value="factorial-design">01 · 2×2 Design &amp; Data</option>
+
+      </optgroup>
+
+      <optgroup label="02 · Parquet S3 Cliff">
+
+        <option value="footer-cliff">02 · 6.5×–7.1× S3 Cliff</option>
+
+      </optgroup>
+
+      <optgroup label="03 · Wide SELECT * Flip">
+
+        <option value="q23-engine-gap">03 · Q23 7×–10× Gap</option>
+
+      </optgroup>
+
+      <optgroup label="04 · Format Trade-Offs">
+
+        <option value="lance-tradeoffs">04 · Write, Size &amp; Init</option>
+
+      </optgroup>
+
+      <optgroup label="05 · Interactive Explorer">
+
+        <option value="explorer">05 · Explore 280 Cells</option>
+
+      </optgroup>
+
+      <optgroup label="06 · Verification &amp; Reproducibility">
+
+        <option value="evidence">06 · Verify &amp; Reproduce</option>
+
+      </optgroup>
+
+    </select>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow">sqlbenchdag · Study 04 · December 2026</div>
+      <h1>ClickBench 16M: Parquet vs. Lance<span class="period">.</span></h1>
+      <p class="hero-lead">EC2 NVMe vs. Same-Region S3 Series (Part 2 of 2). Across 1,120 cold ABBA runs on 16M real ClickBench hits rows (105 columns), Parquet&#39;s Thrift footer creates a 6.49×–7.05× S3 cliff invisible on local NVMe — and on 105-column SELECT *, DuckDB 2.0 beats DataFusion 56 and Lance 15 by 7×–10× on byte-identical files.</p>
+      <div class="hero-links">
+
+        <a class="btn-primary" href="#factorial-design">Read the 2×2 design ↓</a>
+
+        <a class="btn-secondary" href="#explorer">Explore 280 cells</a>
+
+        <a class="btn-secondary" href="../bluesky-row-group-scaling/index.html">← Part 1: Bluesky 16M Variant</a>
+
+      </div>
+
+      <nav class="reader-door" aria-label="Quick entry">
+        <span>Jump to:</span>
+
+        <a href="#claim-summary">Hypothesis &amp; Outcome</a>
+
+        <a href="#explorer">Explore 280 Cells</a>
+
+        <a href="#evidence">Sealed Capsules</a>
+
+        <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c" target="_blank" rel="noopener">Capsule 47cc581c on GitHub ↗</a>
+
+        <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/scripts/sql/clickbench_hits" target="_blank" rel="noopener">ClickBench SQL suite ↗</a>
+
+        <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2" target="_blank" rel="noopener">EC2 Reproducibility Kit ↗</a>
+
+      </nav>
+
+    </div>
+
+    <figure class="first-sql">
+      <div class="eyebrow">ClickBench Q23 · Honest 105-column SELECT * wide hydration</div>
+      <pre><code>SELECT <mark>*</mark>
+FROM hits
+WHERE <mark>"URL" LIKE '%google%'</mark>
+ORDER BY "EventTime"
+LIMIT 10;</code></pre>
+      <figcaption>On byte-identical 16M-row Parquet files over same-region S3, DuckDB 2.0 finishes Q23 in <strong>473.4 ms</strong> (<code>rg256k</code>) / <strong>688.6 ms</strong> (<code>rg1m</code>) — <strong>10.5×</strong> faster than DataFusion 56 (<strong>4.97 s</strong>) and <strong>8.3×</strong> faster than Lance 15 (<strong>3.94 s</strong>).</figcaption>
+    </figure>
+  </section>
+
+  <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
+    <span class="seal-pill">SHA-256 · 1 Capsules</span>
+    <span class="matrix-strip-label">Measured scope:</span>
+
+    <span class="matrix-chip"><strong>280</strong> cells (2 arms × 4 scales × 5 queries × 7 lanes · 1,120 runs)</span>
+
+  </div>
+
+  <section class="claim-triad wrap" id="claim-summary" aria-label="Hypothesis, What Was Observed, and What Was Falsified / Bounded">
+    <div class="triad-card triad-hyp">
+      <div class="triad-kicker">01 · Hypothesis</div>
+      <p>On wide 105-column real web analytics tables over same-region AWS S3, Lance v2.2 outperforms Parquet on selective queries and wide SELECT * hydration, while Parquet row-group sizing produces only modest differences.</p>
+    </div>
+    <div class="triad-card triad-obs">
+      <div class="triad-kicker">02 · What Was Observed</div>
+      <p>On 16M-row same-region S3, tuning Parquet from rg64k (3,232.6 KiB Thrift footer) to rg1m (227.4 KiB footer) speeds DataFusion 56 up 6.49× on Q1 (831.7 ms → 128.1 ms), 4.31× on Q9, 7.05× on Q19, and 1.77× on Q20 — while cold NVMe stays flat (89.3 ms vs. 81.5 ms). Lance writes 5× faster (9.46 s vs. 48.04 s) and wins cold-open Init (109.9 ms).</p>
+    </div>
+    <div class="triad-card triad-fal">
+      <div class="triad-kicker">03 · What Was Falsified / Bounded</div>
+      <p>Lance v2.2 does NOT beat tuned rg1m Parquet on S3: against untuned rg64k DataFusion, Lance looks 4.78× faster on Q1, yet tuned rg1m DataFusion beats Lance on Q1 (128.1 ms vs. 173.9 ms), Q19 (104.4 ms vs. 189.7 ms), and Q20 (721.0 ms vs. 759.4 ms) at half the disk size (1,481.8 MiB vs. 3,134.0 MiB). On 105-col SELECT * (Q23), DuckDB 2.0 beats both DataFusion and Lance by 7×–10× (473.4 ms vs. 4.97 s / 3.94 s).</p>
+    </div>
+  </section>
+
+  <div class="stat-strip wrap" aria-label="Measured headlines">
+
+    <div class="stat-card">
+      <div class="stat-num cliff">6.49×–7.05×</div>
+      <div class="stat-label">DataFusion 56 S3 speedup (rg64k → rg1m) on 16M Q1/Q19 — invisible on cold NVMe</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num win">10.5×</div>
+      <div class="stat-label">DuckDB 2.0 speedup over DataFusion 56 on 105-col SELECT * (Q23) over byte-identical S3 Parquet</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num win">9.46 s vs. 48.04 s</div>
+      <div class="stat-label">Lance v2.2 writes 5× faster &amp; opens in 109.9 ms on S3 (at 2.12× disk size)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num win">1,120 runs</div>
+      <div class="stat-label">100% row &amp; scalar parity, quiet: true (0.0% CPU) before &amp; after, exact VmHWM Peak RSS</div>
+    </div>
+
+  </div>
+
+  <div class="wrap reading">
+    <aside class="toc" aria-label="Chapters" data-pagefind-ignore>
+      <nav>
+
+        <div class="toc-group">01 · 2×2 Design &amp; Audit</div>
+
+        <a href="#factorial-design"><span>01</span>2×2 Design &amp; Data</a>
+
+
+        <div class="toc-group">02 · Parquet S3 Cliff</div>
+
+        <a href="#footer-cliff"><span>02</span>6.5×–7.1× S3 Cliff</a>
+
+
+        <div class="toc-group">03 · Wide SELECT * Flip</div>
+
+        <a href="#q23-engine-gap"><span>03</span>Q23 7×–10× Gap</a>
+
+
+        <div class="toc-group">04 · Format Trade-Offs</div>
+
+        <a href="#lance-tradeoffs"><span>04</span>Write, Size &amp; Init</a>
+
+
+        <div class="toc-group">05 · Interactive Explorer</div>
+
+        <a href="#explorer"><span>05</span>Explore 280 Cells</a>
+
+
+        <div class="toc-group">06 · Verification &amp; Reproducibility</div>
+
+        <a href="#evidence"><span>06</span>Verify &amp; Reproduce</a>
+
+
+      </nav>
+    </aside>
+
+    <article class="article">
+
+      <section class="chapter" id="factorial-design">
+        <div class="chapter-kicker">Chapter 01 · 01 · 2×2 Design &amp; Audit</div>
+        <h2>Why These Three Engines — and Why Real ClickBench Data</h2>
+        <p>This study (<strong>Part 2 of the EC2 NVMe vs. Same-Region S3 series</strong>) ran on the exact same AWS <code>c7gd.2xlarge</code> host as <a href="../bluesky-row-group-scaling/index.html">Study 03</a>, with <code>quiet: true</code> (<code>0.0%</code> CPU) both before and after all <strong>1,120 cold mirrored-cyclic ABBA runs</strong> (same-region S3 warm HEAD RTT <strong>9.51 ms</strong>).</p>
+<p>We used 1M–16M rows of the public <strong>ClickBench <code>hits</code></strong> web-analytics table (<strong>105 real heterogeneous columns</strong>: integers, timestamps, variable-length UTF-8 URLs, and titles). Binary strings were cast to UTF-8 once during build (matching <code>apache/datafusion#16591</code>) so all three engines execute identical standard SQL with 100% row-count and exact scalar-value parity.</p>
+<details class="expand" open><summary><span class="expand-title">Background Drawer: Wait — Isn&#x27;t Lance Built on DataFusion? (The 2×2 Controlled Design)</span><span class="expand-badge">Experimental Validity</span></summary><div class="expand-body"><p>Yes — <code>lance.sql()</code> executes on an embedded DataFusion engine. Comparing DataFusion 56 (Parquet), DuckDB 2.0 (Parquet), and Lance 15 (Lance v2.2) is not redundant; it is a <strong>2×2 controlled factorial design</strong> that separates <em>file format</em> from <em>query engine</em>:</p>
+<ul class="study-list"><li><strong>Isolates Storage Format (<code>DataFusion 56 on Parquet</code> vs. <code>Lance 15 on Lance v2.2</code>):</strong> Both run on DataFusion-family Rust execution, so differences on narrow scans and cold open isolate Parquet vs. Lance v2.2 physical storage. <em>Caveat disclosed:</em> <code>pylance 15.0.0</code> embeds its own pinned DataFusion version rather than standalone <code>datafusion 56.0.0</code>, so minor planner/operator version deltas can contribute.</li><li><strong>Isolates Query Engine &amp; S3 Reader (<code>DataFusion 56</code> vs. <code>DuckDB 2.0</code> on byte-identical Parquet):</strong> Both read the exact same <code>.parquet</code> objects in the same S3 bucket, isolating execution operators, late materialization, and S3 range-read scheduling.</li><li><strong>Anti-Manipulation Column-Index Audit (0..104):</strong> The columns queried across Q1/Q9/Q19/Q20/Q23 sit scattered across the 105-column schema — <code>EventTime</code> (4), <code>RegionID</code> (8), <code>UserID</code> (9), <code>URL</code> (13), <code>ResolutionWidth</code> (20), and <code>AdvEngineID</code> (40), plus <code>Q23</code> reading all 105 columns — preventing leading-column layout bias.</li></ul></div></details>
+<details class="expand"><summary><span class="expand-title">Background Drawer: The 5 Storage &amp; Network Regimes &amp; Linux VmHWM Peak RSS</span><span class="expand-badge">Mental Reference</span></summary><div class="expand-body"><ul class="study-list"><li><strong>Cold Local NVMe (Regime 2):</strong> Linux <code>sync; echo 3 &gt; /proc/sys/vm/drop_caches</code> before every single run in a fresh subprocess.</li><li><strong>Same-Region Cloud S3 (Regime 4):</strong> Dedicated EC2 <code>c7gd.2xlarge</code> reading S3 in <code>us-east-1</code> (<strong>9.51 ms</strong> warm HEAD RTT). Distinct from warm local RAM (Regime 1), loopback RTT proxy (Regime 3), and cross-WAN laptop S3 (Regime 5).</li><li><strong>Exact Child Peak RSS (<code>VmHWM</code>):</strong> On Linux, <code>os.wait4</code> <code>ru_maxrss</code> inherits the parent process's high-water mark across <code>fork()</code>. Every worker in <code>47cc581c</code> reads its own <code>/proc/self/status</code> <code>VmHWM</code> (reset on <code>execve()</code>) for true per-query RAM.</li></ul></div></details>
+      </section>
+
+      <section class="chapter" id="footer-cliff">
+        <div class="chapter-kicker">Chapter 02 · 02 · Parquet S3 Cliff</div>
+        <h2>The 6.5×–7.1× Parquet Thrift-Footer Cliff Invisible on NVMe</h2>
+        <div class="callout amber"><strong>Why local NVMe benchmarks hide cloud Parquet cliffs:</strong> At 16M rows × 105 columns, <code>rg64k</code> creates <strong>245 row groups</strong> with a <strong>3232.5 KiB</strong> Thrift footer (vs. <strong>227.4 KiB</strong> for 16 row groups at <code>rg1m</code>). On cold local NVMe, DataFusion Q1 is flat (89.3 ms vs. 81.5 ms). Move the exact same file to same-region S3 and <code>rg1m</code> beats <code>rg64k</code> by <strong>6.49×</strong> on Q1 and <strong>7.05×</strong> on Q19.</div>
+<figure class="study-fig"><img src="figures/clickbench_s3_rg_cliff.svg" alt="ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2"><figcaption>16M ClickBench rows on same-region S3 (<code>47cc581c</code>, median of 4 ABBA runs). Untuned <code>rg64k</code> makes DataFusion Parquet look <strong>4.78×</strong> slower than Lance on Q1 — yet tuning to <code>rg1m</code> flips DataFusion Parquet ahead of Lance on Q1, Q19, and Q20.</figcaption></figure>
+<ul class="study-list"><li><strong>DataFusion 56 S3 speedups (<code>rg64k</code> → <code>rg1m</code> at 16M):</strong> <strong>6.49×</strong> on Q1 (831.7 ms → 128.1 ms), <strong>4.31×</strong> on Q9, <strong>7.05×</strong> on Q19, and <strong>1.77×</strong> on Q20. DuckDB 2.0 sees the same structural gain (2.37×–4.36× on Q1/Q9/Q19).</li><li><strong>The benchmark fairness trap:</strong> Comparing a modern format (Lance v2.2) against untuned <code>rg64k</code> Parquet on wide cloud tables measures <em>Thrift footer &amp; range-request fragmentation</em>, not Parquet's real ceiling. Once tuned to <code>rg1m</code>, DataFusion Parquet beats Lance on Q1 (128.1 ms vs. 173.9 ms), Q19 (104.4 ms vs. 189.7 ms), and Q20 (721.0 ms vs. 759.4 ms), while Lance edges DataFusion on Q9 (328.5 ms vs. 353.4 ms).</li></ul>
+      </section>
+
+      <section class="chapter" id="q23-engine-gap">
+        <div class="chapter-kicker">Chapter 03 · 03 · Wide SELECT * Flip</div>
+        <h2>Q23 (SELECT * All 105 Cols): DuckDB 2.0 Wins 7×–10× and Row Groups Flip</h2>
+        <p>On selective 1–4 column queries, <code>rg1m</code> dominates S3. On <code>Q23</code> (<code>SELECT * FROM hits WHERE "URL" LIKE '%google%' ORDER BY "EventTime" LIMIT 10</code>), every engine must filter on <code>URL</code>, sort by <code>EventTime</code>, and hydrate all <strong>105 columns</strong> — exposing two dramatic reversals.</p>
+<figure class="study-fig"><img src="figures/clickbench_q23_engine_gap.svg" alt="ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3"><figcaption>All 7 engine/layout lanes on 16M <code>Q23</code> (cold NVMe top bar, same-region S3 bottom bar + <code>VmHWM</code> Peak RSS). On byte-identical Parquet files, DuckDB 2.0 beats DataFusion 56 by <strong>10.5×</strong> and Lance 15 by <strong>8.3×</strong>.</figcaption></figure>
+<ul class="study-list"><li><strong>7×–10× engine gap on byte-identical Parquet:</strong> Over same-region S3, DuckDB 2.0 finishes Q23 in <strong>473.4 ms</strong> (<code>rg256k</code>) / <strong>562.0 ms</strong> (<code>rg64k</code>) / <strong>688.6 ms</strong> (<code>rg1m</code>), whereas DataFusion 56 takes <strong>3.89 s</strong>–<strong>4.97 s</strong> and Lance 15 takes <strong>3.94 s</strong> (Peak RSS <strong>1,587 MB</strong>).</li><li><strong>Row-group preference flips on DataFusion:</strong> For 105-column hydration, DataFusion <code>rg64k</code> beats <code>rg1m</code> on both latency (3.89 s vs. 4.97 s) and Peak RSS (524 MB vs. 1,159 MB) because smaller row groups bound wide-batch materialization.</li></ul>
+<h4>16M ClickBench Same-Region S3 Summary (47cc581c · Median of 4 ABBA Runs &amp; VmHWM Peak RSS)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Query</th><th class="num">DF 56 rg64k</th><th class="num">DF 56 rg1m (vs rg64k)</th><th class="num">DuckDB 2.0 rg64k</th><th class="num">DuckDB 2.0 rg1m</th><th class="num">Lance 15 v2.2</th></tr></thead><tbody><tr><td>Q1 (1-col filter)</td><td class="num">831.7 ms</td><td class="num">128.1 ms (6.49×)<br><small>178 MB</small></td><td class="num">348.9 ms</td><td class="num"><strong>80.5 ms</strong><br><small>100 MB</small></td><td class="num">173.9 ms<br><small>160 MB</small></td></tr><tr><td>Q9 (4-col group)</td><td class="num">1.52 s</td><td class="num">353.4 ms (4.31×)<br><small>451 MB</small></td><td class="num">576.4 ms</td><td class="num"><strong>242.7 ms</strong><br><small>285 MB</small></td><td class="num">328.5 ms<br><small>335 MB</small></td></tr><tr><td>Q19 (UserID lookup)</td><td class="num">735.9 ms</td><td class="num"><strong>104.4 ms</strong> (7.05×)<br><small>208 MB</small></td><td class="num">290.6 ms</td><td class="num">105.4 ms<br><small>161 MB</small></td><td class="num">189.7 ms<br><small>181 MB</small></td></tr><tr><td>Q20 (URL LIKE)</td><td class="num">1.28 s</td><td class="num">721.0 ms (1.77×)<br><small>333 MB</small></td><td class="num">425.1 ms</td><td class="num">441.5 ms<br><small>573 MB</small></td><td class="num">759.4 ms<br><small>699 MB</small></td></tr><tr class="cliff-row"><td>Q23 (SELECT * 105 cols)</td><td class="num">3.89 s</td><td class="num">4.97 s (0.78×)<br><small>1,159 MB</small></td><td class="num">562.0 ms</td><td class="num">688.6 ms<br><small>858 MB</small></td><td class="num">3.94 s<br><small>1,587 MB</small></td></tr></tbody></table></div>
+      </section>
+
+      <section class="chapter" id="lance-tradeoffs">
+        <div class="chapter-kicker">Chapter 04 · 04 · Format Trade-Offs</div>
+        <h2>Where Lance v2.2 Clearly Wins — and What It Costs on Disk</h2>
+        <ul class="study-list"><li><strong>5× faster ingest:</strong> Building the 16M-row Lance v2.2 dataset took <strong>9.46 s</strong> vs. <strong>48.04 s</strong> for Zstd Parquet <code>rg1m</code> (52.95 s for <code>rg64k</code>).</li><li><strong>Fastest cold open (<code>Init_Seconds</code>):</strong> Lance opened the 16M S3 dataset in <strong>109.9 ms</strong> (and 39 ms on NVMe), avoiding Parquet's Thrift footer decode overhead.</li><li><strong>2.12× larger storage footprint:</strong> Lance v2.2 occupied <strong>3,134.0 MiB</strong> across 16 fragments vs. <strong>1,481.8 MiB</strong> for Zstd Parquet <code>rg1m</code> — a real S3 storage and network-egress trade-off for wide string-heavy tables.</li></ul>
+<details class="expand"><summary><span class="expand-title">Inspect Full Physical Storage &amp; Write-Time Audit (12 Parquet + 4 Lance v2.2 Datasets)</span><span class="expand-badge">Physical Audit</span></summary><div class="expand-body"><h4>Physical Storage &amp; Write-Time Audit (12 Parquet + 4 Lance v2.2 Datasets · 47cc581c)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Scale</th><th>Format / Layout</th><th class="num">RGs / Frags</th><th class="num">Size MiB</th><th class="num">Footer KiB</th><th class="num">Write Time</th></tr></thead><tbody><tr><td><code>1m</code></td><td>Parquet <code>rg64k</code></td><td class="num">16 RGs</td><td class="num">83.2 MiB</td><td class="num">214.8 KiB</td><td class="num">3.00 s</td></tr><tr><td><code>1m</code></td><td>Parquet <code>rg256k</code></td><td class="num">4 RGs</td><td class="num">83.0 MiB</td><td class="num">62.8 KiB</td><td class="num">2.89 s</td></tr><tr><td><code>1m</code></td><td>Parquet <code>rg1m</code></td><td class="num">1 RGs</td><td class="num">80.4 MiB</td><td class="num">23.3 KiB</td><td class="num">2.73 s</td></tr><tr><td><code>4m</code></td><td>Parquet <code>rg64k</code></td><td class="num">62 RGs</td><td class="num">492.7 MiB</td><td class="num">825.3 KiB</td><td class="num">14.22 s</td></tr><tr><td><code>4m</code></td><td>Parquet <code>rg256k</code></td><td class="num">16 RGs</td><td class="num">488.6 MiB</td><td class="num">223.1 KiB</td><td class="num">13.80 s</td></tr><tr><td><code>4m</code></td><td>Parquet <code>rg1m</code></td><td class="num">4 RGs</td><td class="num">472.9 MiB</td><td class="num">64.3 KiB</td><td class="num">12.95 s</td></tr><tr><td><code>8m</code></td><td>Parquet <code>rg64k</code></td><td class="num">123 RGs</td><td class="num">848.5 MiB</td><td class="num">1,628.7 KiB</td><td class="num">27.04 s</td></tr><tr><td><code>8m</code></td><td>Parquet <code>rg256k</code></td><td class="num">31 RGs</td><td class="num">840.5 MiB</td><td class="num">422.4 KiB</td><td class="num">26.05 s</td></tr><tr><td><code>8m</code></td><td>Parquet <code>rg1m</code></td><td class="num">8 RGs</td><td class="num">811.2 MiB</td><td class="num">118.5 KiB</td><td class="num">24.36 s</td></tr><tr><td><code>16m</code></td><td>Parquet <code>rg64k</code></td><td class="num">245 RGs</td><td class="num">1,537.7 MiB</td><td class="num">3,232.6 KiB</td><td class="num">52.95 s</td></tr><tr><td><code>16m</code></td><td>Parquet <code>rg256k</code></td><td class="num">62 RGs</td><td class="num">1,531.9 MiB</td><td class="num">836.1 KiB</td><td class="num">50.53 s</td></tr><tr><td><code>16m</code></td><td>Parquet <code>rg1m</code></td><td class="num">16 RGs</td><td class="num">1,481.8 MiB</td><td class="num">227.4 KiB</td><td class="num">48.04 s</td></tr><tr><td><code>1m</code></td><td>Lance <code>v2.2</code></td><td class="num">1 frags</td><td class="num"><strong>166.3 MiB</strong></td><td class="num">—</td><td class="num"><strong>0.65 s</strong></td></tr><tr><td><code>4m</code></td><td>Lance <code>v2.2</code></td><td class="num">4 frags</td><td class="num"><strong>1,134.5 MiB</strong></td><td class="num">—</td><td class="num"><strong>3.41 s</strong></td></tr><tr><td><code>8m</code></td><td>Lance <code>v2.2</code></td><td class="num">8 frags</td><td class="num"><strong>1,813.1 MiB</strong></td><td class="num">—</td><td class="num"><strong>5.43 s</strong></td></tr><tr><td><code>16m</code></td><td>Lance <code>v2.2</code></td><td class="num">16 frags</td><td class="num"><strong>3,134.0 MiB</strong></td><td class="num">—</td><td class="num"><strong>9.46 s</strong></td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="explorer">
+        <div class="chapter-kicker">Chapter 05 · 05 · Interactive Explorer</div>
+        <h2>Interactive Explorer: All 280 ClickBench Cells (1,120 Runs)</h2>
+        <p>Toggle ClickBench query (<code>Q1</code>–<code>Q23</code>), scale (<code>1m</code>–<code>16m</code>), storage regime (Cold NVMe vs. Same-Region S3), and Parquet row-group size (<code>rg64k</code> / <code>rg256k</code> / <code>rg1m</code>) to compare DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) side by side.</p>
+<div class="explorer" id="clickbench-ec2-explorer" data-explorer-id="clickbench-ec2-explorer">  <div class="explorer-controls" data-controls></div>  <div class="explorer-secondary-slot" data-secondary></div>  <div class="explorer-summary">    <div class="explorer-headline" data-headline></div>    <div class="explorer-meta" data-meta></div>  </div>  <div class="bars-wrap" data-bars></div>  <div class="sql-preview" data-sql></div></div>
+      </section>
+
+      <section class="chapter" id="evidence">
+        <div class="chapter-kicker">Chapter 06 · 06 · Verification &amp; Reproducibility</div>
+        <h2>Sealed Capsule Verification &amp; EC2 Reproducibility</h2>
+        <p>Every chart, table, and ratio on this page compiles directly from sealed capsule <code>47cc581c</code>. All 1,120 runs passed <strong>100% row-count and exact scalar-value parity</strong> with <code>quiet: true</code> (<code>0.0%</code> CPU) both before and after execution.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Capsule</th><th>Role &amp; Scope</th><th>Environment &amp; Version</th><th>Raw Files</th></tr></thead><tbody><tr><td><code>47cc581c</code></td><td><strong>EC2 NVMe Cold + Same-Region S3 7-Lane Matrix</strong><br>280 cells (1,120 mirrored-cyclic ABBA runs, n=4, 1M–16M ClickBench hits 105 cols, quiet before &amp; after 0.0% CPU, S3 RTT 9.51 ms)</td><td>Linux 7.0.0-1021-aws aarch64, 8 cores, 15.3 GB · <code>ec2-c7gd.2xlarge · us-east-1</code></td><td><a href="data/47cc581c.csv">47cc581c.csv</a> · <a href="data/metadata_47cc581c.json">metadata</a> · <a href="data/47cc581c.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c" target="_blank" rel="noopener">GitHub ↗</a></td></tr></tbody></table></div><h3>Verify locally without cloning</h3><pre class="code-block"><code>uvx sqlbenchdag verify 47cc581c</code></pre><details class="expand"><summary><span class="expand-title">Expand: Canonical SHA-256 integrity.seal digests</span><span class="expand-badge">1 seals</span></summary><div class="expand-body"><p class="seal-list"><code>47cc581c</code>: <code>991076ff6cba13fb309f6e012e1f37accf7c152f97aa81a229182a2338ec9c3e</code></p></div></details>
+<details class="expand"><summary><span class="expand-title">Reproduce All 1,120 Runs on AWS EC2 (Parameterized Kit)</span><span class="expand-badge">Tier-2 Reproducibility</span></summary><div class="expand-body"><p>Reproduce the full 1M–16M ClickBench NVMe + S3 matrix using <a href="https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2" target="_blank" rel="noopener"><code>cloud/ec2/reproduce_study_b.py</code></a> (~25 min on <code>c7gd.2xlarge</code>, ~$0.15 on-demand after bootstrap, $0.00 recurring after teardown):</p>
+<pre class="code-block"><code># After running cloud/ec2/01_bootstrap.sh on c7gd.2xlarge:
+source /mnt/nvme/sbd_cloud/env.sh
+uv run --project &quot;$SBD_REPO&quot; python &quot;$SBD_REPO/cloud/ec2/reproduce_study_b.py&quot; --mode pilot
+uv run --project &quot;$SBD_REPO&quot; python &quot;$SBD_REPO/cloud/ec2/reproduce_study_b.py&quot; --mode full
+
+# Copy tarball off host, then delete S3 bucket &amp; terminate EC2 ($0.00 recurring):
+bash /mnt/nvme/sql-benchmarks-dagster/cloud/ec2/04_teardown.sh</code></pre></div></details>
+<div class="callout"><strong>Read Part 1 of the EC2 NVMe vs. S3 Series:</strong> See how semi-structured shredded Parquet Variant behaves on the exact same EC2 host — and why <code>EXPLAIN ANALYZE</code> exposes a 99.93% full-file scan on typed <code>variant_get</code>: <a href="../bluesky-row-group-scaling/index.html"><strong>← Study 03: Bluesky 16M Variant Row-Group Scaling</strong></a></div>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/clickbench-parquet-vs-lance.yaml</code> and sealed <code>sqlbenchdag</code> CSVs.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;2026 Ramona C. Truta
+      &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="study-data" type="application/json">{"clickbench-ec2-explorer":{"axes":[{"default":"q1","key":"query","label":"ClickBench Query","labels":{"q1":"Q1 \u00b7 1-col filter","q19":"Q19 \u00b7 UserID lookup","q20":"Q20 \u00b7 URL LIKE count","q23":"Q23 \u00b7 SELECT * (105 cols)","q9":"Q9 \u00b7 4-col group + distinct"},"values":["q1","q9","q19","q20","q23"]},{"default":"16m","key":"scale","label":"Dataset scale","labels":{"16m":"16M rows","1m":"1M rows","4m":"4M rows","8m":"8M rows"},"values":["1m","4m","8m","16m"]},{"default":"s3_same_region","key":"arm","label":"Storage regime","labels":{"nvme_cold":"Cold Local NVMe (drop_caches)","s3_same_region":"Same-Region AWS S3 (9.51 ms RTT)"},"secondary":true,"values":["nvme_cold","s3_same_region"]},{"default":"rg1m","key":"rg","label":"Parquet row group","labels":{"rg1m":"rg1m (16 RGs \u00b7 227 KiB footer)","rg256k":"rg256k (62 RGs \u00b7 836 KiB footer)","rg64k":"rg64k (245 RGs \u00b7 3.16 MiB footer)"},"secondary":true,"values":["rg64k","rg256k","rg1m"]}],"context_axis":"query","context_items":{"q1":{"sql":"SELECT COUNT(*) FROM hits WHERE \"AdvEngineID\" <> 0;","title":"Q1 \u2014 Selective integer filter count (AdvEngineID @ col 40/105)"},"q19":{"sql":"SELECT \"UserID\" FROM hits WHERE \"UserID\" = 435090932899640449;","title":"Q19 \u2014 Selective 64-bit UserID point lookup (col 9/105)"},"q20":{"sql":"SELECT COUNT(*) FROM hits WHERE \"URL\" LIKE '%google%';","title":"Q20 \u2014 Real variable-length UTF-8 URL LIKE '%google%' scan (col 13/105)"},"q23":{"sql":"SELECT * FROM hits WHERE \"URL\" LIKE '%google%' ORDER BY \"EventTime\" LIMIT 10;","title":"Q23 \u2014 Honest 105-column SELECT * wide hydration + ORDER BY EventTime LIMIT 10"},"q9":{"sql":"SELECT \"RegionID\", SUM(\"AdvEngineID\"), COUNT(*) AS c, AVG(\"ResolutionWidth\"), COUNT(DISTINCT \"UserID\") FROM hits GROUP BY \"RegionID\" ORDER BY c DESC LIMIT 10;","title":"Q9 \u2014 4-column aggregation + COUNT(DISTINCT UserID) (cols 8, 9, 20, 40/105)"}},"id":"clickbench-ec2-explorer","ratio":{"denominator_series":"datafusion","label":"DataFusion Parquet vs. Lance v2.2","mode":"series_pair","numerator_series":"lance"},"records":{"q19|16m|nvme_cold|rg1m":{"datafusion":{"duration":0.080483,"max":0.08254,"min":0.078563},"duckdb_2_0":{"duration":0.025896,"max":0.026347,"min":0.025776},"lance":{"duration":0.193995,"max":0.197347,"min":0.191726}},"q19|16m|nvme_cold|rg256k":{"datafusion":{"duration":0.085811,"max":0.088178,"min":0.084551},"duckdb_2_0":{"duration":0.033451,"max":0.03371,"min":0.032942},"lance":{"duration":0.193995,"max":0.197347,"min":0.191726}},"q19|16m|nvme_cold|rg64k":{"datafusion":{"duration":0.089803,"max":0.091005,"min":0.089238},"duckdb_2_0":{"duration":0.086986,"max":0.088246,"min":0.086779},"lance":{"duration":0.193995,"max":0.197347,"min":0.191726}},"q19|16m|s3_same_region|rg1m":{"datafusion":{"duration":0.104438,"max":1.157814,"min":0.101407},"duckdb_2_0":{"duration":0.105419,"max":0.113067,"min":0.080684},"lance":{"duration":0.189715,"max":0.385054,"min":0.174342}},"q19|16m|s3_same_region|rg256k":{"datafusion":{"duration":0.309168,"max":0.316673,"min":0.299744},"duckdb_2_0":{"duration":0.134404,"max":0.158873,"min":0.124383},"lance":{"duration":0.189715,"max":0.385054,"min":0.174342}},"q19|16m|s3_same_region|rg64k":{"datafusion":{"duration":0.735939,"max":0.802591,"min":0.703962},"duckdb_2_0":{"duration":0.290566,"max":0.348019,"min":0.264502},"lance":{"duration":0.189715,"max":0.385054,"min":0.174342}},"q19|1m|nvme_cold|rg1m":{"datafusion":{"duration":0.073196,"max":0.077021,"min":0.071888},"duckdb_2_0":{"duration":0.008477,"max":0.008667,"min":0.00831},"lance":{"duration":0.135458,"max":0.136595,"min":0.134737}},"q19|1m|nvme_cold|rg256k":{"datafusion":{"duration":0.071411,"max":0.072834,"min":0.071087},"duckdb_2_0":{"duration":0.007605,"max":0.007914,"min":0.007439},"lance":{"duration":0.135458,"max":0.136595,"min":0.134737}},"q19|1m|nvme_cold|rg64k":{"datafusion":{"duration":0.071543,"max":0.072483,"min":0.070547},"duckdb_2_0":{"duration":0.01042,"max":0.010599,"min":0.010178},"lance":{"duration":0.135458,"max":0.136595,"min":0.134737}},"q19|1m|s3_same_region|rg1m":{"datafusion":{"duration":0.045649,"max":0.065369,"min":0.037271},"duckdb_2_0":{"duration":0.050708,"max":0.055121,"min":0.036408},"lance":{"duration":0.084696,"max":0.092436,"min":0.08178}},"q19|1m|s3_same_region|rg256k":{"datafusion":{"duration":0.054893,"max":0.056361,"min":0.052881},"duckdb_2_0":{"duration":0.063797,"max":0.070869,"min":0.053787},"lance":{"duration":0.084696,"max":0.092436,"min":0.08178}},"q19|1m|s3_same_region|rg64k":{"datafusion":{"duration":0.072327,"max":0.076191,"min":0.069576},"duckdb_2_0":{"duration":0.06914,"max":0.130612,"min":0.061111},"lance":{"duration":0.084696,"max":0.092436,"min":0.08178}},"q19|4m|nvme_cold|rg1m":{"datafusion":{"duration":0.074565,"max":0.076432,"min":0.073339},"duckdb_2_0":{"duration":0.018887,"max":0.018998,"min":0.018743},"lance":{"duration":0.147847,"max":0.150935,"min":0.14463}},"q19|4m|nvme_cold|rg256k":{"datafusion":{"duration":0.078015,"max":0.079402,"min":0.074968},"duckdb_2_0":{"duration":0.015221,"max":0.015726,"min":0.014764},"lance":{"duration":0.147847,"max":0.150935,"min":0.14463}},"q19|4m|nvme_cold|rg64k":{"datafusion":{"duration":0.076716,"max":0.07915,"min":0.076169},"duckdb_2_0":{"duration":0.027606,"max":0.028056,"min":0.026973},"lance":{"duration":0.147847,"max":0.150935,"min":0.14463}},"q19|4m|s3_same_region|rg1m":{"datafusion":{"duration":0.067756,"max":0.080265,"min":0.063621},"duckdb_2_0":{"duration":0.075204,"max":0.089251,"min":0.067922},"lance":{"duration":0.157973,"max":0.175214,"min":0.13835}},"q19|4m|s3_same_region|rg256k":{"datafusion":{"duration":0.107774,"max":0.110909,"min":0.092874},"duckdb_2_0":{"duration":0.075376,"max":0.090627,"min":0.07223},"lance":{"duration":0.157973,"max":0.175214,"min":0.13835}},"q19|4m|s3_same_region|rg64k":{"datafusion":{"duration":0.198027,"max":0.211745,"min":0.182591},"duckdb_2_0":{"duration":0.119268,"max":0.128892,"min":0.114812},"lance":{"duration":0.157973,"max":0.175214,"min":0.13835}},"q19|8m|nvme_cold|rg1m":{"datafusion":{"duration":0.074971,"max":0.076515,"min":0.074452},"duckdb_2_0":{"duration":0.020746,"max":0.020995,"min":0.019634},"lance":{"duration":0.160273,"max":0.163475,"min":0.158239}},"q19|8m|nvme_cold|rg256k":{"datafusion":{"duration":0.078657,"max":0.079304,"min":0.077327},"duckdb_2_0":{"duration":0.020967,"max":0.021286,"min":0.020759},"lance":{"duration":0.160273,"max":0.163475,"min":0.158239}},"q19|8m|nvme_cold|rg64k":{"datafusion":{"duration":0.08073,"max":0.081194,"min":0.076414},"duckdb_2_0":{"duration":0.045183,"max":0.045766,"min":0.045017},"lance":{"duration":0.160273,"max":0.163475,"min":0.158239}},"q19|8m|s3_same_region|rg1m":{"datafusion":{"duration":0.095696,"max":0.129434,"min":0.090834},"duckdb_2_0":{"duration":0.079491,"max":0.097343,"min":0.070322},"lance":{"duration":0.180323,"max":0.192596,"min":0.152542}},"q19|8m|s3_same_region|rg256k":{"datafusion":{"duration":0.15349,"max":0.157259,"min":0.145385},"duckdb_2_0":{"duration":0.088456,"max":0.289215,"min":0.078349},"lance":{"duration":0.180323,"max":0.192596,"min":0.152542}},"q19|8m|s3_same_region|rg64k":{"datafusion":{"duration":0.332415,"max":0.349128,"min":0.287562},"duckdb_2_0":{"duration":0.147163,"max":0.150666,"min":0.144844},"lance":{"duration":0.180323,"max":0.192596,"min":0.152542}},"q1|16m|nvme_cold|rg1m":{"datafusion":{"duration":0.081511,"max":0.088447,"min":0.080988},"duckdb_2_0":{"duration":0.019127,"max":0.01921,"min":0.018997},"lance":{"duration":0.196499,"max":0.197158,"min":0.19136}},"q1|16m|nvme_cold|rg256k":{"datafusion":{"duration":0.082685,"max":0.083417,"min":0.081942},"duckdb_2_0":{"duration":0.033113,"max":0.033811,"min":0.032475},"lance":{"duration":0.196499,"max":0.197158,"min":0.19136}},"q1|16m|nvme_cold|rg64k":{"datafusion":{"duration":0.089291,"max":0.090443,"min":0.087877},"duckdb_2_0":{"duration":0.088716,"max":0.089087,"min":0.088066},"lance":{"duration":0.196499,"max":0.197158,"min":0.19136}},"q1|16m|s3_same_region|rg1m":{"datafusion":{"duration":0.128118,"max":0.302526,"min":0.10907},"duckdb_2_0":{"duration":0.080493,"max":0.111357,"min":0.069331},"lance":{"duration":0.173863,"max":0.395013,"min":0.135846}},"q1|16m|s3_same_region|rg256k":{"datafusion":{"duration":0.317937,"max":0.848545,"min":0.236803},"duckdb_2_0":{"duration":0.148171,"max":0.221954,"min":0.123471},"lance":{"duration":0.173863,"max":0.395013,"min":0.135846}},"q1|16m|s3_same_region|rg64k":{"datafusion":{"duration":0.831743,"max":2.385204,"min":0.825649},"duckdb_2_0":{"duration":0.348858,"max":0.471591,"min":0.314499},"lance":{"duration":0.173863,"max":0.395013,"min":0.135846}},"q1|1m|nvme_cold|rg1m":{"datafusion":{"duration":0.078191,"max":0.080737,"min":0.077985},"duckdb_2_0":{"duration":0.010847,"max":0.010952,"min":0.010696},"lance":{"duration":0.138459,"max":0.141066,"min":0.135875}},"q1|1m|nvme_cold|rg256k":{"datafusion":{"duration":0.077874,"max":0.080381,"min":0.076594},"duckdb_2_0":{"duration":0.010474,"max":0.012683,"min":0.010411},"lance":{"duration":0.138459,"max":0.141066,"min":0.135875}},"q1|1m|nvme_cold|rg64k":{"datafusion":{"duration":0.080397,"max":0.080857,"min":0.079447},"duckdb_2_0":{"duration":0.013661,"max":0.015148,"min":0.013488},"lance":{"duration":0.138459,"max":0.141066,"min":0.135875}},"q1|1m|s3_same_region|rg1m":{"datafusion":{"duration":0.045547,"max":0.114028,"min":0.043529},"duckdb_2_0":{"duration":0.042336,"max":0.051336,"min":0.036219},"lance":{"duration":0.089019,"max":0.323982,"min":0.074133}},"q1|1m|s3_same_region|rg256k":{"datafusion":{"duration":0.054527,"max":0.123013,"min":0.046778},"duckdb_2_0":{"duration":0.060979,"max":0.101744,"min":0.058874},"lance":{"duration":0.089019,"max":0.323982,"min":0.074133}},"q1|1m|s3_same_region|rg64k":{"datafusion":{"duration":0.103442,"max":0.239566,"min":0.090569},"duckdb_2_0":{"duration":0.073064,"max":0.092511,"min":0.071818},"lance":{"duration":0.089019,"max":0.323982,"min":0.074133}},"q1|4m|nvme_cold|rg1m":{"datafusion":{"duration":0.079982,"max":0.081786,"min":0.079091},"duckdb_2_0":{"duration":0.012467,"max":0.012622,"min":0.012331},"lance":{"duration":0.151064,"max":0.152944,"min":0.148023}},"q1|4m|nvme_cold|rg256k":{"datafusion":{"duration":0.081135,"max":0.08647,"min":0.080869},"duckdb_2_0":{"duration":0.015162,"max":0.015234,"min":0.014945},"lance":{"duration":0.151064,"max":0.152944,"min":0.148023}},"q1|4m|nvme_cold|rg64k":{"datafusion":{"duration":0.082088,"max":0.083263,"min":0.080888},"duckdb_2_0":{"duration":0.029327,"max":0.029561,"min":0.029038},"lance":{"duration":0.151064,"max":0.152944,"min":0.148023}},"q1|4m|s3_same_region|rg1m":{"datafusion":{"duration":0.057627,"max":0.177261,"min":0.050041},"duckdb_2_0":{"duration":0.065991,"max":0.070729,"min":0.057569},"lance":{"duration":0.110885,"max":0.282639,"min":0.100806}},"q1|4m|s3_same_region|rg256k":{"datafusion":{"duration":0.103812,"max":0.290656,"min":0.094692},"duckdb_2_0":{"duration":0.076335,"max":0.098857,"min":0.068702},"lance":{"duration":0.110885,"max":0.282639,"min":0.100806}},"q1|4m|s3_same_region|rg64k":{"datafusion":{"duration":0.33863,"max":0.910463,"min":0.305286},"duckdb_2_0":{"duration":0.133601,"max":0.35188,"min":0.113056},"lance":{"duration":0.110885,"max":0.282639,"min":0.100806}},"q1|8m|nvme_cold|rg1m":{"datafusion":{"duration":0.082276,"max":0.085842,"min":0.080669},"duckdb_2_0":{"duration":0.013668,"max":0.01375,"min":0.013584},"lance":{"duration":0.163111,"max":0.16473,"min":0.161579}},"q1|8m|nvme_cold|rg256k":{"datafusion":{"duration":0.081836,"max":0.082967,"min":0.079826},"duckdb_2_0":{"duration":0.020706,"max":0.021606,"min":0.020444},"lance":{"duration":0.163111,"max":0.16473,"min":0.161579}},"q1|8m|nvme_cold|rg64k":{"datafusion":{"duration":0.083197,"max":0.083769,"min":0.082951},"duckdb_2_0":{"duration":0.048911,"max":0.050192,"min":0.04841},"lance":{"duration":0.163111,"max":0.16473,"min":0.161579}},"q1|8m|s3_same_region|rg1m":{"datafusion":{"duration":0.125002,"max":0.220656,"min":0.064838},"duckdb_2_0":{"duration":0.064764,"max":0.086705,"min":0.061232},"lance":{"duration":0.127354,"max":0.363664,"min":0.110644}},"q1|8m|s3_same_region|rg256k":{"datafusion":{"duration":0.168732,"max":0.411977,"min":0.143829},"duckdb_2_0":{"duration":0.106694,"max":0.114655,"min":0.100627},"lance":{"duration":0.127354,"max":0.363664,"min":0.110644}},"q1|8m|s3_same_region|rg64k":{"datafusion":{"duration":0.489709,"max":1.425119,"min":0.469263},"duckdb_2_0":{"duration":0.204168,"max":0.226758,"min":0.19067},"lance":{"duration":0.127354,"max":0.363664,"min":0.110644}},"q20|16m|nvme_cold|rg1m":{"datafusion":{"duration":0.35387,"max":0.355727,"min":0.345953},"duckdb_2_0":{"duration":0.32964,"max":0.331378,"min":0.32914},"lance":{"duration":0.744044,"max":0.746724,"min":0.728456}},"q20|16m|nvme_cold|rg256k":{"datafusion":{"duration":0.300283,"max":0.30098,"min":0.294276},"duckdb_2_0":{"duration":0.28975,"max":0.29069,"min":0.287788},"lance":{"duration":0.744044,"max":0.746724,"min":0.728456}},"q20|16m|nvme_cold|rg64k":{"datafusion":{"duration":0.287369,"max":0.295021,"min":0.284359},"duckdb_2_0":{"duration":0.280195,"max":0.284232,"min":0.2785},"lance":{"duration":0.744044,"max":0.746724,"min":0.728456}},"q20|16m|s3_same_region|rg1m":{"datafusion":{"duration":0.721012,"max":0.9611,"min":0.64554},"duckdb_2_0":{"duration":0.441464,"max":0.569048,"min":0.431549},"lance":{"duration":0.759357,"max":1.062878,"min":0.708626}},"q20|16m|s3_same_region|rg256k":{"datafusion":{"duration":0.722499,"max":0.875494,"min":0.714575},"duckdb_2_0":{"duration":0.406075,"max":0.450449,"min":0.383003},"lance":{"duration":0.759357,"max":1.062878,"min":0.708626}},"q20|16m|s3_same_region|rg64k":{"datafusion":{"duration":1.27876,"max":1.389858,"min":1.24936},"duckdb_2_0":{"duration":0.425065,"max":0.440156,"min":0.408127},"lance":{"duration":0.759357,"max":1.062878,"min":0.708626}},"q20|1m|nvme_cold|rg1m":{"datafusion":{"duration":0.167546,"max":0.171211,"min":0.166406},"duckdb_2_0":{"duration":0.144242,"max":0.144396,"min":0.143108},"lance":{"duration":0.203765,"max":0.207612,"min":0.20258}},"q20|1m|nvme_cold|rg256k":{"datafusion":{"duration":0.106157,"max":0.107941,"min":0.104754},"duckdb_2_0":{"duration":0.057232,"max":0.058129,"min":0.056655},"lance":{"duration":0.203765,"max":0.207612,"min":0.20258}},"q20|1m|nvme_cold|rg64k":{"datafusion":{"duration":0.094212,"max":0.095488,"min":0.093255},"duckdb_2_0":{"duration":0.031045,"max":0.03147,"min":0.030188},"lance":{"duration":0.203765,"max":0.207612,"min":0.20258}},"q20|1m|s3_same_region|rg1m":{"datafusion":{"duration":0.247553,"max":0.341799,"min":0.247058},"duckdb_2_0":{"duration":0.206728,"max":0.215843,"min":0.205573},"lance":{"duration":0.209087,"max":0.28213,"min":0.183145}},"q20|1m|s3_same_region|rg256k":{"datafusion":{"duration":0.106703,"max":0.117678,"min":0.100056},"duckdb_2_0":{"duration":0.104536,"max":0.113749,"min":0.098257},"lance":{"duration":0.209087,"max":0.28213,"min":0.183145}},"q20|1m|s3_same_region|rg64k":{"datafusion":{"duration":0.129925,"max":0.153226,"min":0.122551},"duckdb_2_0":{"duration":0.096364,"max":0.169023,"min":0.080966},"lance":{"duration":0.209087,"max":0.28213,"min":0.183145}},"q20|4m|nvme_cold|rg1m":{"datafusion":{"duration":0.197263,"max":0.200683,"min":0.195327},"duckdb_2_0":{"duration":0.199158,"max":0.200787,"min":0.197466},"lance":{"duration":0.367343,"max":0.37635,"min":0.364583}},"q20|4m|nvme_cold|rg256k":{"datafusion":{"duration":0.178872,"max":0.180401,"min":0.176363},"duckdb_2_0":{"duration":0.121604,"max":0.122492,"min":0.117817},"lance":{"duration":0.367343,"max":0.37635,"min":0.364583}},"q20|4m|nvme_cold|rg64k":{"datafusion":{"duration":0.163736,"max":0.165542,"min":0.160387},"duckdb_2_0":{"duration":0.10154,"max":0.106018,"min":0.0998},"lance":{"duration":0.367343,"max":0.37635,"min":0.364583}},"q20|4m|s3_same_region|rg1m":{"datafusion":{"duration":0.354238,"max":0.527566,"min":0.35056},"duckdb_2_0":{"duration":0.27866,"max":0.282786,"min":0.273857},"lance":{"duration":0.459158,"max":0.575449,"min":0.398027}},"q20|4m|s3_same_region|rg256k":{"datafusion":{"duration":0.329993,"max":0.483738,"min":0.325259},"duckdb_2_0":{"duration":0.185208,"max":0.200676,"min":0.178842},"lance":{"duration":0.459158,"max":0.575449,"min":0.398027}},"q20|4m|s3_same_region|rg64k":{"datafusion":{"duration":0.437805,"max":0.465605,"min":0.411799},"duckdb_2_0":{"duration":0.178962,"max":0.185312,"min":0.176102},"lance":{"duration":0.459158,"max":0.575449,"min":0.398027}},"q20|8m|nvme_cold|rg1m":{"datafusion":{"duration":0.300993,"max":0.302771,"min":0.295603},"duckdb_2_0":{"duration":0.212414,"max":0.213906,"min":0.211415},"lance":{"duration":0.506671,"max":0.517211,"min":0.496753}},"q20|8m|nvme_cold|rg256k":{"datafusion":{"duration":0.213884,"max":0.21618,"min":0.211777},"duckdb_2_0":{"duration":0.184339,"max":0.1918,"min":0.181349},"lance":{"duration":0.506671,"max":0.517211,"min":0.496753}},"q20|8m|nvme_cold|rg64k":{"datafusion":{"duration":0.202471,"max":0.208484,"min":0.20144},"duckdb_2_0":{"duration":0.171315,"max":0.172663,"min":0.170189},"lance":{"duration":0.506671,"max":0.517211,"min":0.496753}},"q20|8m|s3_same_region|rg1m":{"datafusion":{"duration":0.674493,"max":0.803419,"min":0.666956},"duckdb_2_0":{"duration":0.336639,"max":0.513048,"min":0.29629},"lance":{"duration":0.580545,"max":0.681319,"min":0.498088}},"q20|8m|s3_same_region|rg256k":{"datafusion":{"duration":0.43857,"max":0.478105,"min":0.422745},"duckdb_2_0":{"duration":0.266512,"max":0.930753,"min":0.256411},"lance":{"duration":0.580545,"max":0.681319,"min":0.498088}},"q20|8m|s3_same_region|rg64k":{"datafusion":{"duration":0.753537,"max":0.817512,"min":0.730797},"duckdb_2_0":{"duration":0.392276,"max":0.555291,"min":0.258508},"lance":{"duration":0.580545,"max":0.681319,"min":0.498088}},"q23|16m|nvme_cold|rg1m":{"datafusion":{"duration":2.227003,"max":2.47053,"min":1.875169},"duckdb_2_0":{"duration":0.499382,"max":0.5009,"min":0.498069},"lance":{"duration":2.3061,"max":2.636447,"min":2.272907}},"q23|16m|nvme_cold|rg256k":{"datafusion":{"duration":1.713739,"max":1.989047,"min":1.408307},"duckdb_2_0":{"duration":0.324838,"max":0.328349,"min":0.320137},"lance":{"duration":2.3061,"max":2.636447,"min":2.272907}},"q23|16m|nvme_cold|rg64k":{"datafusion":{"duration":1.684168,"max":1.884401,"min":1.477155},"duckdb_2_0":{"duration":0.334148,"max":0.335561,"min":0.33324},"lance":{"duration":2.3061,"max":2.636447,"min":2.272907}},"q23|16m|s3_same_region|rg1m":{"datafusion":{"duration":4.974996,"max":18.382931,"min":4.673211},"duckdb_2_0":{"duration":0.688608,"max":0.744511,"min":0.665776},"lance":{"duration":3.935428,"max":4.775757,"min":3.746033}},"q23|16m|s3_same_region|rg256k":{"datafusion":{"duration":4.029528,"max":4.396319,"min":3.822514},"duckdb_2_0":{"duration":0.473388,"max":0.683155,"min":0.458665},"lance":{"duration":3.935428,"max":4.775757,"min":3.746033}},"q23|16m|s3_same_region|rg64k":{"datafusion":{"duration":3.890902,"max":3.916422,"min":3.861114},"duckdb_2_0":{"duration":0.561972,"max":0.775162,"min":0.523878},"lance":{"duration":3.935428,"max":4.775757,"min":3.746033}},"q23|1m|nvme_cold|rg1m":{"datafusion":{"duration":0.565099,"max":0.573667,"min":0.563694},"duckdb_2_0":{"duration":0.296052,"max":0.302762,"min":0.293215},"lance":{"duration":0.368513,"max":0.371927,"min":0.368343}},"q23|1m|nvme_cold|rg256k":{"datafusion":{"duration":0.22332,"max":0.223781,"min":0.22228},"duckdb_2_0":{"duration":0.147983,"max":0.155225,"min":0.146739},"lance":{"duration":0.368513,"max":0.371927,"min":0.368343}},"q23|1m|nvme_cold|rg64k":{"datafusion":{"duration":0.186451,"max":0.188962,"min":0.186095},"duckdb_2_0":{"duration":0.07564,"max":0.076975,"min":0.074812},"lance":{"duration":0.368513,"max":0.371927,"min":0.368343}},"q23|1m|s3_same_region|rg1m":{"datafusion":{"duration":1.310698,"max":1.313445,"min":1.305313},"duckdb_2_0":{"duration":0.418331,"max":0.499664,"min":0.396979},"lance":{"duration":0.753154,"max":1.03335,"min":0.563647}},"q23|1m|s3_same_region|rg256k":{"datafusion":{"duration":0.397462,"max":0.400379,"min":0.39355},"duckdb_2_0":{"duration":0.250793,"max":0.425071,"min":0.228738},"lance":{"duration":0.753154,"max":1.03335,"min":0.563647}},"q23|1m|s3_same_region|rg64k":{"datafusion":{"duration":0.311207,"max":0.564696,"min":0.272796},"duckdb_2_0":{"duration":0.192089,"max":0.279707,"min":0.175921},"lance":{"duration":0.753154,"max":1.03335,"min":0.563647}},"q23|4m|nvme_cold|rg1m":{"datafusion":{"duration":0.911205,"max":0.916938,"min":0.907046},"duckdb_2_0":{"duration":0.482893,"max":0.489442,"min":0.477446},"lance":{"duration":0.766875,"max":0.781403,"min":0.759089}},"q23|4m|nvme_cold|rg256k":{"datafusion":{"duration":0.59716,"max":0.600107,"min":0.594894},"duckdb_2_0":{"duration":0.220656,"max":0.237146,"min":0.218506},"lance":{"duration":0.766875,"max":0.781403,"min":0.759089}},"q23|4m|nvme_cold|rg64k":{"datafusion":{"duration":0.427355,"max":0.435176,"min":0.422354},"duckdb_2_0":{"duration":0.168151,"max":0.169384,"min":0.166645},"lance":{"duration":0.766875,"max":0.781403,"min":0.759089}},"q23|4m|s3_same_region|rg1m":{"datafusion":{"duration":2.452402,"max":2.904408,"min":2.448546},"duckdb_2_0":{"duration":0.64921,"max":0.780065,"min":0.607489},"lance":{"duration":1.516914,"max":1.706773,"min":1.415804}},"q23|4m|s3_same_region|rg256k":{"datafusion":{"duration":1.720241,"max":1.835542,"min":1.55843},"duckdb_2_0":{"duration":0.370943,"max":0.389789,"min":0.3515},"lance":{"duration":1.516914,"max":1.706773,"min":1.415804}},"q23|4m|s3_same_region|rg64k":{"datafusion":{"duration":1.17929,"max":1.18345,"min":1.170465},"duckdb_2_0":{"duration":0.294327,"max":0.518112,"min":0.282736},"lance":{"duration":1.516914,"max":1.706773,"min":1.415804}},"q23|8m|nvme_cold|rg1m":{"datafusion":{"duration":1.310501,"max":1.352848,"min":1.301953},"duckdb_2_0":{"duration":0.509155,"max":0.520625,"min":0.507706},"lance":{"duration":1.344367,"max":1.411361,"min":1.321312}},"q23|8m|nvme_cold|rg256k":{"datafusion":{"duration":0.810469,"max":0.822009,"min":0.807257},"duckdb_2_0":{"duration":0.308457,"max":0.310293,"min":0.305036},"lance":{"duration":1.344367,"max":1.411361,"min":1.321312}},"q23|8m|nvme_cold|rg64k":{"datafusion":{"duration":0.760739,"max":0.770385,"min":0.753614},"duckdb_2_0":{"duration":0.269321,"max":0.273335,"min":0.265308},"lance":{"duration":1.344367,"max":1.411361,"min":1.321312}},"q23|8m|s3_same_region|rg1m":{"datafusion":{"duration":3.35342,"max":3.890866,"min":3.29045},"duckdb_2_0":{"duration":0.734455,"max":0.866198,"min":0.704038},"lance":{"duration":2.428947,"max":2.808248,"min":2.41224}},"q23|8m|s3_same_region|rg256k":{"datafusion":{"duration":2.357306,"max":2.4367,"min":2.329213},"duckdb_2_0":{"duration":0.497764,"max":0.571835,"min":0.455195},"lance":{"duration":2.428947,"max":2.808248,"min":2.41224}},"q23|8m|s3_same_region|rg64k":{"datafusion":{"duration":2.167857,"max":2.322655,"min":2.087837},"duckdb_2_0":{"duration":0.416066,"max":0.418588,"min":0.408877},"lance":{"duration":2.428947,"max":2.808248,"min":2.41224}},"q9|16m|nvme_cold|rg1m":{"datafusion":{"duration":0.229585,"max":0.258241,"min":0.225215},"duckdb_2_0":{"duration":0.16744,"max":0.168484,"min":0.165746},"lance":{"duration":0.308788,"max":0.312076,"min":0.304452}},"q9|16m|nvme_cold|rg256k":{"datafusion":{"duration":0.224747,"max":0.228905,"min":0.223817},"duckdb_2_0":{"duration":0.166975,"max":0.169365,"min":0.164384},"lance":{"duration":0.308788,"max":0.312076,"min":0.304452}},"q9|16m|nvme_cold|rg64k":{"datafusion":{"duration":0.240606,"max":0.243622,"min":0.237053},"duckdb_2_0":{"duration":0.217598,"max":0.218018,"min":0.217463},"lance":{"duration":0.308788,"max":0.312076,"min":0.304452}},"q9|16m|s3_same_region|rg1m":{"datafusion":{"duration":0.353401,"max":0.675252,"min":0.317262},"duckdb_2_0":{"duration":0.242677,"max":0.39584,"min":0.2303},"lance":{"duration":0.328451,"max":0.388712,"min":0.281187}},"q9|16m|s3_same_region|rg256k":{"datafusion":{"duration":0.586056,"max":1.246121,"min":0.482735},"duckdb_2_0":{"duration":0.282311,"max":0.313465,"min":0.268578},"lance":{"duration":0.328451,"max":0.388712,"min":0.281187}},"q9|16m|s3_same_region|rg64k":{"datafusion":{"duration":1.522896,"max":4.059865,"min":1.254242},"duckdb_2_0":{"duration":0.576406,"max":0.691262,"min":0.548672},"lance":{"duration":0.328451,"max":0.388712,"min":0.281187}},"q9|1m|nvme_cold|rg1m":{"datafusion":{"duration":0.123036,"max":0.123409,"min":0.122806},"duckdb_2_0":{"duration":0.064178,"max":0.065713,"min":0.06334},"lance":{"duration":0.146477,"max":0.147155,"min":0.145024}},"q9|1m|nvme_cold|rg256k":{"datafusion":{"duration":0.095118,"max":0.097095,"min":0.094338},"duckdb_2_0":{"duration":0.033308,"max":0.034286,"min":0.033102},"lance":{"duration":0.146477,"max":0.147155,"min":0.145024}},"q9|1m|nvme_cold|rg64k":{"datafusion":{"duration":0.091014,"max":0.092586,"min":0.090631},"duckdb_2_0":{"duration":0.031245,"max":0.031699,"min":0.03097},"lance":{"duration":0.146477,"max":0.147155,"min":0.145024}},"q9|1m|s3_same_region|rg1m":{"datafusion":{"duration":0.087947,"max":0.151353,"min":0.078878},"duckdb_2_0":{"duration":0.11305,"max":0.135142,"min":0.101869},"lance":{"duration":0.11697,"max":0.187429,"min":0.112459}},"q9|1m|s3_same_region|rg256k":{"datafusion":{"duration":0.090858,"max":0.156451,"min":0.066703},"duckdb_2_0":{"duration":0.087397,"max":0.127439,"min":0.080191},"lance":{"duration":0.11697,"max":0.187429,"min":0.112459}},"q9|1m|s3_same_region|rg64k":{"datafusion":{"duration":0.120418,"max":0.146254,"min":0.112357},"duckdb_2_0":{"duration":0.109369,"max":0.112802,"min":0.10179},"lance":{"duration":0.11697,"max":0.187429,"min":0.112459}},"q9|4m|nvme_cold|rg1m":{"datafusion":{"duration":0.140462,"max":0.141733,"min":0.138698},"duckdb_2_0":{"duration":0.093217,"max":0.095047,"min":0.092462},"lance":{"duration":0.176765,"max":0.180065,"min":0.173333}},"q9|4m|nvme_cold|rg256k":{"datafusion":{"duration":0.122269,"max":0.123977,"min":0.120536},"duckdb_2_0":{"duration":0.061962,"max":0.062741,"min":0.061208},"lance":{"duration":0.176765,"max":0.180065,"min":0.173333}},"q9|4m|nvme_cold|rg64k":{"datafusion":{"duration":0.12287,"max":0.124303,"min":0.121669},"duckdb_2_0":{"duration":0.075706,"max":0.077241,"min":0.07553},"lance":{"duration":0.176765,"max":0.180065,"min":0.173333}},"q9|4m|s3_same_region|rg1m":{"datafusion":{"duration":0.135709,"max":0.212565,"min":0.129752},"duckdb_2_0":{"duration":0.141674,"max":0.151769,"min":0.139736},"lance":{"duration":0.218154,"max":0.277485,"min":0.177902}},"q9|4m|s3_same_region|rg256k":{"datafusion":{"duration":0.173701,"max":0.395508,"min":0.163721},"duckdb_2_0":{"duration":0.131412,"max":0.148319,"min":0.119427},"lance":{"duration":0.218154,"max":0.277485,"min":0.177902}},"q9|4m|s3_same_region|rg64k":{"datafusion":{"duration":0.397053,"max":0.596934,"min":0.36777},"duckdb_2_0":{"duration":0.221264,"max":0.239068,"min":0.216786},"lance":{"duration":0.218154,"max":0.277485,"min":0.177902}},"q9|8m|nvme_cold|rg1m":{"datafusion":{"duration":0.177423,"max":0.180304,"min":0.17373},"duckdb_2_0":{"duration":0.097494,"max":0.098794,"min":0.095795},"lance":{"duration":0.214133,"max":0.216852,"min":0.208351}},"q9|8m|nvme_cold|rg256k":{"datafusion":{"duration":0.147936,"max":0.157318,"min":0.147046},"duckdb_2_0":{"duration":0.09244,"max":0.09335,"min":0.090867},"lance":{"duration":0.214133,"max":0.216852,"min":0.208351}},"q9|8m|nvme_cold|rg64k":{"datafusion":{"duration":0.15384,"max":0.154828,"min":0.151549},"duckdb_2_0":{"duration":0.119941,"max":0.120839,"min":0.119449},"lance":{"duration":0.214133,"max":0.216852,"min":0.208351}},"q9|8m|s3_same_region|rg1m":{"datafusion":{"duration":0.224282,"max":0.339416,"min":0.197871},"duckdb_2_0":{"duration":0.158657,"max":0.186586,"min":0.154311},"lance":{"duration":0.234048,"max":0.297428,"min":0.206984}},"q9|8m|s3_same_region|rg256k":{"datafusion":{"duration":0.288467,"max":0.624327,"min":0.251403},"duckdb_2_0":{"duration":0.18647,"max":0.198312,"min":0.167955},"lance":{"duration":0.234048,"max":0.297428,"min":0.206984}},"q9|8m|s3_same_region|rg64k":{"datafusion":{"duration":0.683588,"max":0.959961,"min":0.63968},"duckdb_2_0":{"duration":0.324499,"max":0.333569,"min":0.322608},"lance":{"duration":0.234048,"max":0.297428,"min":0.206984}}},"secondary_label":"Storage regime & Parquet row group","series":[{"id":"datafusion","label":"DataFusion 56.0 (selected Parquet RG)","tone":"accent"},{"id":"duckdb_2_0","label":"DuckDB 2.0.0 (same Parquet RG)","tone":"emerald"},{"id":"lance","label":"Lance 15.0 (Lance v2.2 \u00b7 fixed layout)","tone":"amber"}],"title":"Explore all 280 ClickBench cells (47cc581c \u00b7 1,120 cold ABBA runs)"}}</script>
+<!-- search:start -->
+<div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
+  <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
+    <button type="button" class="searchmodal__close" aria-label="Close search" data-search-close>&times;</button>
+    <div id="search"></div>
+  </div>
+</div>
+<link href="../../pagefind/pagefind-ui.css" rel="stylesheet">
+<script src="../../pagefind/pagefind-ui.js"></script>
+<script>
+(() => {
+  const modal = document.getElementById('searchmodal');
+  let ui = null;
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!ui) {
+      ui = new PagefindUI({
+        element: '#search',
+        bundlePath: "../../pagefind/",
+        showSubResults: true,
+        showImages: false,
+        pageSize: 8,
+        highlightParam: "highlight",
+        translations: {
+          placeholder: 'Search this site',
+          zero_results: 'Nothing found for [SEARCH_TERM]'
+        }
+      });
+    }
+    const saved = sessionStorage.getItem('pagefind_query');
+    const input = modal.querySelector('input');
+    if (input) {
+      if (saved && !input.value) {
+        ui.triggerSearch(saved);
+      }
+      input.focus();
+    }
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+  document.querySelectorAll('[data-search-close]').forEach(b => b.addEventListener('click', close));
+
+  modal.addEventListener('input', e => {
+    if (e.target && e.target.tagName === 'INPUT') {
+      sessionStorage.setItem('pagefind_query', e.target.value);
+    }
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) close();
+    const link = e.target.closest('a');
+    if (link && link.getAttribute('href')) {
+      close();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); modal.hidden ? open() : close(); }
+  });
+})();
+</script>
+<!-- search:end -->
+</body>
+</html>

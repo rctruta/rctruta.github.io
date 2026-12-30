@@ -354,6 +354,54 @@ sections:
             - "Canonical cross-OS SHA-256 integrity.seal + hard row-count parity assertions"
           wont_do:
             - "Never publishes unsealed or busy-CPU measurements as verified"
+      - id: clickbench-parquet-lance-study
+        parent_id: sqlbenchdag
+        title: "ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2"
+        short_title: "ClickBench 16M: Parquet vs. Lance"
+        blurb: "1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge (47cc581c): Parquet's Thrift footer creates a 6.5×–7.1× S3 cliff invisible on local NVMe, tuned rg1m DataFusion beats Lance on 3 of 4 narrow queries, and DuckDB 2.0 beats DataFusion & Lance 7×–10× on 105-column SELECT *."
+        activity: research
+        tags: [benchmarking, content-addressing, cold-cache-measurement, datafusion, duckdb, sql]
+        description: |
+          Part 2 of the EC2 NVMe vs. Same-Region S3 series in **sqlbenchdag** (`47cc581c`, `1,120` mirrored-cyclic ABBA cold runs on `c7gd.2xlarge`, `quiet: true` before and after, `9.51 ms` warm S3 RTT) comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench `hits` rows (105 heterogeneous columns) with a 2×2 format-vs-engine factorial design.
+
+          On 16M cold local NVMe, Parquet `rg64k` vs `rg1m` is flat (`89 ms` vs `82 ms` on Q1). On same-region S3, the `3.16 MiB` vs `227 KiB` Thrift footer creates a **6.50×–7.08×** DataFusion speedup (`rg64k → rg1m`), flipping tuned `rg1m` DataFusion Parquet ahead of Lance v2.2 on Q1, Q19, and Q20 at half the storage footprint (`1,482 MiB` vs `3,134 MiB`). Meanwhile Lance writes **5× faster** (`9.46 s` vs `48 s`) and wins cold-open `Init_Seconds` (`102 ms`). On `Q23` (`SELECT *` all 105 columns + `LIKE` + Top-10), DuckDB 2.0 beats both DataFusion 56 and Lance 15 by **7×–10×** on byte-identical Parquet files.
+        links:
+          - text: "Interactive Study (1,120 runs · 47cc581c)"
+            url: "studies/clickbench-parquet-vs-lance/index.html"
+          - text: "Capsule 47cc581c"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c"
+          - text: "EC2 Reproducibility Kit"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2"
+        case_study:
+          metric: "6.5×–7.1×"
+          metric_sub: "Parquet S3 cliff (rg64k → rg1m) on 16M ClickBench; DuckDB beats DF & Lance 7×–10× on 105-col SELECT *"
+          problem: "Wide-table cloud benchmarks often conflate untuned Parquet footer fragmentation with format limits — and compare engines without separating format from execution."
+          decision: "Ran 1,120 cold ABBA runs on EC2 c7gd.2xlarge (NVMe drop_caches + same-region S3) over 16M real ClickBench rows (105 columns) in a 2×2 DataFusion / DuckDB / Lance factorial."
+          outcome: "Exposed a 6.5×–7.1× Parquet S3 footer cliff invisible on NVMe, showed tuned rg1m Parquet beating Lance on 3/4 narrow queries at half the disk size, and surfaced a 7×–10× DuckDB lead on Q23."
+      - id: bluesky-row-group-study
+        parent_id: sqlbenchdag
+        title: "Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3"
+        short_title: "Bluesky 16M Row-Group Scaling"
+        blurb: "576 cold ABBA runs on AWS EC2 c7gd.2xlarge (c928f745): scaling real Bluesky Parquet Variant from 1M to 16M rows turns rg1m from a 6.64× S3 cliff into an 8M S3 winner, while verbatim EXPLAIN ANALYZE proves typed Variant still scans 99.93% of the 1.71 GB file."
+        activity: research
+        tags: [benchmarking, content-addressing, cold-cache-measurement, datafusion, duckdb, sql]
+        description: |
+          Part 1 of the EC2 NVMe vs. Same-Region S3 series in **sqlbenchdag** (`c928f745`, `576` symmetric ABBA cold runs on `c7gd.2xlarge`, `8.42 ms` warm S3 RTT) scaling real Bluesky Parquet Variant from 1M to 16M rows (`1.71 GB`) across `rg64k`, `rg256k`, and `rg1m` on both cold local NVMe (`drop_caches=3`) and same-region AWS S3.
+
+          Verbatim `dfv` `EXPLAIN ANALYZE` plans show that typed `data:commit.collection::VARCHAR` remains in `AggregateExec` ([`datafusion-variant#199`](https://github.com/datafusion-contrib/datafusion-variant/issues/199)) and `DataSourceExec` scans **1,708.3 MB (99.93%)** of the 16M file, emitting **15.8 GB** of Arrow `output_bytes` pending [`datafusion-variant#203`](https://github.com/datafusion-contrib/datafusion-variant/issues/203) / [PR `#225`](https://github.com/datafusion-contrib/datafusion-variant/pull/225). That full-file scan explains the **6.64×** `1m @ rg1m` S3 cliff (`222 ms → 1.47 s`), the flat `1m → 8m` S3 plateau (`1.47 s → 1.58 s` for 8× data), the `rg256k` cold NVMe sweet spot at 16M, and the **2.0×–2.6×** `rg1m` Peak RSS memory tax.
+        links:
+          - text: "Interactive Study (576 runs · c928f745)"
+            url: "studies/bluesky-row-group-scaling/index.html"
+          - text: "Capsule c928f745 + EXPLAIN ANALYZE"
+            url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745"
+          - text: "Upstream Epic datafusion-variant#204"
+            url: "https://github.com/datafusion-contrib/datafusion-variant/issues/204"
+        case_study:
+          metric: "99.93% scan"
+          metric_sub: "EXPLAIN ANALYZE shows typed Variant scanning 1,708 MB / 15.8 GB Arrow on 16M Bluesky rows (c928f745)"
+          problem: "1M-row benchmarks starve 8-core CPUs on rg1m Parquet files, leaving real multi-million-row cloud scaling and Variant scan efficiency unmeasured."
+          decision: "Scaled real Bluesky Parquet Variant from 1M to 16M rows on EC2 c7gd.2xlarge (cold NVMe + same-region S3) across 576 ABBA runs with verbatim dfv EXPLAIN ANALYZE capture."
+          outcome: "Delivered a sealed 16M S3 baseline for datafusion-variant#204/#199/#203/#225, exposing the 6.64× 1M S3 cliff, the 16M rg256k NVMe sweet spot, and a 2.0×–2.6× rg1m Peak RSS tax."
       - id: parquet-variant-study
         parent_id: sqlbenchdag
         title: "Measuring Parquet Variant across Apache DataFusion and DuckDB"

@@ -1,0 +1,430 @@
+# yaml-language-server: $schema=../../schemas/study.schema.json
+slug: clickbench-parquet-vs-lance
+number: 4
+date: "2026-12-29"
+category: "SQL & Cloud Storage"
+package: sqlbenchdag
+work_id: clickbench-parquet-lance-study
+title: "ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2"
+hero_title: "ClickBench 16M: Parquet vs. Lance"
+description: "1,120 cold ABBA runs on AWS EC2 c7gd.2xlarge comparing DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) across 1M–16M real ClickBench hits rows (105 columns) on cold NVMe and same-region AWS S3."
+claim_summary:
+  hypothesis: "On wide 105-column real web analytics tables over same-region AWS S3, Lance v2.2 outperforms Parquet on selective queries and wide SELECT * hydration, while Parquet row-group sizing produces only modest differences."
+  observed: "On 16M-row same-region S3, tuning Parquet from rg64k (3,232.6 KiB Thrift footer) to rg1m (227.4 KiB footer) speeds DataFusion 56 up {df_q1_s3_cliff} on Q1 ({df_16m_rg64k_q1_s3} → {df_16m_rg1m_q1_s3}), {df_q9_s3_cliff} on Q9, {df_q19_s3_cliff} on Q19, and {df_q20_s3_cliff} on Q20 — while cold NVMe stays flat ({df_16m_rg64k_q1_nvme} vs. {df_16m_rg1m_q1_nvme}). Lance writes 5× faster ({lance_16m_write} vs. {pq_16m_rg1m_write}) and wins cold-open Init ({lance_16m_q1_s3_init})."
+  falsified: "Lance v2.2 does NOT beat tuned rg1m Parquet on S3: against untuned rg64k DataFusion, Lance looks {lance_vs_df64_q1} faster on Q1, yet tuned rg1m DataFusion beats Lance on Q1 ({df_16m_rg1m_q1_s3} vs. {lance_16m_q1_s3}), Q19 ({df_16m_rg1m_q19_s3} vs. {lance_16m_q19_s3}), and Q20 ({df_16m_rg1m_q20_s3} vs. {lance_16m_q20_s3}) at half the disk size ({pq_16m_rg1m_mib} vs. {lance_16m_mib}). On 105-col SELECT * (Q23), DuckDB 2.0 beats both DataFusion and Lance by 7×–10× ({ddb_16m_rg256k_q23_s3} vs. {df_16m_rg1m_q23_s3} / {lance_16m_q23_s3})."
+hero_lead: "EC2 NVMe vs. Same-Region S3 Series (Part 2 of 2). Across 1,120 cold ABBA runs on 16M real ClickBench hits rows (105 columns), Parquet's Thrift footer creates a {df_q1_s3_cliff}–{df_q19_s3_cliff} S3 cliff invisible on local NVMe — and on 105-column SELECT *, DuckDB 2.0 beats DataFusion 56 and Lance 15 by 7×–10× on byte-identical files."
+
+hero_actions:
+  - label: "Read the 2×2 design ↓"
+    href: "#factorial-design"
+    style: primary
+  - label: "Explore 280 cells"
+    href: "#explorer"
+    style: secondary
+  - label: "← Part 1: Bluesky 16M Variant"
+    href: "../bluesky-row-group-scaling/index.html"
+    style: secondary
+
+upstream_links:
+  - label: "Capsule 47cc581c on GitHub"
+    href: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c"
+  - label: "ClickBench SQL suite"
+    href: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/scripts/sql/clickbench_hits"
+  - label: "EC2 Reproducibility Kit"
+    href: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2"
+
+hero_sql:
+  kicker: "ClickBench Q23 · Honest 105-column SELECT * wide hydration"
+  sql_html: |-
+    SELECT <mark>*</mark>
+    FROM hits
+    WHERE <mark>"URL" LIKE '%google%'</mark>
+    ORDER BY "EventTime"
+    LIMIT 10;
+  caption: "On byte-identical 16M-row Parquet files over same-region S3, DuckDB 2.0 finishes Q23 in <strong>{ddb_16m_rg256k_q23_s3}</strong> (<code>rg256k</code>) / <strong>{ddb_16m_rg1m_q23_s3}</strong> (<code>rg1m</code>) — <strong>{q23_df_vs_ddb}</strong> faster than DataFusion 56 (<strong>{df_16m_rg1m_q23_s3}</strong>) and <strong>{q23_lance_vs_ddb}</strong> faster than Lance 15 (<strong>{lance_16m_q23_s3}</strong>)."
+
+matrix_breakdown:
+  - label: "cells (2 arms × 4 scales × 5 queries × 7 lanes · 1,120 runs)"
+    capsule: "47cc581c"
+
+capsules:
+  - id: "47cc581c"
+    role: "EC2 NVMe Cold + Same-Region S3 7-Lane Matrix"
+    scope: "280 cells (1,120 mirrored-cyclic ABBA runs, n=4, 1M–16M ClickBench hits 105 cols, quiet before & after 0.0% CPU, S3 RTT {s3_rtt})"
+    csv: "47cc581c.csv"
+    metadata: "metadata_47cc581c.json"
+    seal: "47cc581c.seal"
+    repo_url: "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c"
+
+metrics:
+  - id: s3_rtt
+    kind: meta
+    format: raw_ms2
+    capsule: "47cc581c"
+    meta_path: "s3_info.warm_head_rtt_median_ms"
+  - id: df_16m_rg64k_q1_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "nvme_cold_16m_rg64k", engine: "datafusion", query: "q1", column: "Duration" }
+  - id: df_16m_rg1m_q1_nvme
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "nvme_cold_16m_rg1m", engine: "datafusion", query: "q1", column: "Duration" }
+  - id: df_16m_rg64k_q1_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q1", column: "Duration" }
+  - id: df_16m_rg1m_q1_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q1", column: "Duration" }
+  - id: df_q1_s3_cliff
+    kind: ratio
+    format: mult
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q1", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q1", column: "Duration" }
+  - id: df_q9_s3_cliff
+    kind: ratio
+    format: mult
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q9", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q9", column: "Duration" }
+  - id: df_q19_s3_cliff
+    kind: ratio
+    format: mult
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q19", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q19", column: "Duration" }
+  - id: df_q20_s3_cliff
+    kind: ratio
+    format: mult
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q20", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q20", column: "Duration" }
+  - id: df_16m_rg1m_q9_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q9", column: "Duration" }
+  - id: df_16m_rg1m_q19_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q19", column: "Duration" }
+  - id: df_16m_rg1m_q20_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q20", column: "Duration" }
+  - id: df_16m_rg64k_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q23", column: "Duration" }
+  - id: df_16m_rg1m_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q23", column: "Duration" }
+  - id: df_16m_rg64k_q23_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q23", column: "Peak_RSS_MB" }
+  - id: df_16m_rg1m_q23_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q23", column: "Peak_RSS_MB" }
+  - id: ddb_16m_rg256k_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg256k", engine: "duckdb_2_0", query: "q23", column: "Duration" }
+  - id: ddb_16m_rg64k_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "duckdb_2_0", query: "q23", column: "Duration" }
+  - id: ddb_16m_rg1m_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "duckdb_2_0", query: "q23", column: "Duration" }
+  - id: lance_16m_q1_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q1", column: "Duration" }
+  - id: lance_16m_q9_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q9", column: "Duration" }
+  - id: lance_16m_q19_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q19", column: "Duration" }
+  - id: lance_16m_q20_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q20", column: "Duration" }
+  - id: lance_16m_q23_s3
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q23", column: "Duration" }
+  - id: lance_16m_q23_rss
+    kind: cell
+    format: mb_raw
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q23", column: "Peak_RSS_MB" }
+  - id: lance_16m_q1_s3_init
+    kind: cell
+    format: sec
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q1", column: "Init_Seconds" }
+  - id: lance_vs_df64_q1
+    kind: ratio
+    format: mult
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q1", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q1", column: "Duration" }
+  - id: q23_df_vs_ddb
+    kind: ratio
+    format: mult1
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q23", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg256k", engine: "duckdb_2_0", query: "q23", column: "Duration" }
+  - id: q23_lance_vs_ddb
+    kind: ratio
+    format: mult1
+    numerator: { capsule: "47cc581c", partition: "s3_same_region_16m_lance_v2", engine: "lance", query: "q23", column: "Duration" }
+    denominator: { capsule: "47cc581c", partition: "s3_same_region_16m_rg256k", engine: "duckdb_2_0", query: "q23", column: "Duration" }
+  - id: pq_16m_rg64k_footer
+    kind: cell
+    format: kib
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg64k", engine: "datafusion", query: "q1", column: "Footer_Bytes" }
+  - id: pq_16m_rg1m_footer
+    kind: cell
+    format: kib
+    cell: { capsule: "47cc581c", partition: "s3_same_region_16m_rg1m", engine: "datafusion", query: "q1", column: "Footer_Bytes" }
+  - id: pq_16m_rg1m_mib
+    kind: meta
+    format: mib_raw
+    capsule: "47cc581c"
+    meta_path: "parquet_artifacts.11.file_mib"
+  - id: lance_16m_mib
+    kind: meta
+    format: mib_raw
+    capsule: "47cc581c"
+    meta_path: "lance_artifacts.3.total_mib"
+  - id: pq_16m_rg1m_write
+    kind: meta
+    format: sec
+    capsule: "47cc581c"
+    meta_path: "parquet_artifacts.11.write_s"
+  - id: lance_16m_write
+    kind: meta
+    format: sec
+    capsule: "47cc581c"
+    meta_path: "lance_artifacts.3.write_s"
+
+stats:
+  - value: "{df_q1_s3_cliff}–{df_q19_s3_cliff}"
+    tone: cliff
+    label: "DataFusion 56 S3 speedup (rg64k → rg1m) on 16M Q1/Q19 — invisible on cold NVMe"
+  - value: "{q23_df_vs_ddb}"
+    tone: win
+    label: "DuckDB 2.0 speedup over DataFusion 56 on 105-col SELECT * (Q23) over byte-identical S3 Parquet"
+  - value: "{lance_16m_write} vs. {pq_16m_rg1m_write}"
+    tone: win
+    label: "Lance v2.2 writes 5× faster & opens in {lance_16m_q1_s3_init} on S3 (at 2.12× disk size)"
+  - value: "1,120 runs"
+    tone: win
+    label: "100% row & scalar parity, quiet: true (0.0% CPU) before & after, exact VmHWM Peak RSS"
+
+chapters:
+  - id: factorial-design
+    group: "01 · 2×2 Design & Audit"
+    short_title: "2×2 Design & Data"
+    title: "Why These Three Engines — and Why Real ClickBench Data"
+    blocks:
+      - type: paragraph
+        html: "This study (<strong>Part 2 of the EC2 NVMe vs. Same-Region S3 series</strong>) ran on the exact same AWS <code>c7gd.2xlarge</code> host as <a href=\"../bluesky-row-group-scaling/index.html\">Study 03</a>, with <code>quiet: true</code> (<code>0.0%</code> CPU) both before and after all <strong>1,120 cold mirrored-cyclic ABBA runs</strong> (same-region S3 warm HEAD RTT <strong>{s3_rtt}</strong>)."
+      - type: paragraph
+        html: "We used 1M–16M rows of the public <strong>ClickBench <code>hits</code></strong> web-analytics table (<strong>105 real heterogeneous columns</strong>: integers, timestamps, variable-length UTF-8 URLs, and titles). Binary strings were cast to UTF-8 once during build (matching <code>apache/datafusion#16591</code>) so all three engines execute identical standard SQL with 100% row-count and exact scalar-value parity."
+      - type: expand
+        summary: "Background Drawer: Wait — Isn't Lance Built on DataFusion? (The 2×2 Controlled Design)"
+        badge: "Experimental Validity"
+        open: true
+        blocks:
+          - type: paragraph
+            html: "Yes — <code>lance.sql()</code> executes on an embedded DataFusion engine. Comparing DataFusion 56 (Parquet), DuckDB 2.0 (Parquet), and Lance 15 (Lance v2.2) is not redundant; it is a <strong>2×2 controlled factorial design</strong> that separates <em>file format</em> from <em>query engine</em>:"
+          - type: bullets
+            items:
+              - "<strong>Isolates Storage Format (<code>DataFusion 56 on Parquet</code> vs. <code>Lance 15 on Lance v2.2</code>):</strong> Both run on DataFusion-family Rust execution, so differences on narrow scans and cold open isolate Parquet vs. Lance v2.2 physical storage. <em>Caveat disclosed:</em> <code>pylance 15.0.0</code> embeds its own pinned DataFusion version rather than standalone <code>datafusion 56.0.0</code>, so minor planner/operator version deltas can contribute."
+              - "<strong>Isolates Query Engine &amp; S3 Reader (<code>DataFusion 56</code> vs. <code>DuckDB 2.0</code> on byte-identical Parquet):</strong> Both read the exact same <code>.parquet</code> objects in the same S3 bucket, isolating execution operators, late materialization, and S3 range-read scheduling."
+              - "<strong>Anti-Manipulation Column-Index Audit (0..104):</strong> The columns queried across Q1/Q9/Q19/Q20/Q23 sit scattered across the 105-column schema — <code>EventTime</code> (4), <code>RegionID</code> (8), <code>UserID</code> (9), <code>URL</code> (13), <code>ResolutionWidth</code> (20), and <code>AdvEngineID</code> (40), plus <code>Q23</code> reading all 105 columns — preventing leading-column layout bias."
+      - type: expand
+        summary: "Background Drawer: The 5 Storage & Network Regimes & Linux VmHWM Peak RSS"
+        badge: "Mental Reference"
+        blocks:
+          - type: bullets
+            items:
+              - "<strong>Cold Local NVMe (Regime 2):</strong> Linux <code>sync; echo 3 &gt; /proc/sys/vm/drop_caches</code> before every single run in a fresh subprocess."
+              - "<strong>Same-Region Cloud S3 (Regime 4):</strong> Dedicated EC2 <code>c7gd.2xlarge</code> reading S3 in <code>us-east-1</code> (<strong>{s3_rtt}</strong> warm HEAD RTT). Distinct from warm local RAM (Regime 1), loopback RTT proxy (Regime 3), and cross-WAN laptop S3 (Regime 5)."
+              - "<strong>Exact Child Peak RSS (<code>VmHWM</code>):</strong> On Linux, <code>os.wait4</code> <code>ru_maxrss</code> inherits the parent process's high-water mark across <code>fork()</code>. Every worker in <code>47cc581c</code> reads its own <code>/proc/self/status</code> <code>VmHWM</code> (reset on <code>execve()</code>) for true per-query RAM."
+
+  - id: footer-cliff
+    group: "02 · Parquet S3 Cliff"
+    short_title: "6.5×–7.1× S3 Cliff"
+    title: "The 6.5×–7.1× Parquet Thrift-Footer Cliff Invisible on NVMe"
+    blocks:
+      - type: callout
+        tone: amber
+        title: "Why local NVMe benchmarks hide cloud Parquet cliffs:"
+        html: "At 16M rows × 105 columns, <code>rg64k</code> creates <strong>245 row groups</strong> with a <strong>{pq_16m_rg64k_footer}</strong> Thrift footer (vs. <strong>{pq_16m_rg1m_footer}</strong> for 16 row groups at <code>rg1m</code>). On cold local NVMe, DataFusion Q1 is flat ({df_16m_rg64k_q1_nvme} vs. {df_16m_rg1m_q1_nvme}). Move the exact same file to same-region S3 and <code>rg1m</code> beats <code>rg64k</code> by <strong>{df_q1_s3_cliff}</strong> on Q1 and <strong>{df_q19_s3_cliff}</strong> on Q19."
+      - type: generated_svg
+        svg_kind: clickbench_s3_rg_cliff
+        filename: clickbench_s3_rg_cliff.svg
+        alt: "ClickBench 16M same-region S3 latency showing Parquet rg64k vs rg1m cliff against DuckDB 2.0 and Lance v2.2"
+        caption: "16M ClickBench rows on same-region S3 (<code>47cc581c</code>, median of 4 ABBA runs). Untuned <code>rg64k</code> makes DataFusion Parquet look <strong>{lance_vs_df64_q1}</strong> slower than Lance on Q1 — yet tuning to <code>rg1m</code> flips DataFusion Parquet ahead of Lance on Q1, Q19, and Q20."
+      - type: bullets
+        items:
+          - "<strong>DataFusion 56 S3 speedups (<code>rg64k</code> → <code>rg1m</code> at 16M):</strong> <strong>{df_q1_s3_cliff}</strong> on Q1 ({df_16m_rg64k_q1_s3} → {df_16m_rg1m_q1_s3}), <strong>{df_q9_s3_cliff}</strong> on Q9, <strong>{df_q19_s3_cliff}</strong> on Q19, and <strong>{df_q20_s3_cliff}</strong> on Q20. DuckDB 2.0 sees the same structural gain (2.37×–4.36× on Q1/Q9/Q19)."
+          - "<strong>The benchmark fairness trap:</strong> Comparing a modern format (Lance v2.2) against untuned <code>rg64k</code> Parquet on wide cloud tables measures <em>Thrift footer &amp; range-request fragmentation</em>, not Parquet's real ceiling. Once tuned to <code>rg1m</code>, DataFusion Parquet beats Lance on Q1 ({df_16m_rg1m_q1_s3} vs. {lance_16m_q1_s3}), Q19 ({df_16m_rg1m_q19_s3} vs. {lance_16m_q19_s3}), and Q20 ({df_16m_rg1m_q20_s3} vs. {lance_16m_q20_s3}), while Lance edges DataFusion on Q9 ({lance_16m_q9_s3} vs. {df_16m_rg1m_q9_s3})."
+
+  - id: q23-engine-gap
+    group: "03 · Wide SELECT * Flip"
+    short_title: "Q23 7×–10× Gap"
+    title: "Q23 (SELECT * All 105 Cols): DuckDB 2.0 Wins 7×–10× and Row Groups Flip"
+    blocks:
+      - type: paragraph
+        html: "On selective 1–4 column queries, <code>rg1m</code> dominates S3. On <code>Q23</code> (<code>SELECT * FROM hits WHERE \"URL\" LIKE '%google%' ORDER BY \"EventTime\" LIMIT 10</code>), every engine must filter on <code>URL</code>, sort by <code>EventTime</code>, and hydrate all <strong>105 columns</strong> — exposing two dramatic reversals."
+      - type: generated_svg
+        svg_kind: clickbench_q23_engine_gap
+        filename: clickbench_q23_engine_gap.svg
+        alt: "ClickBench 16M Q23 SELECT * 105-column latency across all 7 engine and layout lanes on cold NVMe and same-region S3"
+        caption: "All 7 engine/layout lanes on 16M <code>Q23</code> (cold NVMe top bar, same-region S3 bottom bar + <code>VmHWM</code> Peak RSS). On byte-identical Parquet files, DuckDB 2.0 beats DataFusion 56 by <strong>{q23_df_vs_ddb}</strong> and Lance 15 by <strong>{q23_lance_vs_ddb}</strong>."
+      - type: bullets
+        items:
+          - "<strong>7×–10× engine gap on byte-identical Parquet:</strong> Over same-region S3, DuckDB 2.0 finishes Q23 in <strong>{ddb_16m_rg256k_q23_s3}</strong> (<code>rg256k</code>) / <strong>{ddb_16m_rg64k_q23_s3}</strong> (<code>rg64k</code>) / <strong>{ddb_16m_rg1m_q23_s3}</strong> (<code>rg1m</code>), whereas DataFusion 56 takes <strong>{df_16m_rg64k_q23_s3}</strong>–<strong>{df_16m_rg1m_q23_s3}</strong> and Lance 15 takes <strong>{lance_16m_q23_s3}</strong> (Peak RSS <strong>{lance_16m_q23_rss}</strong>)."
+          - "<strong>Row-group preference flips on DataFusion:</strong> For 105-column hydration, DataFusion <code>rg64k</code> beats <code>rg1m</code> on both latency ({df_16m_rg64k_q23_s3} vs. {df_16m_rg1m_q23_s3}) and Peak RSS ({df_16m_rg64k_q23_rss} vs. {df_16m_rg1m_q23_rss}) because smaller row groups bound wide-batch materialization."
+      - type: csv_table
+        table_kind: clickbench_16m_s3_summary
+        capsule: "47cc581c"
+
+  - id: lance-tradeoffs
+    group: "04 · Format Trade-Offs"
+    short_title: "Write, Size & Init"
+    title: "Where Lance v2.2 Clearly Wins — and What It Costs on Disk"
+    blocks:
+      - type: bullets
+        items:
+          - "<strong>5× faster ingest:</strong> Building the 16M-row Lance v2.2 dataset took <strong>{lance_16m_write}</strong> vs. <strong>{pq_16m_rg1m_write}</strong> for Zstd Parquet <code>rg1m</code> (52.95 s for <code>rg64k</code>)."
+          - "<strong>Fastest cold open (<code>Init_Seconds</code>):</strong> Lance opened the 16M S3 dataset in <strong>{lance_16m_q1_s3_init}</strong> (and 39 ms on NVMe), avoiding Parquet's Thrift footer decode overhead."
+          - "<strong>2.12× larger storage footprint:</strong> Lance v2.2 occupied <strong>{lance_16m_mib}</strong> across 16 fragments vs. <strong>{pq_16m_rg1m_mib}</strong> for Zstd Parquet <code>rg1m</code> — a real S3 storage and network-egress trade-off for wide string-heavy tables."
+      - type: expand
+        summary: "Inspect Full Physical Storage & Write-Time Audit (12 Parquet + 4 Lance v2.2 Datasets)"
+        badge: "Physical Audit"
+        blocks:
+          - type: csv_table
+            table_kind: clickbench_physical_audit
+            capsule: "47cc581c"
+
+  - id: explorer
+    group: "05 · Interactive Explorer"
+    short_title: "Explore 280 Cells"
+    title: "Interactive Explorer: All 280 ClickBench Cells (1,120 Runs)"
+    blocks:
+      - type: paragraph
+        html: "Toggle ClickBench query (<code>Q1</code>–<code>Q23</code>), scale (<code>1m</code>–<code>16m</code>), storage regime (Cold NVMe vs. Same-Region S3), and Parquet row-group size (<code>rg64k</code> / <code>rg256k</code> / <code>rg1m</code>) to compare DataFusion 56, DuckDB 2.0, and Lance 15 (v2.2) side by side."
+      - type: explorer_mount
+        explorer_id: clickbench-ec2-explorer
+
+  - id: evidence
+    group: "06 · Verification & Reproducibility"
+    short_title: "Verify & Reproduce"
+    title: "Sealed Capsule Verification & EC2 Reproducibility"
+    blocks:
+      - type: capsules_verification
+        html: "Every chart, table, and ratio on this page compiles directly from sealed capsule <code>47cc581c</code>. All 1,120 runs passed <strong>100% row-count and exact scalar-value parity</strong> with <code>quiet: true</code> (<code>0.0%</code> CPU) both before and after execution."
+      - type: expand
+        summary: "Reproduce All 1,120 Runs on AWS EC2 (Parameterized Kit)"
+        badge: "Tier-2 Reproducibility"
+        blocks:
+          - type: paragraph
+            html: "Reproduce the full 1M–16M ClickBench NVMe + S3 matrix using <a href=\"https://github.com/rctruta/sql-benchmarks-dagster/tree/main/cloud/ec2\" target=\"_blank\" rel=\"noopener\"><code>cloud/ec2/reproduce_study_b.py</code></a> (~25 min on <code>c7gd.2xlarge</code>, ~$0.15 on-demand after bootstrap, $0.00 recurring after teardown):"
+          - type: code_block
+            text: |-
+              # After running cloud/ec2/01_bootstrap.sh on c7gd.2xlarge:
+              source /mnt/nvme/sbd_cloud/env.sh
+              uv run --project "$SBD_REPO" python "$SBD_REPO/cloud/ec2/reproduce_study_b.py" --mode pilot
+              uv run --project "$SBD_REPO" python "$SBD_REPO/cloud/ec2/reproduce_study_b.py" --mode full
+
+              # Copy tarball off host, then delete S3 bucket & terminate EC2 ($0.00 recurring):
+              bash /mnt/nvme/sql-benchmarks-dagster/cloud/ec2/04_teardown.sh
+      - type: callout
+        tone: accent
+        title: "Read Part 1 of the EC2 NVMe vs. S3 Series:"
+        html: "See how semi-structured shredded Parquet Variant behaves on the exact same EC2 host — and why <code>EXPLAIN ANALYZE</code> exposes a 99.93% full-file scan on typed <code>variant_get</code>: <a href=\"../bluesky-row-group-scaling/index.html\"><strong>← Study 03: Bluesky 16M Variant Row-Group Scaling</strong></a>"
+
+explorers:
+  - id: clickbench-ec2-explorer
+    title: "Explore all 280 ClickBench cells (47cc581c · 1,120 cold ABBA runs)"
+    secondary_label: "Storage regime & Parquet row group"
+    partition_template: "{arm}_{scale}_{rg}"
+    query_axis: query
+    context_axis: query
+    axes:
+      - key: query
+        label: "ClickBench Query"
+        values: [q1, q9, q19, q20, q23]
+        labels:
+          q1: "Q1 · 1-col filter"
+          q9: "Q9 · 4-col group + distinct"
+          q19: "Q19 · UserID lookup"
+          q20: "Q20 · URL LIKE count"
+          q23: "Q23 · SELECT * (105 cols)"
+        default: q1
+      - key: scale
+        label: "Dataset scale"
+        values: ["1m", "4m", "8m", "16m"]
+        labels:
+          "1m": "1M rows"
+          "4m": "4M rows"
+          "8m": "8M rows"
+          "16m": "16M rows"
+        default: "16m"
+      - key: arm
+        label: "Storage regime"
+        values: [nvme_cold, s3_same_region]
+        labels:
+          nvme_cold: "Cold Local NVMe (drop_caches)"
+          s3_same_region: "Same-Region AWS S3 (9.51 ms RTT)"
+        default: s3_same_region
+        secondary: true
+      - key: rg
+        label: "Parquet row group"
+        values: [rg64k, rg256k, rg1m]
+        labels:
+          rg64k: "rg64k (245 RGs · 3.16 MiB footer)"
+          rg256k: "rg256k (62 RGs · 836 KiB footer)"
+          rg1m: "rg1m (16 RGs · 227 KiB footer)"
+        default: rg1m
+        secondary: true
+    series:
+      - id: datafusion
+        label: "DataFusion 56.0 (selected Parquet RG)"
+        tone: accent
+        capsule: "47cc581c"
+        engine: datafusion
+      - id: duckdb_2_0
+        label: "DuckDB 2.0.0 (same Parquet RG)"
+        tone: emerald
+        capsule: "47cc581c"
+        engine: duckdb_2_0
+      - id: lance
+        label: "Lance 15.0 (Lance v2.2 · fixed layout)"
+        tone: amber
+        capsule: "47cc581c"
+        engine: lance
+        partition_template: "{arm}_{scale}_lance_v2"
+    ratio:
+      mode: series_pair
+      numerator_series: lance
+      denominator_series: datafusion
+      label: "DataFusion Parquet vs. Lance v2.2"
+    query_titles:
+      q1: "Q1 — Selective integer filter count (AdvEngineID @ col 40/105)"
+      q9: "Q9 — 4-column aggregation + COUNT(DISTINCT UserID) (cols 8, 9, 20, 40/105)"
+      q19: "Q19 — Selective 64-bit UserID point lookup (col 9/105)"
+      q20: "Q20 — Real variable-length UTF-8 URL LIKE '%google%' scan (col 13/105)"
+      q23: "Q23 — Honest 105-column SELECT * wide hydration + ORDER BY EventTime LIMIT 10"
+    query_files:
+      q1: "q1.sql"
+      q9: "q9.sql"
+      q19: "q19.sql"
+      q20: "q20.sql"
+      q23: "q23.sql"

@@ -75,6 +75,10 @@ class TestInteractiveStudies(unittest.TestCase):
         by_slug = {s["slug"]: s for s in specs}
         self.assertEqual(by_slug["contribeross-manual"].get("kind", "study"), "manual")
         self.assertEqual(by_slug["contribeross-manual"]["number"], 1)
+        self.assertEqual(by_slug["clickbench-parquet-vs-lance"].get("kind", "study"), "study")
+        self.assertEqual(by_slug["clickbench-parquet-vs-lance"]["number"], 4)
+        self.assertEqual(by_slug["bluesky-row-group-scaling"].get("kind", "study"), "study")
+        self.assertEqual(by_slug["bluesky-row-group-scaling"]["number"], 3)
         self.assertEqual(by_slug["parquet-variant"].get("kind", "study"), "study")
         self.assertEqual(by_slug["parquet-variant"]["number"], 2)
         self.assertEqual(by_slug["quack-protocol"].get("kind", "study"), "study")
