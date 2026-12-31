@@ -27,6 +27,8 @@ class TestBenchPlotIntegration(unittest.TestCase):
                 re.S,
             )
             self.assertGreaterEqual(len(blocks), 1, f"Missing embedded <bench-plot> cube in {slug}")
+            self.assertIn('class="benchplot-credit"', page)
+            self.assertIn("https://pypi.org/project/benchplot/", page)
             found_ids = set()
             for raw in blocks:
                 cube = BenchPlotCube.model_validate_json(raw.replace("<\\/", "</"))
@@ -60,6 +62,7 @@ class TestBenchPlotIntegration(unittest.TestCase):
         exp_dir = ROOT / "studies" / "explorer"
         index_html = (exp_dir / "index.html").read_text(encoding="utf-8")
         self.assertIn('<bench-plot id="capsule-benchplot" sync-hash></bench-plot>', index_html)
+        self.assertNotIn("sqlbenchdag Capsules", index_html)
         self.assertIn('src="../../pagefind/pagefind-ui.js"', index_html)
 
         catalog = BenchPlotCatalog.model_validate_json((exp_dir / "catalog.json").read_text(encoding="utf-8"))

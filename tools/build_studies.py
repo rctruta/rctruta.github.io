@@ -1648,7 +1648,15 @@ def _render_block(
                 f'<div class="benchplot-host" id="{html.escape(eid, quote=True)}">'
                 f'<bench-plot data-explorer-id="{html.escape(eid, quote=True)}" sync-hash>'
                 f'<script type="application/json">{cube_json}</script>'
-                "</bench-plot></div>"
+                "</bench-plot>"
+                '<p class="benchplot-credit">'
+                'Interactive plot built with '
+                '<a href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener"><code>benchplot</code></a>'
+                ' &middot; '
+                '<a href="https://github.com/rctruta/benchplot" target="_blank" rel="noopener">GitHub &nearr;</a>'
+                ' &middot; '
+                '<a href="https://ramonactruta.com/benchplot/" target="_blank" rel="noopener">Playground &nearr;</a>'
+                "</p></div>"
             )
         return (
             f'<div class="explorer" id="{html.escape(eid, quote=True)}" data-explorer-id="{html.escape(eid, quote=True)}">'
@@ -2432,6 +2440,7 @@ def build_study(
         "date": spec["date"],
         "date_label": date_label,
         "category": spec["category"],
+        "subcategory": spec.get("subcategory"),
         "category_anchor": slugify(spec["category"]),
         "package": spec["package"],
         "work_id": spec["work_id"],
@@ -2479,6 +2488,7 @@ def build_study(
         "date": spec["date"],
         "date_label": date_label,
         "category": spec["category"],
+        "subcategory": spec.get("subcategory"),
         "category_anchor": slugify(spec["category"]),
         "package": spec["package"],
         "eyebrow": eyebrow,
@@ -2648,7 +2658,7 @@ def main() -> None:
     summaries = [build_study(spec, env, site_config, articles_by_work_id, css_v, js_v, bp_v) for spec in specs]
     _build_capsule_explorer(summaries, env, site_config, css_v, js_v, bp_v)
 
-    # Group studies by category while preserving newest-first order inside each category
+    # Group studies by category (and optional subcategory) while preserving newest-first order
     categories_map: dict[str, dict[str, Any]] = {}
     for s in summaries:
         cat = s["category"]
@@ -2659,12 +2669,22 @@ def main() -> None:
                 "anchor": s["category_anchor"],
                 "packages": [],
                 "studies": [],
+                "_subgroups_map": {},
             },
         )
         entry["studies"].append(s)
+        sub = s.get("subcategory") or ""
+        entry["_subgroups_map"].setdefault(sub, []).append(s)
         if s["package"] not in entry["packages"]:
             entry["packages"].append(s["package"])
-    categories = list(categories_map.values())
+    categories = []
+    for entry in categories_map.values():
+        sub_map = entry.pop("_subgroups_map")
+        entry["subgroups"] = [
+            {"name": sub or None, "anchor": slugify(f"{entry['name']}-{sub}") if sub else None, "studies": items}
+            for sub, items in sub_map.items()
+        ]
+        categories.append(entry)
 
     subnav_links = [
         f'<a href="#{c["anchor"]}" data-tip="{html.escape(", ".join(c["packages"]), quote=True)}">{html.escape(c["name"])}</a>'

@@ -2,7 +2,8 @@
 slug: quack-protocol
 number: 1
 date: "2026-06-22"
-category: "SQL & Storage"
+category: "SQL Benchmark Studies"
+subcategory: "Local (NVMe)"
 package: sqlbenchdag
 work_id: quack-study
 title: "Measuring Quack — DuckDB's client-server protocol against PostgreSQL"

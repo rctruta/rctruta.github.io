@@ -301,7 +301,11 @@ class PortfolioStudyDocument(BaseModel):
     )
     category: constr(pattern=r'\S', min_length=1, strict=True) = Field(
         ...,
-        description="Study category used for subnav grouping on studies.html (e.g. 'SQL & Storage', 'AI Evaluation', 'AI Security').",
+        description="Study category used for subnav grouping on studies.html (e.g. 'SQL Benchmark Studies', 'Field Manuals').",
+    )
+    subcategory: constr(pattern=r'\S', min_length=1, strict=True) | None = Field(
+        None,
+        description="Optional subcategory displayed within a category section on studies.html (e.g. 'Cloud (EC2 & S3)', 'Local (NVMe)').",
     )
     package: constr(pattern=r'\S', min_length=1, strict=True) = Field(
         ...,

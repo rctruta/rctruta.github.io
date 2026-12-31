@@ -464,6 +464,52 @@ sections:
           problem: "DuckDB's Quack client-server protocol exposes pushdown and attach modes with sharply different network scaling costs invisible on small tables."
           decision: "Ran cold-cache scaling capsules from 100K to 10M rows against in-process DuckDB and PostgreSQL, isolating transport cost from server-side parallelism."
           outcome: "Proved pushdown holds a flat ~2× overhead while attach degrades 2.6× → 9.5× with scan size; all 4 capsules carry SHA-256 seals and OpenTimestamps proofs."
+      - id: benchplot
+        title: "benchplot — zero-dependency interactive benchmark explorer (PyPI + Web Component)"
+        short_title: "benchplot"
+        blurb: "A zero-dependency Shadow-DOM bench-plot Web Component and Python package (PyPI) for slicing, plotting, permalink-sharing, and exporting provenance-tagged SVG/CSV charts from multidimensional benchmark cubes."
+        activity: built
+        tags: [benchmarking, data-contracts, python, javascript, pypi]
+        description: |
+          Interactive benchmark visualization shouldn't require shipping multi-megabyte charting bundles or hand-coding one-off JavaScript for every study. **benchplot** defines a frozen Pydantic V2 schema (`BenchPlotCube` and `BenchPlotCatalog`) paired with a zero-dependency Shadow-DOM `bench-plot` Web Component bundled directly inside the Python wheel.
+
+          Slice across arbitrary dimensions, swap X-axes and metrics (Execution Time, Cold Open, Peak RSS) on the fly, share capsule-aware `#bp_id=...` URL permalinks, load local CSV/JSON cubes client-side, and export collision-free SVGs carrying embedded provenance metadata. Powers every interactive study embed and the SQLBenchDAG Capsule Explorer on this site.
+        links:
+          - text: "Live Demo"
+            url: "https://ramonactruta.com/benchplot/"
+          - text: "GitHub Repo"
+            url: "https://github.com/rctruta/benchplot"
+          - text: "PyPI"
+            url: "https://pypi.org/project/benchplot/"
+          - text: "SQLBenchDAG Capsule Explorer"
+            url: "studies/explorer/index.html"
+        package_order: 6
+        packages:
+          - registry: PyPI
+            name: benchplot
+            url: "https://pypi.org/project/benchplot/"
+        posture_badge:
+          img: "https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/benchplot/badges/sec-posture.json"
+          url: "https://github.com/rctruta/benchplot/actions/workflows/ci.yml"
+          alt: "ai-sec-gate live security posture badge for benchplot"
+        notes:
+          - label: "Published Python package on PyPI (Apache 2.0)"
+            text: "— Pydantic V2 cube/catalog validation, standalone HTML renderer (<code>render_standalone_html()</code>), and bundled Web Component CLI (<code>benchplot validate</code> / <code>render</code>)."
+            url: "https://pypi.org/project/benchplot/"
+          - label: "Live Playground & zero-dependency Web Component"
+            text: "— runs in any static HTML page with Shadow-DOM CSS isolation, multi-width collision-checked SVG rendering, and embedded SVG provenance metadata."
+            url: "https://ramonactruta.com/benchplot/"
+        case_study:
+          metric: "0 runtime deps"
+          metric_sub: "Shadow-DOM bench-plot Web Component + Pydantic V2 Python package on PyPI powering every study explorer"
+          problem: "Interactive benchmark reports routinely bloat pages with multi-megabyte chart libraries or drift into brittle, study-specific JavaScript that breaks on new axes and metrics."
+          decision: "Extracted a typed Pydantic V2 cube contract and a zero-dependency Shadow-DOM Web Component with deterministic SVG geometry, #bp_id permalinks, and provenance-tagged SVG/CSV export."
+          outcome: "Published benchplot v0.1.0 to PyPI (Apache 2.0) with a live GitHub Pages Playground; drives all 4 interactive studies and the SQLBenchDAG Capsule Explorer with zero per-study JS."
+          guardrails:
+            - "Frozen Pydantic V2 cube & catalog schema — rejects malformed dimensions or missing series fail-fast"
+            - "Automated multi-width Node geometry tests verify zero label collisions and zero clipping"
+          wont_do:
+            - "No third-party CDN runtime dependencies or external telemetry calls"
       - id: sql-behaviour
         title: "SQL behaviour under measurement"
         short_title: "SQL Behaviour"
