@@ -1,8 +1,8 @@
 {
   "cubes": [
     {
-      "cube_id": "47cc581c",
-      "cube_path": "cubes/47cc581c.json",
+      "cube_id": "81c8db87",
+      "cube_path": "cubes/81c8db87.json",
       "dataset": "ClickHouse ClickBench hits (partitions hits_0..hits_15)",
       "dimensions": [
         "query",
@@ -10,21 +10,21 @@
         "arm",
         "rg"
       ],
-      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)",
+      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 (8.68 ms RTT)",
       "metrics": [
         "duration",
         "init",
         "rss"
       ],
-      "record_count": 280,
-      "seal_sha256": "ddd1a0d53edef73a5294305812589f3657c9de08c277483c6e540957346d88b6",
+      "record_count": 448,
+      "seal_sha256": "d3411aaacd72c25126e839de6c7a1f581b1fec90495b3b4737367aa397b38095",
       "series": [
         "datafusion",
         "duckdb_2_0",
         "lance"
       ],
       "slug": "clickbench-ec2",
-      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/47cc581c",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/81c8db87",
       "study_id": "study-04",
       "tags": [
         "sqlbenchdag",
@@ -34,11 +34,11 @@
         "nvme",
         "s3"
       ],
-      "title": "Explore all 280 ClickBench cells (47cc581c \u00b7 1,120 cold ABBA runs)"
+      "title": "Explore all 576 ClickBench cells (81c8db87 \u00b7 1,728 cold ABBA runs \u00b7 8 regimes)"
     },
     {
-      "cube_id": "c928f745",
-      "cube_path": "cubes/c928f745.json",
+      "cube_id": "04495d5c",
+      "cube_path": "cubes/04495d5c.json",
       "dataset": "ClickHouse JSONBench Bluesky Firehose (files 0001\u20130016)",
       "dimensions": [
         "query",
@@ -46,20 +46,20 @@
         "arm",
         "rg"
       ],
-      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 ({s3_rtt} RTT)",
+      "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 (8.92 ms RTT)",
       "metrics": [
         "duration",
         "init",
         "rss"
       ],
-      "record_count": 144,
-      "seal_sha256": "3dcbee1ba144a6ed485a6b1ca4f3f42d1d5659105d905173b7a5d0d08a9d2cd6",
+      "record_count": 336,
+      "seal_sha256": "7fe3c74679ebddd6537ff03ba818b7dc678e227cb197a3c88584975489b4fcab",
       "series": [
         "dfv",
         "duckdb_2_0"
       ],
       "slug": "bluesky-ec2",
-      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/c928f745",
+      "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/04495d5c",
       "study_id": "study-03",
       "tags": [
         "sqlbenchdag",
@@ -68,7 +68,7 @@
         "nvme",
         "s3"
       ],
-      "title": "Explore all 144 Bluesky cells (c928f745 \u00b7 576 cold ABBA runs)"
+      "title": "Explore all 336 Bluesky cells (04495d5c \u00b7 1,008 cold ABBA runs \u00b7 Q1\u2013Q7)"
     },
     {
       "cube_id": "014fb8f6",

@@ -413,7 +413,8 @@
             "File_Bytes",
             "Footer_Bytes",
             "RGs_Or_Frags",
-            "Size_Bytes"
+            "Size_Bytes",
+            "Write_Seconds"
           ]
         }
       },

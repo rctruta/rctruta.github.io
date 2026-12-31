@@ -96,16 +96,16 @@
           </div>
           <div>
             <dt>What Was Observed</dt>
-            <dd>On 16M same-region S3, tuning Parquet rg64k (3,232.6 KiB footer) → rg1m (227.4 KiB footer) speeds DataFusion up 6.49× (Q1), 4.31× (Q9), 7.05× (Q19), and 1.77× (Q20). · On cold local NVMe, the exact same Parquet files stay flat (89.3 ms vs. 81.5 ms on Q1) — hiding the cloud cliff locally. · Lance v2.2 writes 5× faster (9.46 s vs. 48.04 s) and opens fastest on S3 (109.9 ms).</dd>
+            <dd>On 16M same-region S3 (8.68 ms RTT), tuning Parquet rg64k (3232.5 KiB footer, 245 RGs) → rg1m (227.4 KiB footer, 16 RGs) speeds DataFusion 56 up 8.49× (Q1), 6.96× (Q2), 5.55× (Q19), 4.25× (Q6), and 4.16× (Q9) — while staying nearly flat on cold NVMe (45.2 ms vs. 37.7 ms). · NEW Q0 (COUNT(*) metadata) isolates pure Thrift-footer parsing even with zero data pages read: DuckDB 2.0 jumps 9.50× on NVMe (13.3 ms → 126.5 ms) and 5.51× on S3 (24.6 ms → 135.5 ms) solely from parsing 25,725 rg64k footer entries. · Lance v2.2 streams 16M rows (105 cols) in 17.71 s (2837.4 MiB) and matches metadata-only Q0 (26.6 ms on S3).</dd>
           </div>
           <div>
             <dt>What Was Falsified / Bounded</dt>
-            <dd>Lance v2.2 does NOT beat tuned rg1m Parquet on narrow S3 queries: tuned DataFusion beats Lance on Q1, Q19, and Q20 at half the disk size (1,481.8 MiB vs. 3,134.0 MiB). · Untuned rg64k Parquet makes Lance look 4.78× faster on Q1 — a classic footer-fragmentation trap. · On 105-column SELECT * (Q23), DuckDB 2.0 beats both DataFusion 56 and Lance 15 by 7×–10× (473.4 ms vs. 4.97 s / 3.94 s).</dd>
+            <dd>Lance v2.2 does NOT beat tuned rg1m Parquet on narrow S3 queries: tuned DataFusion 56 beats Lance on 6 of 7 non-wide queries (Q1, Q2, Q6 by 3.76×, Q9, Q19, Q20) at roughly half the disk size (1,481.8 MiB vs. 2837.4 MiB). · Untuned rg64k Parquet makes Lance look 5.59× faster on Q1 — a classic Thrift-footer fragmentation trap. · On 105-column SELECT * (Q23), DuckDB 2.0 wins all 8 of 8 S3 regimes and beats both Lance 15 (7.5×) and DataFusion 56 (10.2×) on Q23 (488.0 ms vs. 3.66 s / 4.96 s).</dd>
           </div>
         </dl>
         <div class="study-card-chips">
           
-          <span class="matrix-chip"><strong>280</strong> cells (2 arms × 4 scales × 5 queries × 7 lanes) × 4 reps = 1,120 runs</span>
+          <span class="matrix-chip"><strong>576</strong> cells (2 arms × 4 scales × 3 RGs × 8 queries × 3 engines) × 3 reps = 1,728 runs</span>
           
         </div>
         <div class="study-card-foot">
@@ -124,20 +124,20 @@
         <dl class="study-triad-mini">
           <div>
             <dt>Hypothesis</dt>
-            <dd>At 1M rows, 1M-row Parquet groups (rg1m) leave 7 of 8 CPU cores idle because the entire file is 1 group. · Scaling real Bluesky Variant data up to 16M rows (16 groups) should restore full 8-core parallelism and make rg1m win clearly over cloud S3.</dd>
+            <dd>At 1M rows, 1M-row Parquet groups (rg1m) leave 7 of 8 CPU cores idle because the entire file is 1 group. · Scaling real Bluesky Variant data to 16M rows (16 groups) across all 7 JSONBench &amp; diagnostic queries should restore full 8-core parallelism and let rg1m win clearly over cloud S3.</dd>
           </div>
           <div>
             <dt>What Was Observed</dt>
-            <dd>At 1M rows, rg1m creates a 6.64× S3 cliff on dfv (222.0 ms vs. 1.47 s); at 8M rows (8 groups = 1 per core), rg1m wins all 3 dfv S3 queries. · On 16M cold local NVMe, rg256k (62 groups) beats both rg64k and rg1m on every dfv query (1.90 s–1.89 s). · rg256k also uses roughly half the memory of rg1m (752 MB vs. 1,361 MB).</dd>
+            <dd>At 1M rows, rg1m creates a 4.82× S3 cliff on dfv (316.0 ms vs. 1.52 s); at 8M rows (8 groups = 1 per core), rg1m stays flat across 8× rows (1.60 s) and beats rg64k (2.08 s). · At 16M rows across all 7 queries (Q1–Q7), dfv beats DuckDB 2.0 by 4.31×–10.64× on S3 and 6.06×–17.87× on cold NVMe, while DuckDB speeds up 21.7%–34.3% moving rg64k → rg1m on filtered post queries (Q4–Q7). · On 16M S3, rg1m beats rg64k on 6 of 7 dfv queries (Q1: 3.15 s vs. 3.59 s); on cold NVMe Q1, rg256k (1.78 s) beats both.</dd>
           </div>
           <div>
             <dt>What Was Falsified / Bounded</dt>
-            <dd>rg1m does NOT eliminate S3 overhead on shredded Variant today. · EXPLAIN ANALYZE proves typed data:path::VARCHAR stays in AggregateExec (datafusion-variant#199) and scans 1,708.3 MB (99.93% of the 16M file, emitting 15.8 GB Arrow bytes) pending #203 / PR #225. · Large groups carry a hidden RAM tax: rg1m spikes dfv Peak RSS 2.62×, and DuckDB httpfs adds ~1.95 GB moving from NVMe to S3.</dd>
+            <dd>rg1m does NOT eliminate full-file Variant reads on ANY of the 7 queries today. · Verbatim EXPLAIN ANALYZE proves every query (Q1–Q7) keeps typed data:path::VARCHAR above the scan (datafusion-variant#199) and reads 1,671.4 MB (99.93% of the 16M file, emitting 17.3 GB Arrow bytes) pending #203 / PR #225 — which is why unshredded Q7 (3.46 s) costs nearly the same as sparse-shredded Q6 (3.46 s). · Large groups and S3 readers carry a steep RAM bill: DuckDB 2.0 VmHWM jumps 2.16× from rg64k to rg1m on NVMe (782 MB → 1,685 MB), adds ~1.9 GB moving to S3 (2,698 MB), and hits 4,065 MB on Q2 S3.</dd>
           </div>
         </dl>
         <div class="study-card-chips">
           
-          <span class="matrix-chip"><strong>144</strong> cells (2 arms × 4 scales × 3 RGs × 3 queries × 2 engines) × 4 reps = 576 runs</span>
+          <span class="matrix-chip"><strong>336</strong> cells (2 arms × 4 scales × 3 RGs × 7 queries × 2 engines) × 3 reps = 1,008 runs</span>
           
         </div>
         <div class="study-card-foot">

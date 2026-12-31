@@ -96,7 +96,7 @@ class CellSelector(BaseModel):
     partition: constr(min_length=1, strict=True) | None = None
     engine: constr(min_length=1, strict=True) | None = None
     query: constr(min_length=1, strict=True) | None = None
-    column: Literal['Duration', 'Duration_Min', 'Duration_Max', 'Output_Bytes', 'Peak_RSS_MB', 'Init_Seconds', 'Rows', 'Row_Groups', 'File_Bytes', 'Footer_Bytes', 'RGs_Or_Frags', 'Size_Bytes']
+    column: Literal['Duration', 'Duration_Min', 'Duration_Max', 'Output_Bytes', 'Peak_RSS_MB', 'Init_Seconds', 'Rows', 'Row_Groups', 'File_Bytes', 'Footer_Bytes', 'RGs_Or_Frags', 'Size_Bytes', 'Write_Seconds']
 
 
 class Metric(BaseModel):
