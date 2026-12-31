@@ -249,9 +249,9 @@
           <div class="cs-subcard">
             <div class="cs-subcard-top">
               <a class="cs-subcard-title" href="studies/clickbench-parquet-vs-lance/index.html">ClickBench 16M: Parquet vs. Lance</a>
-              <span class="cs-subcard-metric">6.5×–7.1×</span>
+              <span class="cs-subcard-metric">4.2×–8.5×</span>
             </div>
-            <p class="cs-subcard-body">Exposed a 6.5×–7.1× Parquet S3 footer cliff invisible on NVMe, showed tuned rg1m Parquet beating Lance on 3/4 narrow queries at half the disk size, and surfaced a 7×–10× DuckDB lead on Q23.</p>
+            <p class="cs-subcard-body">Exposed a 4.2×–8.5× Parquet S3 footer cliff invisible on NVMe, a 9.5× pure Q0 Thrift-footer parsing tax, tuned Parquet beating Lance on 6/7 narrow queries at half the disk size, and DuckDB&rsquo;s 7.5×–10.2× Q23 lead.</p>
             <div class="cs-subcard-links">
               <a href="studies/clickbench-parquet-vs-lance/index.html">Interactive study &rarr;</a>
               
@@ -265,7 +265,7 @@
               <a class="cs-subcard-title" href="studies/bluesky-row-group-scaling/index.html">Bluesky 16M Row-Group Scaling</a>
               <span class="cs-subcard-metric">99.93% scan</span>
             </div>
-            <p class="cs-subcard-body">Delivered a sealed 16M S3 baseline for datafusion-variant#204/#199/#203/#225, exposing the 6.64× 1M S3 cliff, the 16M rg256k NVMe sweet spot, and a 2.0×–2.6× rg1m Peak RSS tax.</p>
+            <p class="cs-subcard-body">Delivered a sealed 16M 7-query S3 baseline for datafusion-variant#204/#199/#203/#225, exposing the 4.82× 1M S3 cliff, 4.3×–17.9× dfv leads, 21.7%–34.3% DuckDB rg1m post-query gains, and a 4.06 GB DuckDB S3 Peak RSS ceiling.</p>
             <div class="cs-subcard-links">
               <a href="studies/bluesky-row-group-scaling/index.html">Interactive study &rarr;</a>
               

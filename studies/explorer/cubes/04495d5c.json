@@ -1,0 +1,7561 @@
+{
+  "context_notes": {
+    "query=q1": {
+      "code": "-- JSONBench Q1: Event counts by Bluesky collection (envelope field: commit.collection)\nSELECT data:commit.collection::VARCHAR AS event,\n       COUNT(*) AS count\nFROM {{ bluesky_table }}\nGROUP BY event\nORDER BY count DESC, event ASC NULLS FIRST;",
+      "label": "Q1 \u2014 Event counts by Bluesky collection (typed data:commit.collection::VARCHAR)"
+    },
+    "query=q2": {
+      "code": "-- JSONBench Q2: Distinct users per collection for commit/create events\nSELECT data:commit.collection::VARCHAR AS event,\n       COUNT(*) AS count,\n       COUNT(DISTINCT data:did::VARCHAR) AS users\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\nGROUP BY event\nORDER BY count DESC, event ASC NULLS FIRST;",
+      "label": "Q2 \u2014 Distinct users per collection for commit/create events (COUNT DISTINCT did)"
+    },
+    "query=q3": {
+      "code": "-- JSONBench Q3: Hourly event counts for posts, reposts, and likes\nSELECT data:commit.collection::VARCHAR AS event,\n       EXTRACT(HOUR FROM to_timestamp_micros(data:time_us::BIGINT)) AS hour_of_day,\n       COUNT(*) AS count\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR IN (\n      'app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like'\n  )\nGROUP BY event, hour_of_day\nORDER BY hour_of_day ASC NULLS FIRST, event;",
+      "label": "Q3 \u2014 Hourly event counts for posts, reposts, and likes (multi-predicate filter)"
+    },
+    "query=q4": {
+      "code": "-- JSONBench Q4: Earliest 3 post authors by timestamp\nSELECT data:did::VARCHAR AS user_id,\n       MIN(to_timestamp_micros(data:time_us::BIGINT)) AS first_post_ts\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'\nGROUP BY user_id\nORDER BY first_post_ts ASC NULLS LAST, user_id ASC NULLS FIRST\nLIMIT 3;",
+      "label": "Q4 \u2014 Earliest 3 post authors by timestamp (filtered high-cardinality GROUP BY + LIMIT 3)"
+    },
+    "query=q5": {
+      "code": "-- JSONBench Q5: Top 3 post authors by activity span in millisecond boundaries\nSELECT data:did::VARCHAR AS user_id,\n       MAX(data:time_us::BIGINT) / 1000\n         - MIN(data:time_us::BIGINT) / 1000 AS activity_span\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'\nGROUP BY user_id\nORDER BY activity_span DESC NULLS LAST, user_id ASC NULLS FIRST\nLIMIT 3;",
+      "label": "Q5 \u2014 Top 3 post authors by activity span in ms (MAX/MIN time_us)"
+    },
+    "query=q6": {
+      "code": "-- Diagnostic Q6: Sparse-shredded fields (commit.record.createdAt + commit.record.text)\n-- Tests whether deeper sparse shredding beats 5-field envelope shredding on reads.\nSELECT SUBSTRING(data:commit.record['createdAt']::VARCHAR, 1, 13) AS post_hour,\n       COUNT(*) AS posts,\n       SUM(CHARACTER_LENGTH(data:commit.record.text::VARCHAR)) AS total_text_len\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'\n  AND data:commit.record['createdAt']::VARCHAR IS NOT NULL\nGROUP BY post_hour\nORDER BY posts DESC, post_hour ASC NULLS FIRST\nLIMIT 10;",
+      "label": "Q6 \u2014 Diagnostic: sparse-shredded commit.record['createdAt'] + commit.record.text"
+    },
+    "query=q7": {
+      "code": "-- Diagnostic Q7: Shredded filter + unshredded fallback fields (commit.cid, commit.rkey)\n-- Measures the cost of reaching back into the unshredded Variant value blob after filtering.\nSELECT data:did::VARCHAR AS user_id,\n       COUNT(DISTINCT data:commit.cid::VARCHAR) AS distinct_cids,\n       MIN(data:commit.rkey::VARCHAR) AS first_rkey\nFROM {{ bluesky_table }}\nWHERE data:kind::VARCHAR = 'commit'\n  AND data:commit.operation::VARCHAR = 'create'\n  AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'\nGROUP BY user_id\nORDER BY distinct_cids DESC, user_id ASC NULLS FIRST\nLIMIT 10;",
+      "label": "Q7 \u2014 Diagnostic: shredded filter + unshredded commit.cid & commit.rkey fallback"
+    }
+  },
+  "default_chart": "auto",
+  "default_x": "scale",
+  "dimensions": [
+    {
+      "default": "q1",
+      "key": "query",
+      "label": "Query",
+      "labels": {
+        "q1": "Q1 \u00b7 Collection counts",
+        "q2": "Q2 \u00b7 Distinct users / collection",
+        "q3": "Q3 \u00b7 Hourly post/repost/like",
+        "q4": "Q4 \u00b7 Earliest 3 post authors",
+        "q5": "Q5 \u00b7 Author activity span",
+        "q6": "Q6 \u00b7 Sparse createdAt + text",
+        "q7": "Q7 \u00b7 Unshredded cid + rkey"
+      },
+      "ordered": false,
+      "values": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6",
+        "q7"
+      ]
+    },
+    {
+      "default": "16m",
+      "key": "scale",
+      "label": "Dataset scale",
+      "labels": {
+        "16m": "16M rows (1.63 GiB)",
+        "1m": "1M rows (104 MiB)",
+        "4m": "4M rows (420 MiB)",
+        "8m": "8M rows (839 MiB)"
+      },
+      "ordered": true,
+      "values": [
+        "1m",
+        "4m",
+        "8m",
+        "16m"
+      ]
+    },
+    {
+      "default": "s3_same_region",
+      "key": "arm",
+      "label": "Storage regime",
+      "labels": {
+        "nvme_cold": "Cold Local NVMe (drop_caches)",
+        "s3_same_region": "Same-Region AWS S3 (8.92 ms RTT)"
+      },
+      "ordered": false,
+      "values": [
+        "nvme_cold",
+        "s3_same_region"
+      ]
+    },
+    {
+      "default": "rg1m",
+      "key": "rg",
+      "label": "Parquet row group",
+      "labels": {
+        "rg1m": "rg1m (16 RGs @ 16M)",
+        "rg256k": "rg256k (62 RGs @ 16M)",
+        "rg64k": "rg64k (245 RGs @ 16M)"
+      },
+      "ordered": true,
+      "values": [
+        "rg64k",
+        "rg256k",
+        "rg1m"
+      ]
+    }
+  ],
+  "meta": {
+    "cube_id": "04495d5c",
+    "dataset": "ClickHouse JSONBench Bluesky Firehose (files 0001\u20130016)",
+    "host": "AWS EC2 c7gd.2xlarge (8 Graviton3 Arm vCPUs, 15.3 GiB RAM) \u00b7 Cold local NVMe (drop_caches=3) + same-region us-east-1 S3 (8.92 ms RTT)",
+    "seal_sha256": "7fe3c74679ebddd6537ff03ba818b7dc678e227cb197a3c88584975489b4fcab",
+    "slug": "bluesky-ec2",
+    "source_uri": "https://github.com/rctruta/sql-benchmarks-dagster/tree/main/sql_benchmarks/experiments/results/04495d5c",
+    "study_id": "study-03",
+    "tags": [
+      "sqlbenchdag",
+      "dfv",
+      "duckdb",
+      "nvme",
+      "s3"
+    ]
+  },
+  "metrics": [
+    {
+      "decimals": 3,
+      "default": true,
+      "direction": "lower_is_better",
+      "key": "duration",
+      "label": "Execution Time",
+      "unit": "s"
+    },
+    {
+      "decimals": 3,
+      "default": false,
+      "direction": "lower_is_better",
+      "key": "init",
+      "label": "Cold Open / Init",
+      "unit": "s"
+    },
+    {
+      "decimals": 0,
+      "default": false,
+      "direction": "lower_is_better",
+      "key": "rss",
+      "label": "Peak Memory (RSS)",
+      "unit": "MB"
+    }
+  ],
+  "records": [
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.137,
+          "min": 0.132,
+          "value": 0.134
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.43
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 0.8580332550009189,
+          "min": 0.8483884489996854,
+          "value": 0.85474
+        },
+        "init": {
+          "value": 0.011968
+        },
+        "rss": {
+          "value": 432.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.176,
+          "min": 0.174,
+          "value": 0.175
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.6095868759985024,
+          "min": 1.588607129000593,
+          "value": 1.589935
+        },
+        "init": {
+          "value": 0.010822
+        },
+        "rss": {
+          "value": 294.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.456,
+          "min": 0.451,
+          "value": 0.455
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.18
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.8700277829993865,
+          "min": 5.85615015500116,
+          "value": 5.857689
+        },
+        "init": {
+          "value": 0.010299
+        },
+        "rss": {
+          "value": 206.24
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.317,
+          "min": 0.278,
+          "value": 0.316
+        },
+        "init": {
+          "value": 0.254
+        },
+        "rss": {
+          "value": 1302.59
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 0.9481275479993201,
+          "min": 0.9262657920007769,
+          "value": 0.939624
+        },
+        "init": {
+          "value": 0.066212
+        },
+        "rss": {
+          "value": 596.24
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.448,
+          "min": 0.446,
+          "value": 0.446
+        },
+        "init": {
+          "value": 0.257
+        },
+        "rss": {
+          "value": 1302.45
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.6953228780002974,
+          "min": 1.6679780849990493,
+          "value": 1.694043
+        },
+        "init": {
+          "value": 0.062441
+        },
+        "rss": {
+          "value": 443.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.523,
+          "min": 1.514,
+          "value": 1.522
+        },
+        "init": {
+          "value": 0.263
+        },
+        "rss": {
+          "value": 1302.53
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.0110651180002606,
+          "min": 5.952048007000485,
+          "value": 5.97155
+        },
+        "init": {
+          "value": 0.071341
+        },
+        "rss": {
+          "value": 357.0
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.369,
+          "min": 0.353,
+          "value": 0.368
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1303.06
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.2959714690005057,
+          "min": 3.270660685000621,
+          "value": 3.292451
+        },
+        "init": {
+          "value": 0.018134
+        },
+        "rss": {
+          "value": 776.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.374,
+          "min": 0.373,
+          "value": 0.373
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.43
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.323776758999884,
+          "min": 3.2826058640002884,
+          "value": 3.302829
+        },
+        "init": {
+          "value": 0.012193
+        },
+        "rss": {
+          "value": 754.83
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.576,
+          "min": 0.552,
+          "value": 0.559
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.12
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.383595798999522,
+          "min": 6.319733668000481,
+          "value": 6.356217
+        },
+        "init": {
+          "value": 0.011137
+        },
+        "rss": {
+          "value": 615.48
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.936,
+          "min": 0.923,
+          "value": 0.924
+        },
+        "init": {
+          "value": 0.278
+        },
+        "rss": {
+          "value": 1303.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.5107454460012377,
+          "min": 3.4495815849986684,
+          "value": 3.488648
+        },
+        "init": {
+          "value": 0.06748
+        },
+        "rss": {
+          "value": 1268.86
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.957,
+          "min": 0.858,
+          "value": 0.872
+        },
+        "init": {
+          "value": 0.255
+        },
+        "rss": {
+          "value": 1302.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.5004070429968124,
+          "min": 3.41474599799767,
+          "value": 3.479643
+        },
+        "init": {
+          "value": 0.067763
+        },
+        "rss": {
+          "value": 1220.94
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.604,
+          "min": 1.6,
+          "value": 1.602
+        },
+        "init": {
+          "value": 0.267
+        },
+        "rss": {
+          "value": 1302.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.5322196039996925,
+          "min": 6.461982329999955,
+          "value": 6.478122
+        },
+        "init": {
+          "value": 0.064973
+        },
+        "rss": {
+          "value": 1083.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.123,
+          "min": 0.604,
+          "value": 0.641
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1305.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.501477129000705,
+          "min": 6.472181762001128,
+          "value": 6.478739
+        },
+        "init": {
+          "value": 0.022893
+        },
+        "rss": {
+          "value": 785.92
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.086,
+          "min": 0.693,
+          "value": 0.705
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.489690206999512,
+          "min": 6.477376783001091,
+          "value": 6.478836
+        },
+        "init": {
+          "value": 0.013993
+        },
+        "rss": {
+          "value": 1126.17
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.261,
+          "min": 0.684,
+          "value": 0.776
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.747220102999563,
+          "min": 6.558207488000335,
+          "value": 6.69157
+        },
+        "init": {
+          "value": 0.011668
+        },
+        "rss": {
+          "value": 1161.67
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.899,
+          "min": 1.763,
+          "value": 2.075
+        },
+        "init": {
+          "value": 0.293
+        },
+        "rss": {
+          "value": 1306.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.740430411999114,
+          "min": 6.635685802000808,
+          "value": 6.716788
+        },
+        "init": {
+          "value": 0.114237
+        },
+        "rss": {
+          "value": 1750.04
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.637,
+          "min": 1.629,
+          "value": 1.633
+        },
+        "init": {
+          "value": 0.29
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.7676238889980596,
+          "min": 6.73570286299946,
+          "value": 6.754711
+        },
+        "init": {
+          "value": 0.068689
+        },
+        "rss": {
+          "value": 1966.29
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.624,
+          "min": 1.603,
+          "value": 1.605
+        },
+        "init": {
+          "value": 0.299
+        },
+        "rss": {
+          "value": 1302.64
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.898190316998807,
+          "min": 6.804405201999543,
+          "value": 6.838275
+        },
+        "init": {
+          "value": 0.070055
+        },
+        "rss": {
+          "value": 2048.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.674,
+          "min": 1.813,
+          "value": 1.839
+        },
+        "init": {
+          "value": 0.065
+        },
+        "rss": {
+          "value": 1309.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.636201229001017,
+          "min": 12.597298286000296,
+          "value": 12.611793
+        },
+        "init": {
+          "value": 0.034187
+        },
+        "rss": {
+          "value": 781.52
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.642,
+          "min": 1.53,
+          "value": 1.781
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1303.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.725023941000472,
+          "min": 12.714318719001312,
+          "value": 12.724134
+        },
+        "init": {
+          "value": 0.016651
+        },
+        "rss": {
+          "value": 1224.09
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.628,
+          "min": 2.132,
+          "value": 2.199
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1321.79
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 13.362953793999623,
+          "min": 13.076270431000012,
+          "value": 13.321647
+        },
+        "init": {
+          "value": 0.012655
+        },
+        "rss": {
+          "value": 1685.13
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.606,
+          "min": 3.356,
+          "value": 3.587
+        },
+        "init": {
+          "value": 0.316
+        },
+        "rss": {
+          "value": 1310.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 13.43555407200256,
+          "min": 13.15360918299848,
+          "value": 13.250452
+        },
+        "init": {
+          "value": 0.147243
+        },
+        "rss": {
+          "value": 2697.86
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.296,
+          "min": 3.206,
+          "value": 3.223
+        },
+        "init": {
+          "value": 0.304
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 13.468630911998844,
+          "min": 13.213466765999328,
+          "value": 13.40755
+        },
+        "init": {
+          "value": 0.070719
+        },
+        "rss": {
+          "value": 2950.7
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.166,
+          "min": 3.148,
+          "value": 3.149
+        },
+        "init": {
+          "value": 0.291
+        },
+        "rss": {
+          "value": 1315.83
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q1",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 13.713526634999653,
+          "min": 13.506946560999495,
+          "value": 13.574258
+        },
+        "init": {
+          "value": 0.068707
+        },
+        "rss": {
+          "value": 3347.29
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.175,
+          "min": 0.168,
+          "value": 0.17
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.43
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.4377389609999227,
+          "min": 2.4267415479989722,
+          "value": 2.428767
+        },
+        "init": {
+          "value": 0.012001
+        },
+        "rss": {
+          "value": 632.35
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.227,
+          "min": 0.223,
+          "value": 0.226
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1301.32
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 4.705525035000392,
+          "min": 4.654614864000905,
+          "value": 4.701604
+        },
+        "init": {
+          "value": 0.010821
+        },
+        "rss": {
+          "value": 400.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.627,
+          "min": 0.615,
+          "value": 0.621
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.31
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 17.44578752199959,
+          "min": 17.353585279999606,
+          "value": 17.367185
+        },
+        "init": {
+          "value": 0.01041
+        },
+        "rss": {
+          "value": 286.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.353,
+          "min": 0.3,
+          "value": 0.306
+        },
+        "init": {
+          "value": 0.245
+        },
+        "rss": {
+          "value": 1303.05
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.5769273759979114,
+          "min": 2.530978763999883,
+          "value": 2.537697
+        },
+        "init": {
+          "value": 0.065654
+        },
+        "rss": {
+          "value": 782.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.512,
+          "min": 0.494,
+          "value": 0.508
+        },
+        "init": {
+          "value": 0.274
+        },
+        "rss": {
+          "value": 1302.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 4.803335894001066,
+          "min": 4.755673432002368,
+          "value": 4.778749
+        },
+        "init": {
+          "value": 0.067399
+        },
+        "rss": {
+          "value": 558.73
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.686,
+          "min": 1.679,
+          "value": 1.679
+        },
+        "init": {
+          "value": 0.262
+        },
+        "rss": {
+          "value": 1302.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 17.765304402000766,
+          "min": 17.452379623000525,
+          "value": 17.529481
+        },
+        "init": {
+          "value": 0.066582
+        },
+        "rss": {
+          "value": 435.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.462,
+          "min": 0.453,
+          "value": 0.458
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1303.06
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.674701756999639,
+          "min": 9.616877833999752,
+          "value": 9.67256
+        },
+        "init": {
+          "value": 0.016306
+        },
+        "rss": {
+          "value": 1311.46
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.495,
+          "min": 0.478,
+          "value": 0.485
+        },
+        "init": {
+          "value": 0.054
+        },
+        "rss": {
+          "value": 1301.43
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.602473251001356,
+          "min": 9.545827946998543,
+          "value": 9.565698
+        },
+        "init": {
+          "value": 0.01253
+        },
+        "rss": {
+          "value": 1017.41
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.74,
+          "min": 0.735,
+          "value": 0.739
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.24
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 18.680997297999056,
+          "min": 18.503399094000997,
+          "value": 18.536982
+        },
+        "init": {
+          "value": 0.011094
+        },
+        "rss": {
+          "value": 883.39
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.054,
+          "min": 1.032,
+          "value": 1.039
+        },
+        "init": {
+          "value": 0.303
+        },
+        "rss": {
+          "value": 1303.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.814587721000862,
+          "min": 9.791663192998385,
+          "value": 9.814271
+        },
+        "init": {
+          "value": 0.075311
+        },
+        "rss": {
+          "value": 1806.03
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.962,
+          "min": 0.958,
+          "value": 0.96
+        },
+        "init": {
+          "value": 0.256
+        },
+        "rss": {
+          "value": 1302.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.805977652002184,
+          "min": 9.624939221001114,
+          "value": 9.681616
+        },
+        "init": {
+          "value": 0.076518
+        },
+        "rss": {
+          "value": 1500.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.794,
+          "min": 1.787,
+          "value": 1.788
+        },
+        "init": {
+          "value": 0.251
+        },
+        "rss": {
+          "value": 1302.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 18.799248764998993,
+          "min": 18.715514605999488,
+          "value": 18.76868
+        },
+        "init": {
+          "value": 0.066999
+        },
+        "rss": {
+          "value": 1353.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.862,
+          "min": 0.812,
+          "value": 0.836
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1305.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.211187584000072,
+          "min": 19.052362719001394,
+          "value": 19.206435
+        },
+        "init": {
+          "value": 0.022865
+        },
+        "rss": {
+          "value": 1623.53
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.915,
+          "min": 0.878,
+          "value": 0.903
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 18.985990920000404,
+          "min": 18.929652388998875,
+          "value": 18.953874
+        },
+        "init": {
+          "value": 0.013824
+        },
+        "rss": {
+          "value": 1550.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.255,
+          "min": 0.898,
+          "value": 1.007
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1604.24
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.53919360299915,
+          "min": 19.12826726200001,
+          "value": 19.360896
+        },
+        "init": {
+          "value": 0.011651
+        },
+        "rss": {
+          "value": 1657.17
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.082,
+          "min": 1.946,
+          "value": 1.951
+        },
+        "init": {
+          "value": 0.289
+        },
+        "rss": {
+          "value": 1306.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.62913650399787,
+          "min": 19.38629072999902,
+          "value": 19.458303
+        },
+        "init": {
+          "value": 0.103208
+        },
+        "rss": {
+          "value": 2565.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.884,
+          "min": 1.855,
+          "value": 1.858
+        },
+        "init": {
+          "value": 0.29
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.282095002999995,
+          "min": 19.117543495001883,
+          "value": 19.232702
+        },
+        "init": {
+          "value": 0.07543
+        },
+        "rss": {
+          "value": 2455.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.825,
+          "min": 1.811,
+          "value": 1.815
+        },
+        "init": {
+          "value": 0.287
+        },
+        "rss": {
+          "value": 1596.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.942294831000254,
+          "min": 19.525014557999384,
+          "value": 19.694953
+        },
+        "init": {
+          "value": 0.068083
+        },
+        "rss": {
+          "value": 2542.81
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.66,
+          "min": 1.538,
+          "value": 1.927
+        },
+        "init": {
+          "value": 0.063
+        },
+        "rss": {
+          "value": 1309.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 37.56594745700022,
+          "min": 37.419273258999965,
+          "value": 37.549485
+        },
+        "init": {
+          "value": 0.034024
+        },
+        "rss": {
+          "value": 2142.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.645,
+          "min": 1.791,
+          "value": 2.029
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1303.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 37.79379417000018,
+          "min": 37.703511715000786,
+          "value": 37.734915
+        },
+        "init": {
+          "value": 0.016625
+        },
+        "rss": {
+          "value": 2168.5
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.605,
+          "min": 1.856,
+          "value": 2.106
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1904.36
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 37.763795507000395,
+          "min": 37.441274952998356,
+          "value": 37.632624
+        },
+        "init": {
+          "value": 0.012634
+        },
+        "rss": {
+          "value": 2412.08
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.824,
+          "min": 3.717,
+          "value": 3.731
+        },
+        "init": {
+          "value": 0.327
+        },
+        "rss": {
+          "value": 1310.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 38.34835939700133,
+          "min": 37.93658131399934,
+          "value": 38.140777
+        },
+        "init": {
+          "value": 0.110481
+        },
+        "rss": {
+          "value": 3991.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.911,
+          "min": 3.679,
+          "value": 3.86
+        },
+        "init": {
+          "value": 0.3
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 38.28173029199934,
+          "min": 38.215224928999305,
+          "value": 38.235483
+        },
+        "init": {
+          "value": 0.07052
+        },
+        "rss": {
+          "value": 4017.11
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.595,
+          "min": 3.589,
+          "value": 3.592
+        },
+        "init": {
+          "value": 0.302
+        },
+        "rss": {
+          "value": 1871.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q2",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 38.346618068999305,
+          "min": 38.01147702399976,
+          "value": 38.230191
+        },
+        "init": {
+          "value": 0.066591
+        },
+        "rss": {
+          "value": 4064.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.152,
+          "min": 0.15,
+          "value": 0.152
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.56
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.012946754999575,
+          "min": 1.995913828999619,
+          "value": 2.007674
+        },
+        "init": {
+          "value": 0.012195
+        },
+        "rss": {
+          "value": 597.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.201,
+          "min": 0.198,
+          "value": 0.199
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.44
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.823725098000068,
+          "min": 3.7619040940007835,
+          "value": 3.792906
+        },
+        "init": {
+          "value": 0.01083
+        },
+        "rss": {
+          "value": 330.48
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.527,
+          "min": 0.515,
+          "value": 0.518
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.56
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 14.103718293999918,
+          "min": 14.01992602899918,
+          "value": 14.038068
+        },
+        "init": {
+          "value": 0.010376
+        },
+        "rss": {
+          "value": 217.66
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.311,
+          "min": 0.284,
+          "value": 0.29
+        },
+        "init": {
+          "value": 0.249
+        },
+        "rss": {
+          "value": 1303.16
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.14724044200193,
+          "min": 2.106808219999948,
+          "value": 2.123186
+        },
+        "init": {
+          "value": 0.068605
+        },
+        "rss": {
+          "value": 743.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.502,
+          "min": 0.466,
+          "value": 0.469
+        },
+        "init": {
+          "value": 0.274
+        },
+        "rss": {
+          "value": 1302.7
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.935687973997119,
+          "min": 3.879086318996997,
+          "value": 3.906378
+        },
+        "init": {
+          "value": 0.066378
+        },
+        "rss": {
+          "value": 480.74
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.652,
+          "min": 1.59,
+          "value": 1.591
+        },
+        "init": {
+          "value": 0.264
+        },
+        "rss": {
+          "value": 1302.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 14.160604024998975,
+          "min": 14.020701533001557,
+          "value": 14.084869
+        },
+        "init": {
+          "value": 0.06666
+        },
+        "rss": {
+          "value": 368.17
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.402,
+          "min": 0.395,
+          "value": 0.401
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1303.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 7.946460945999206,
+          "min": 7.939655723999749,
+          "value": 7.944833
+        },
+        "init": {
+          "value": 0.01656
+        },
+        "rss": {
+          "value": 1177.15
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.415,
+          "min": 0.413,
+          "value": 0.414
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 7.882603571999425,
+          "min": 7.781356220999442,
+          "value": 7.79238
+        },
+        "init": {
+          "value": 0.012331
+        },
+        "rss": {
+          "value": 857.72
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.625,
+          "min": 0.621,
+          "value": 0.621
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.132037201999992,
+          "min": 15.034325754000747,
+          "value": 15.053601
+        },
+        "init": {
+          "value": 0.010984
+        },
+        "rss": {
+          "value": 655.95
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.107,
+          "min": 0.938,
+          "value": 0.973
+        },
+        "init": {
+          "value": 0.288
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.14697750400228,
+          "min": 8.055986295999901,
+          "value": 8.130111
+        },
+        "init": {
+          "value": 0.072332
+        },
+        "rss": {
+          "value": 1672.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.911,
+          "min": 0.895,
+          "value": 0.898
+        },
+        "init": {
+          "value": 0.261
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.157040355999925,
+          "min": 7.913121254998259,
+          "value": 8.144797
+        },
+        "init": {
+          "value": 0.073557
+        },
+        "rss": {
+          "value": 1344.58
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.673,
+          "min": 1.667,
+          "value": 1.671
+        },
+        "init": {
+          "value": 0.257
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.348316084999169,
+          "min": 15.25489303500035,
+          "value": 15.306072
+        },
+        "init": {
+          "value": 0.063499
+        },
+        "rss": {
+          "value": 1122.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.029,
+          "min": 0.68,
+          "value": 0.69
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1305.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.916915042000255,
+          "min": 15.81390238899985,
+          "value": 15.86481
+        },
+        "init": {
+          "value": 0.022815
+        },
+        "rss": {
+          "value": 1208.58
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.824,
+          "min": 0.769,
+          "value": 0.776
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.596067600999959,
+          "min": 15.525763224999537,
+          "value": 15.593373
+        },
+        "init": {
+          "value": 0.013913
+        },
+        "rss": {
+          "value": 1197.56
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.261,
+          "min": 0.755,
+          "value": 0.87
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.5
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 16.027428748000602,
+          "min": 15.768439861001752,
+          "value": 15.802984
+        },
+        "init": {
+          "value": 0.011657
+        },
+        "rss": {
+          "value": 1232.13
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.832,
+          "min": 1.792,
+          "value": 1.802
+        },
+        "init": {
+          "value": 0.325
+        },
+        "rss": {
+          "value": 1306.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 16.128013142999407,
+          "min": 16.08403743800227,
+          "value": 16.095843
+        },
+        "init": {
+          "value": 0.101495
+        },
+        "rss": {
+          "value": 2174.39
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.747,
+          "min": 1.705,
+          "value": 1.719
+        },
+        "init": {
+          "value": 0.293
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.868719467998744,
+          "min": 15.748161283001537,
+          "value": 15.74847
+        },
+        "init": {
+          "value": 0.064329
+        },
+        "rss": {
+          "value": 2077.66
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.68,
+          "min": 1.673,
+          "value": 1.675
+        },
+        "init": {
+          "value": 0.296
+        },
+        "rss": {
+          "value": 1303.32
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 16.41895434399885,
+          "min": 15.975701801000469,
+          "value": 16.053898
+        },
+        "init": {
+          "value": 0.064669
+        },
+        "rss": {
+          "value": 2123.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.658,
+          "min": 1.448,
+          "value": 1.858
+        },
+        "init": {
+          "value": 0.061
+        },
+        "rss": {
+          "value": 1309.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 30.99290069500057,
+          "min": 30.932117684998957,
+          "value": 30.939047
+        },
+        "init": {
+          "value": 0.034201
+        },
+        "rss": {
+          "value": 1207.29
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.644,
+          "min": 1.794,
+          "value": 1.944
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1303.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 30.97393476400066,
+          "min": 30.910176682000383,
+          "value": 30.919475
+        },
+        "init": {
+          "value": 0.017646
+        },
+        "rss": {
+          "value": 1352.06
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.619,
+          "min": 1.656,
+          "value": 2.245
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1358.32
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 31.312340966000193,
+          "min": 30.842605855999864,
+          "value": 30.926832
+        },
+        "init": {
+          "value": 0.012539
+        },
+        "rss": {
+          "value": 1929.4
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.519,
+          "min": 3.448,
+          "value": 3.484
+        },
+        "init": {
+          "value": 0.331
+        },
+        "rss": {
+          "value": 1310.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 31.61573646800025,
+          "min": 31.34270483599903,
+          "value": 31.554593
+        },
+        "init": {
+          "value": 0.114915
+        },
+        "rss": {
+          "value": 3090.86
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.624,
+          "min": 3.358,
+          "value": 3.387
+        },
+        "init": {
+          "value": 0.285
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 31.6006505309997,
+          "min": 31.378825822999715,
+          "value": 31.479635
+        },
+        "init": {
+          "value": 0.071841
+        },
+        "rss": {
+          "value": 3060.51
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.284,
+          "min": 3.283,
+          "value": 3.283
+        },
+        "init": {
+          "value": 0.289
+        },
+        "rss": {
+          "value": 1328.69
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q3",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 31.47342022399971,
+          "min": 31.071168545000546,
+          "value": 31.176776
+        },
+        "init": {
+          "value": 0.070055
+        },
+        "rss": {
+          "value": 3639.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.146,
+          "min": 0.145,
+          "value": 0.146
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.617776736999076,
+          "min": 1.6084313079991261,
+          "value": 1.610844
+        },
+        "init": {
+          "value": 0.011869
+        },
+        "rss": {
+          "value": 531.27
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.195,
+          "min": 0.19,
+          "value": 0.193
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1301.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.5746035350002785,
+          "min": 2.546141891998559,
+          "value": 2.567531
+        },
+        "init": {
+          "value": 0.011105
+        },
+        "rss": {
+          "value": 322.01
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.503,
+          "min": 0.494,
+          "value": 0.495
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.70340707700052,
+          "min": 8.510311267000361,
+          "value": 8.568305
+        },
+        "init": {
+          "value": 0.010362
+        },
+        "rss": {
+          "value": 222.25
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.302,
+          "min": 0.275,
+          "value": 0.294
+        },
+        "init": {
+          "value": 0.258
+        },
+        "rss": {
+          "value": 1303.39
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.7270434009988094,
+          "min": 1.689964355002303,
+          "value": 1.697248
+        },
+        "init": {
+          "value": 0.066586
+        },
+        "rss": {
+          "value": 685.2
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.461,
+          "min": 0.459,
+          "value": 0.46
+        },
+        "init": {
+          "value": 0.251
+        },
+        "rss": {
+          "value": 1302.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.744623175000015,
+          "min": 2.629973044997314,
+          "value": 2.676384
+        },
+        "init": {
+          "value": 0.067737
+        },
+        "rss": {
+          "value": 474.33
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.566,
+          "min": 1.559,
+          "value": 1.561
+        },
+        "init": {
+          "value": 0.267
+        },
+        "rss": {
+          "value": 1302.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.631706854001095,
+          "min": 8.55725127400001,
+          "value": 8.569125
+        },
+        "init": {
+          "value": 0.064816
+        },
+        "rss": {
+          "value": 374.34
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.379,
+          "min": 0.377,
+          "value": 0.379
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1303.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.33749137400082,
+          "min": 6.313304995999715,
+          "value": 6.334233
+        },
+        "init": {
+          "value": 0.016464
+        },
+        "rss": {
+          "value": 1074.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.401,
+          "min": 0.399,
+          "value": 0.399
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.358441255000798,
+          "min": 5.266515117000381,
+          "value": 5.324163
+        },
+        "init": {
+          "value": 0.012187
+        },
+        "rss": {
+          "value": 840.59
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.601,
+          "min": 0.593,
+          "value": 0.593
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.36726546400132,
+          "min": 9.132802050000464,
+          "value": 9.184577
+        },
+        "init": {
+          "value": 0.011025
+        },
+        "rss": {
+          "value": 671.52
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.964,
+          "min": 0.952,
+          "value": 0.963
+        },
+        "init": {
+          "value": 0.289
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.594705398998485,
+          "min": 6.4846288220032875,
+          "value": 6.486596
+        },
+        "init": {
+          "value": 0.077947
+        },
+        "rss": {
+          "value": 1582.13
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.888,
+          "min": 0.879,
+          "value": 0.879
+        },
+        "init": {
+          "value": 0.258
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.482444961999136,
+          "min": 5.456297944001562,
+          "value": 5.477606
+        },
+        "init": {
+          "value": 0.06429
+        },
+        "rss": {
+          "value": 1302.78
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.645,
+          "min": 1.641,
+          "value": 1.644
+        },
+        "init": {
+          "value": 0.273
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.602619842999047,
+          "min": 9.446675188000881,
+          "value": 9.532422
+        },
+        "init": {
+          "value": 0.065273
+        },
+        "rss": {
+          "value": 1142.47
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.057,
+          "min": 0.654,
+          "value": 0.676
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1305.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.62168707300043,
+          "min": 12.547421290000784,
+          "value": 12.567341
+        },
+        "init": {
+          "value": 0.022582
+        },
+        "rss": {
+          "value": 1148.47
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.801,
+          "min": 0.733,
+          "value": 0.739
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1302.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.555661001000772,
+          "min": 10.410378120999667,
+          "value": 10.479662
+        },
+        "init": {
+          "value": 0.01398
+        },
+        "rss": {
+          "value": 1224.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.254,
+          "min": 0.822,
+          "value": 0.849
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1581.84
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.867435219000981,
+          "min": 9.530675912999868,
+          "value": 9.544362
+        },
+        "init": {
+          "value": 0.011766
+        },
+        "rss": {
+          "value": 1272.45
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.8,
+          "min": 1.753,
+          "value": 1.759
+        },
+        "init": {
+          "value": 0.278
+        },
+        "rss": {
+          "value": 1306.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.915899196999817,
+          "min": 12.793029339998611,
+          "value": 12.88992
+        },
+        "init": {
+          "value": 0.104708
+        },
+        "rss": {
+          "value": 2112.61
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.731,
+          "min": 1.681,
+          "value": 1.684
+        },
+        "init": {
+          "value": 0.283
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.661883673001284,
+          "min": 10.5566782149981,
+          "value": 10.581925
+        },
+        "init": {
+          "value": 0.066885
+        },
+        "rss": {
+          "value": 2133.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.783,
+          "min": 1.659,
+          "value": 1.698
+        },
+        "init": {
+          "value": 0.313
+        },
+        "rss": {
+          "value": 1449.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.140288189000785,
+          "min": 9.706578803999946,
+          "value": 9.745099
+        },
+        "init": {
+          "value": 0.061304
+        },
+        "rss": {
+          "value": 2168.59
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.643,
+          "min": 1.41,
+          "value": 1.848
+        },
+        "init": {
+          "value": 0.062
+        },
+        "rss": {
+          "value": 1309.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 24.497417012998994,
+          "min": 24.434166847999222,
+          "value": 24.461178
+        },
+        "init": {
+          "value": 0.033855
+        },
+        "rss": {
+          "value": 1255.56
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.624,
+          "min": 1.792,
+          "value": 1.94
+        },
+        "init": {
+          "value": 0.061
+        },
+        "rss": {
+          "value": 1303.2
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 20.728346767000403,
+          "min": 20.585992018999605,
+          "value": 20.710513
+        },
+        "init": {
+          "value": 0.016779
+        },
+        "rss": {
+          "value": 1413.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.619,
+          "min": 1.602,
+          "value": 1.67
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1657.91
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.093052788999557,
+          "min": 18.856881269999576,
+          "value": 18.96432
+        },
+        "init": {
+          "value": 0.012458
+        },
+        "rss": {
+          "value": 1966.17
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.514,
+          "min": 3.439,
+          "value": 3.491
+        },
+        "init": {
+          "value": 0.318
+        },
+        "rss": {
+          "value": 1310.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 25.101240994001273,
+          "min": 24.854422084998077,
+          "value": 24.990799
+        },
+        "init": {
+          "value": 0.117142
+        },
+        "rss": {
+          "value": 3145.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.585,
+          "min": 3.318,
+          "value": 3.328
+        },
+        "init": {
+          "value": 0.29
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 21.036858772000414,
+          "min": 20.825454926998646,
+          "value": 21.028076
+        },
+        "init": {
+          "value": 0.065573
+        },
+        "rss": {
+          "value": 3205.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.251,
+          "min": 3.237,
+          "value": 3.242
+        },
+        "init": {
+          "value": 0.287
+        },
+        "rss": {
+          "value": 1647.15
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q4",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.32142160299918,
+          "min": 19.089187956000387,
+          "value": 19.095185
+        },
+        "init": {
+          "value": 0.070832
+        },
+        "rss": {
+          "value": 3536.95
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.151,
+          "min": 0.148,
+          "value": 0.151
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.6145770809998794,
+          "min": 1.6022741919987311,
+          "value": 1.614247
+        },
+        "init": {
+          "value": 0.013206
+        },
+        "rss": {
+          "value": 532.56
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.201,
+          "min": 0.193,
+          "value": 0.194
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.6459963360011898,
+          "min": 2.57336566199956,
+          "value": 2.576378
+        },
+        "init": {
+          "value": 0.010923
+        },
+        "rss": {
+          "value": 328.16
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.507,
+          "min": 0.499,
+          "value": 0.502
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.615859363999334,
+          "min": 8.586803576999955,
+          "value": 8.596661
+        },
+        "init": {
+          "value": 0.010385
+        },
+        "rss": {
+          "value": 224.41
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.535,
+          "min": 0.277,
+          "value": 0.315
+        },
+        "init": {
+          "value": 0.255
+        },
+        "rss": {
+          "value": 1303.39
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.7213410399999702,
+          "min": 1.6994115400011651,
+          "value": 1.709625
+        },
+        "init": {
+          "value": 0.066089
+        },
+        "rss": {
+          "value": 684.81
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.47,
+          "min": 0.463,
+          "value": 0.465
+        },
+        "init": {
+          "value": 0.252
+        },
+        "rss": {
+          "value": 1302.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.719388493002043,
+          "min": 2.653925183996762,
+          "value": 2.660168
+        },
+        "init": {
+          "value": 0.062244
+        },
+        "rss": {
+          "value": 472.58
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.566,
+          "min": 1.563,
+          "value": 1.564
+        },
+        "init": {
+          "value": 0.262
+        },
+        "rss": {
+          "value": 1302.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 8.5824118799992,
+          "min": 8.541142643000057,
+          "value": 8.56289
+        },
+        "init": {
+          "value": 0.066785
+        },
+        "rss": {
+          "value": 378.6
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.409,
+          "min": 0.387,
+          "value": 0.391
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1303.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.393543068999861,
+          "min": 6.3425758730008965,
+          "value": 6.357179
+        },
+        "init": {
+          "value": 0.016598
+        },
+        "rss": {
+          "value": 1090.41
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.411,
+          "min": 0.405,
+          "value": 0.406
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1301.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.396356309998737,
+          "min": 5.2387479600001825,
+          "value": 5.328479
+        },
+        "init": {
+          "value": 0.012269
+        },
+        "rss": {
+          "value": 842.84
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.604,
+          "min": 0.6,
+          "value": 0.601
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.263599431998955,
+          "min": 9.140334134999648,
+          "value": 9.247836
+        },
+        "init": {
+          "value": 0.011059
+        },
+        "rss": {
+          "value": 677.05
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.992,
+          "min": 0.919,
+          "value": 0.964
+        },
+        "init": {
+          "value": 0.285
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.548032532999059,
+          "min": 6.493357231000118,
+          "value": 6.535916
+        },
+        "init": {
+          "value": 0.072208
+        },
+        "rss": {
+          "value": 1587.72
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.893,
+          "min": 0.881,
+          "value": 0.881
+        },
+        "init": {
+          "value": 0.265
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.499915370000963,
+          "min": 5.368111761003092,
+          "value": 5.380848
+        },
+        "init": {
+          "value": 0.063478
+        },
+        "rss": {
+          "value": 1327.2
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.785,
+          "min": 1.646,
+          "value": 1.653
+        },
+        "init": {
+          "value": 0.259
+        },
+        "rss": {
+          "value": 1302.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.51192261200049,
+          "min": 9.329181473998688,
+          "value": 9.402514
+        },
+        "init": {
+          "value": 0.068744
+        },
+        "rss": {
+          "value": 1147.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.022,
+          "min": 0.663,
+          "value": 0.69
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1305.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.626296422999076,
+          "min": 12.621076535000611,
+          "value": 12.624331
+        },
+        "init": {
+          "value": 0.023089
+        },
+        "rss": {
+          "value": 1150.42
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.816,
+          "min": 0.735,
+          "value": 0.739
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1302.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.489175545999387,
+          "min": 10.435059719000492,
+          "value": 10.437417
+        },
+        "init": {
+          "value": 0.01387
+        },
+        "rss": {
+          "value": 1215.64
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.252,
+          "min": 0.733,
+          "value": 0.853
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1572.53
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.593037382001057,
+          "min": 9.57046578599875,
+          "value": 9.570509
+        },
+        "init": {
+          "value": 0.011649
+        },
+        "rss": {
+          "value": 1281.72
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.863,
+          "min": 1.767,
+          "value": 1.862
+        },
+        "init": {
+          "value": 0.28
+        },
+        "rss": {
+          "value": 1306.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.905530418000126,
+          "min": 12.813129260001006,
+          "value": 12.868594
+        },
+        "init": {
+          "value": 0.111535
+        },
+        "rss": {
+          "value": 2117.79
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.718,
+          "min": 1.68,
+          "value": 1.686
+        },
+        "init": {
+          "value": 0.283
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.746717049998551,
+          "min": 10.653765455001121,
+          "value": 10.687182
+        },
+        "init": {
+          "value": 0.0691
+        },
+        "rss": {
+          "value": 2135.04
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.659,
+          "min": 1.655,
+          "value": 1.658
+        },
+        "init": {
+          "value": 0.28
+        },
+        "rss": {
+          "value": 1470.98
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.836369139999078,
+          "min": 9.710896713000693,
+          "value": 9.779388
+        },
+        "init": {
+          "value": 0.071714
+        },
+        "rss": {
+          "value": 2170.95
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.647,
+          "min": 1.428,
+          "value": 1.843
+        },
+        "init": {
+          "value": 0.063
+        },
+        "rss": {
+          "value": 1309.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 24.687661031999596,
+          "min": 24.567101446999004,
+          "value": 24.570988
+        },
+        "init": {
+          "value": 0.034403
+        },
+        "rss": {
+          "value": 1222.44
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.623,
+          "min": 1.794,
+          "value": 1.944
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1303.2
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 20.74026368000159,
+          "min": 20.523933817999932,
+          "value": 20.565743
+        },
+        "init": {
+          "value": 0.016815
+        },
+        "rss": {
+          "value": 1425.12
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.611,
+          "min": 1.587,
+          "value": 2.232
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1658.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.07618249099869,
+          "min": 18.605458303998603,
+          "value": 18.777593
+        },
+        "init": {
+          "value": 0.012491
+        },
+        "rss": {
+          "value": 1930.85
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.624,
+          "min": 3.384,
+          "value": 3.515
+        },
+        "init": {
+          "value": 0.323
+        },
+        "rss": {
+          "value": 1310.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 25.248529749002046,
+          "min": 24.996204469000077,
+          "value": 25.156494
+        },
+        "init": {
+          "value": 0.116439
+        },
+        "rss": {
+          "value": 3133.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.334,
+          "min": 3.317,
+          "value": 3.318
+        },
+        "init": {
+          "value": 0.3
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 21.216531947000476,
+          "min": 21.186301728001126,
+          "value": 21.200406
+        },
+        "init": {
+          "value": 0.075645
+        },
+        "rss": {
+          "value": 3145.89
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.249,
+          "min": 3.246,
+          "value": 3.248
+        },
+        "init": {
+          "value": 0.299
+        },
+        "rss": {
+          "value": 1660.49
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q5",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.26054395200117,
+          "min": 19.155997159001345,
+          "value": 19.166757
+        },
+        "init": {
+          "value": 0.073991
+        },
+        "rss": {
+          "value": 3647.7
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.149,
+          "min": 0.148,
+          "value": 0.148
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.9736351409992494,
+          "min": 1.9673144779990253,
+          "value": 1.9726
+        },
+        "init": {
+          "value": 0.011974
+        },
+        "rss": {
+          "value": 614.6
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.199,
+          "min": 0.196,
+          "value": 0.198
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.69
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.8984525699997903,
+          "min": 2.879348969001512,
+          "value": 2.88826
+        },
+        "init": {
+          "value": 0.010854
+        },
+        "rss": {
+          "value": 343.59
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.525,
+          "min": 0.512,
+          "value": 0.516
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.68
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.141275992000374,
+          "min": 8.7980323339998,
+          "value": 9.091609
+        },
+        "init": {
+          "value": 0.010426
+        },
+        "rss": {
+          "value": 221.35
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.302,
+          "min": 0.284,
+          "value": 0.287
+        },
+        "init": {
+          "value": 0.259
+        },
+        "rss": {
+          "value": 1303.52
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.078871366000385,
+          "min": 2.059194801000558,
+          "value": 2.070094
+        },
+        "init": {
+          "value": 0.072696
+        },
+        "rss": {
+          "value": 770.32
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.466,
+          "min": 0.465,
+          "value": 0.466
+        },
+        "init": {
+          "value": 0.257
+        },
+        "rss": {
+          "value": 1302.82
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.098799686998973,
+          "min": 2.970761673997913,
+          "value": 2.988422
+        },
+        "init": {
+          "value": 0.06978
+        },
+        "rss": {
+          "value": 495.26
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.576,
+          "min": 1.572,
+          "value": 1.576
+        },
+        "init": {
+          "value": 0.26
+        },
+        "rss": {
+          "value": 1303.03
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.218997220999881,
+          "min": 9.03485358800026,
+          "value": 9.189804
+        },
+        "init": {
+          "value": 0.062134
+        },
+        "rss": {
+          "value": 372.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.395,
+          "min": 0.388,
+          "value": 0.395
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1303.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 7.742295953999928,
+          "min": 7.677319668000564,
+          "value": 7.705087
+        },
+        "init": {
+          "value": 0.016792
+        },
+        "rss": {
+          "value": 1197.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.423,
+          "min": 0.411,
+          "value": 0.411
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.55
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.050947001998793,
+          "min": 6.0168644999994285,
+          "value": 6.020595
+        },
+        "init": {
+          "value": 0.011831
+        },
+        "rss": {
+          "value": 903.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.615,
+          "min": 0.612,
+          "value": 0.615
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.985116989000744,
+          "min": 9.858975305000058,
+          "value": 9.940958
+        },
+        "init": {
+          "value": 0.011101
+        },
+        "rss": {
+          "value": 669.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.063,
+          "min": 0.927,
+          "value": 1.014
+        },
+        "init": {
+          "value": 0.289
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 7.928968772001099,
+          "min": 7.920935424997879,
+          "value": 7.925319
+        },
+        "init": {
+          "value": 0.069952
+        },
+        "rss": {
+          "value": 1687.1
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.89,
+          "min": 0.882,
+          "value": 0.89
+        },
+        "init": {
+          "value": 0.25
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.298213296999165,
+          "min": 6.090361484999448,
+          "value": 6.298067
+        },
+        "init": {
+          "value": 0.068366
+        },
+        "rss": {
+          "value": 1370.67
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.655,
+          "min": 1.65,
+          "value": 1.654
+        },
+        "init": {
+          "value": 0.259
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.173408946000563,
+          "min": 9.924058721999245,
+          "value": 9.936885
+        },
+        "init": {
+          "value": 0.066036
+        },
+        "rss": {
+          "value": 1134.22
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.033,
+          "min": 0.687,
+          "value": 0.69
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1305.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.420962684000187,
+          "min": 15.346505538000201,
+          "value": 15.393712
+        },
+        "init": {
+          "value": 0.023625
+        },
+        "rss": {
+          "value": 1215.84
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.783,
+          "min": 0.752,
+          "value": 0.757
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1302.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 11.834908331000406,
+          "min": 11.582229711999389,
+          "value": 11.787859
+        },
+        "init": {
+          "value": 0.014103
+        },
+        "rss": {
+          "value": 1271.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.755,
+          "min": 0.742,
+          "value": 0.743
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1531.44
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.54803550699944,
+          "min": 10.393867739001507,
+          "value": 10.467824
+        },
+        "init": {
+          "value": 0.011666
+        },
+        "rss": {
+          "value": 1268.26
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.878,
+          "min": 1.796,
+          "value": 1.861
+        },
+        "init": {
+          "value": 0.285
+        },
+        "rss": {
+          "value": 1306.26
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 15.726233184002922,
+          "min": 15.62658627700148,
+          "value": 15.670174
+        },
+        "init": {
+          "value": 0.1139
+        },
+        "rss": {
+          "value": 2194.67
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.704,
+          "min": 1.695,
+          "value": 1.703
+        },
+        "init": {
+          "value": 0.278
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 12.008739603999857,
+          "min": 11.977578918998915,
+          "value": 12.005388
+        },
+        "init": {
+          "value": 0.065268
+        },
+        "rss": {
+          "value": 2130.61
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.67,
+          "min": 1.66,
+          "value": 1.667
+        },
+        "init": {
+          "value": 0.272
+        },
+        "rss": {
+          "value": 1407.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.565900527999474,
+          "min": 10.361378571000387,
+          "value": 10.373712
+        },
+        "init": {
+          "value": 0.066912
+        },
+        "rss": {
+          "value": 2157.29
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.641,
+          "min": 1.454,
+          "value": 1.855
+        },
+        "init": {
+          "value": 0.063
+        },
+        "rss": {
+          "value": 1309.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 30.04063063800095,
+          "min": 29.906473306000407,
+          "value": 29.915653
+        },
+        "init": {
+          "value": 0.034102
+        },
+        "rss": {
+          "value": 1231.08
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.631,
+          "min": 1.63,
+          "value": 1.961
+        },
+        "init": {
+          "value": 0.061
+        },
+        "rss": {
+          "value": 1303.2
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 23.15348803300003,
+          "min": 22.920463190999726,
+          "value": 23.10944
+        },
+        "init": {
+          "value": 0.01661
+        },
+        "rss": {
+          "value": 1396.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.627,
+          "min": 1.642,
+          "value": 1.682
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1697.92
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 19.93554347299869,
+          "min": 19.63094296700001,
+          "value": 19.819366
+        },
+        "init": {
+          "value": 0.012606
+        },
+        "rss": {
+          "value": 1926.48
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.479,
+          "min": 3.391,
+          "value": 3.421
+        },
+        "init": {
+          "value": 0.329
+        },
+        "rss": {
+          "value": 1310.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 30.73957546100064,
+          "min": 30.223954468998272,
+          "value": 30.689134
+        },
+        "init": {
+          "value": 0.113585
+        },
+        "rss": {
+          "value": 3127.23
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.44,
+          "min": 3.373,
+          "value": 3.401
+        },
+        "init": {
+          "value": 0.28
+        },
+        "rss": {
+          "value": 1303.9
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 23.63454418499896,
+          "min": 23.461884494001424,
+          "value": 23.595344
+        },
+        "init": {
+          "value": 0.071612
+        },
+        "rss": {
+          "value": 3116.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 4.961,
+          "min": 3.291,
+          "value": 3.459
+        },
+        "init": {
+          "value": 0.297
+        },
+        "rss": {
+          "value": 1575.11
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q6",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 20.295756305000396,
+          "min": 20.0256101319992,
+          "value": 20.148343
+        },
+        "init": {
+          "value": 0.064754
+        },
+        "rss": {
+          "value": 3598.75
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.164,
+          "min": 0.161,
+          "value": 0.163
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.81
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.746749179001199,
+          "min": 1.730318621999686,
+          "value": 1.743732
+        },
+        "init": {
+          "value": 0.011936
+        },
+        "rss": {
+          "value": 556.84
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.216,
+          "min": 0.208,
+          "value": 0.215
+        },
+        "init": {
+          "value": 0.054
+        },
+        "rss": {
+          "value": 1301.69
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 2.9501911840015964,
+          "min": 2.8204130869999062,
+          "value": 2.853384
+        },
+        "init": {
+          "value": 0.010879
+        },
+        "rss": {
+          "value": 355.21
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.584,
+          "min": 0.566,
+          "value": 0.569
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.81
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.621755877000396,
+          "min": 9.540347342001041,
+          "value": 9.567715
+        },
+        "init": {
+          "value": 0.010394
+        },
+        "rss": {
+          "value": 265.11
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.4,
+          "min": 0.304,
+          "value": 0.356
+        },
+        "init": {
+          "value": 0.263
+        },
+        "rss": {
+          "value": 1303.88
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 1.8568903840023268,
+          "min": 1.8243141769999056,
+          "value": 1.839959
+        },
+        "init": {
+          "value": 0.06876
+        },
+        "rss": {
+          "value": 711.99
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.503,
+          "min": 0.481,
+          "value": 0.484
+        },
+        "init": {
+          "value": 0.273
+        },
+        "rss": {
+          "value": 1303.07
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 3.1067387699986284,
+          "min": 2.940212761001021,
+          "value": 2.977016
+        },
+        "init": {
+          "value": 0.073796
+        },
+        "rss": {
+          "value": 517.61
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.638,
+          "min": 1.633,
+          "value": 1.637
+        },
+        "init": {
+          "value": 0.266
+        },
+        "rss": {
+          "value": 1303.15
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "1m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 9.661158687000352,
+          "min": 9.525680293998448,
+          "value": 9.610662
+        },
+        "init": {
+          "value": 0.067349
+        },
+        "rss": {
+          "value": 411.65
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.447,
+          "min": 0.44,
+          "value": 0.444
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1303.19
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 6.903237804999662,
+          "min": 6.888019682999584,
+          "value": 6.89373
+        },
+        "init": {
+          "value": 0.016494
+        },
+        "rss": {
+          "value": 1200.44
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.458,
+          "min": 0.453,
+          "value": 0.453
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.8
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.865496231999714,
+          "min": 5.817953753001348,
+          "value": 5.83945
+        },
+        "init": {
+          "value": 0.012123
+        },
+        "rss": {
+          "value": 908.83
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.695,
+          "min": 0.69,
+          "value": 0.691
+        },
+        "init": {
+          "value": 0.055
+        },
+        "rss": {
+          "value": 1301.49
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.547843637999904,
+          "min": 10.259504644000117,
+          "value": 10.297448
+        },
+        "init": {
+          "value": 0.01098
+        },
+        "rss": {
+          "value": 786.58
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.011,
+          "min": 0.978,
+          "value": 0.986
+        },
+        "init": {
+          "value": 0.283
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 7.130596193997917,
+          "min": 7.047682181997516,
+          "value": 7.066559
+        },
+        "init": {
+          "value": 0.076095
+        },
+        "rss": {
+          "value": 1697.5
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.943,
+          "min": 0.935,
+          "value": 0.935
+        },
+        "init": {
+          "value": 0.251
+        },
+        "rss": {
+          "value": 1303.05
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 5.978669882999384,
+          "min": 5.935657340000034,
+          "value": 5.968772
+        },
+        "init": {
+          "value": 0.066055
+        },
+        "rss": {
+          "value": 1372.57
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.733,
+          "min": 1.73,
+          "value": 1.731
+        },
+        "init": {
+          "value": 0.248
+        },
+        "rss": {
+          "value": 1302.93
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "4m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.719934483000543,
+          "min": 10.415694835000977,
+          "value": 10.547466
+        },
+        "init": {
+          "value": 0.067218
+        },
+        "rss": {
+          "value": 1244.98
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.986,
+          "min": 0.753,
+          "value": 0.776
+        },
+        "init": {
+          "value": 0.058
+        },
+        "rss": {
+          "value": 1305.37
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 13.678525461999016,
+          "min": 13.655273823000243,
+          "value": 13.675349
+        },
+        "init": {
+          "value": 0.022734
+        },
+        "rss": {
+          "value": 1304.43
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 0.857,
+          "min": 0.849,
+          "value": 0.849
+        },
+        "init": {
+          "value": 0.056
+        },
+        "rss": {
+          "value": 1302.14
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 11.651828080999621,
+          "min": 11.447019334000288,
+          "value": 11.537871
+        },
+        "init": {
+          "value": 0.013805
+        },
+        "rss": {
+          "value": 1336.23
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.258,
+          "min": 0.868,
+          "value": 0.931
+        },
+        "init": {
+          "value": 0.057
+        },
+        "rss": {
+          "value": 1701.97
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 10.945563399000093,
+          "min": 10.721731341000122,
+          "value": 10.856213
+        },
+        "init": {
+          "value": 0.011764
+        },
+        "rss": {
+          "value": 1402.84
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.201,
+          "min": 1.952,
+          "value": 2.174
+        },
+        "init": {
+          "value": 0.291
+        },
+        "rss": {
+          "value": 1306.26
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 14.047683999997389,
+          "min": 13.940559187998588,
+          "value": 13.95703
+        },
+        "init": {
+          "value": 0.101903
+        },
+        "rss": {
+          "value": 2246.73
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 1.844,
+          "min": 1.784,
+          "value": 1.838
+        },
+        "init": {
+          "value": 0.279
+        },
+        "rss": {
+          "value": 1303.05
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 11.797621747999074,
+          "min": 11.695914047002589,
+          "value": 11.739849
+        },
+        "init": {
+          "value": 0.065132
+        },
+        "rss": {
+          "value": 2239.98
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.944,
+          "min": 1.766,
+          "value": 1.766
+        },
+        "init": {
+          "value": 0.281
+        },
+        "rss": {
+          "value": 1588.03
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "8m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 11.016840330999912,
+          "min": 10.802516101999572,
+          "value": 10.935063
+        },
+        "init": {
+          "value": 0.064184
+        },
+        "rss": {
+          "value": 2294.36
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.64,
+          "min": 1.519,
+          "value": 1.905
+        },
+        "init": {
+          "value": 0.063
+        },
+        "rss": {
+          "value": 1310.0
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 26.563662352999017,
+          "min": 26.546635115000754,
+          "value": 26.554805
+        },
+        "init": {
+          "value": 0.033892
+        },
+        "rss": {
+          "value": 1556.11
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.647,
+          "min": 1.855,
+          "value": 2.022
+        },
+        "init": {
+          "value": 0.059
+        },
+        "rss": {
+          "value": 1303.59
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 22.750516845000675,
+          "min": 22.698296377999213,
+          "value": 22.743468
+        },
+        "init": {
+          "value": 0.016741
+        },
+        "rss": {
+          "value": 1629.05
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 2.589,
+          "min": 1.751,
+          "value": 2.391
+        },
+        "init": {
+          "value": 0.061
+        },
+        "rss": {
+          "value": 1907.06
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "nvme_cold",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 21.15051137699993,
+          "min": 20.909956528999828,
+          "value": 20.930946
+        },
+        "init": {
+          "value": 0.012523
+        },
+        "rss": {
+          "value": 2182.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.84,
+          "min": 3.619,
+          "value": 3.641
+        },
+        "init": {
+          "value": 0.322
+        },
+        "rss": {
+          "value": 1310.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg64k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 27.37283047800156,
+          "min": 27.185118899000372,
+          "value": 27.32234
+        },
+        "init": {
+          "value": 0.115147
+        },
+        "rss": {
+          "value": 3439.23
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.591,
+          "min": 3.556,
+          "value": 3.561
+        },
+        "init": {
+          "value": 0.289
+        },
+        "rss": {
+          "value": 1304.02
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg256k",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 23.331362458000513,
+          "min": 23.160171575000277,
+          "value": 23.189003
+        },
+        "init": {
+          "value": 0.069694
+        },
+        "rss": {
+          "value": 3427.77
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "dfv",
+      "values": {
+        "duration": {
+          "max": 3.497,
+          "min": 3.457,
+          "value": 3.464
+        },
+        "init": {
+          "value": 0.306
+        },
+        "rss": {
+          "value": 1861.79
+        }
+      }
+    },
+    {
+      "dims": {
+        "arm": "s3_same_region",
+        "query": "q7",
+        "rg": "rg1m",
+        "scale": "16m"
+      },
+      "series": "duckdb_2_0",
+      "values": {
+        "duration": {
+          "max": 21.48891266800092,
+          "min": 21.108591144000457,
+          "value": 21.386222
+        },
+        "init": {
+          "value": 0.06257
+        },
+        "rss": {
+          "value": 3818.89
+        }
+      }
+    }
+  ],
+  "schema_version": "1.0",
+  "series": [
+    {
+      "color": "#1c5d99",
+      "constant_over": [],
+      "id": "dfv",
+      "label": "DataFusion Variant (dfv @ dcb3870)"
+    },
+    {
+      "color": "#b45309",
+      "constant_over": [],
+      "id": "duckdb_2_0",
+      "label": "DuckDB 2.0.0 (external Parquet)"
+    }
+  ],
+  "subtitle": "Capsule 04495d5c \u00b7 336 verified cells \u00b7 sqlbenchdag",
+  "title": "Explore all 336 Bluesky cells (04495d5c \u00b7 1,008 cold ABBA runs \u00b7 Q1\u2013Q7)"
+}

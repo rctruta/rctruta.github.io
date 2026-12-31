@@ -13,8 +13,8 @@ from benchplot_schema import BenchPlotCatalog, BenchPlotCube
 class TestBenchPlotIntegration(unittest.TestCase):
     def test_all_four_studies_embed_valid_benchplot_cubes(self) -> None:
         expected = {
-            "clickbench-parquet-vs-lance": ("47cc581c", {"duration", "init", "rss"}),
-            "bluesky-row-group-scaling": ("c928f745", {"duration", "init", "rss"}),
+            "clickbench-parquet-vs-lance": ("81c8db87", {"duration", "init", "rss"}),
+            "bluesky-row-group-scaling": ("04495d5c", {"duration", "init", "rss"}),
             "parquet-variant": ("014fb8f6", {"duration"}),
             "quack-protocol": ("b8e2bfaf", {"duration"}),
         }
@@ -65,7 +65,7 @@ class TestBenchPlotIntegration(unittest.TestCase):
         catalog = BenchPlotCatalog.model_validate_json((exp_dir / "catalog.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(catalog.cubes), 5)
         ids = {c.cube_id for c in catalog.cubes}
-        self.assertTrue({"47cc581c", "c928f745", "014fb8f6", "461beee8", "b8e2bfaf"}.issubset(ids))
+        self.assertTrue({"81c8db87", "04495d5c", "014fb8f6", "461beee8", "b8e2bfaf"}.issubset(ids))
 
         for entry in catalog.cubes:
             cube_path = exp_dir / entry.cube_path
