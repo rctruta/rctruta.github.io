@@ -2,7 +2,8 @@
 slug: clickbench-parquet-vs-lance
 number: 4
 date: "2026-12-30"
-category: "SQL & Cloud Storage"
+category: "SQL Benchmark Studies"
+subcategory: "Cloud (EC2 & S3)"
 package: sqlbenchdag
 work_id: clickbench-parquet-lance-study
 title: "ClickBench 16M (105 Columns) on EC2: Parquet Row Groups vs. Lance v2.2"

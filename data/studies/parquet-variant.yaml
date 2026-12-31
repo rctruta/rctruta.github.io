@@ -2,7 +2,8 @@
 slug: parquet-variant
 number: 2
 date: "2026-12-09"
-category: "SQL & Storage"
+category: "SQL Benchmark Studies"
+subcategory: "Local (NVMe)"
 package: sqlbenchdag
 work_id: parquet-variant-study
 title: "Measuring Parquet Variant across DataFusion and DuckDB"

@@ -2,7 +2,8 @@
 slug: bluesky-row-group-scaling
 number: 3
 date: "2026-12-30"
-category: "SQL & Cloud Storage"
+category: "SQL Benchmark Studies"
+subcategory: "Cloud (EC2 & S3)"
 package: sqlbenchdag
 work_id: bluesky-row-group-study
 title: "Bluesky 16M Variant on EC2: Row-Group Scaling Across Cold NVMe and S3"

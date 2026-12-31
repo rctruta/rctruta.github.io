@@ -123,6 +123,18 @@
       
     </li>
     
+    
+    <li>
+      <a class="chip pkg-pill" href="https://github.com/rctruta/benchplot" target="_blank" rel="noopener">benchplot</a>
+      <span class="pkg-badges">
+        
+        <a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener">PyPI</a>
+        
+      </span>
+      
+      
+    </li>
+    
   </ul>
   
   
@@ -172,6 +184,8 @@
     <a class="chip" href="#parquet-variant-study">Parquet Variant Study</a>
     
     <a class="chip" href="#quack-study">Quack Protocol Study</a>
+    
+    <a class="chip" href="#benchplot">benchplot</a>
     
     <a class="chip" href="#sql-behaviour">SQL Behaviour</a>
     
@@ -1069,6 +1083,66 @@ not: those are research in progress, and they are the only thing held back.</p>
     
     
     
+    
+  </div>
+  
+  <div class="proj" id="benchplot">
+    <h3>benchplot — zero-dependency interactive benchmark explorer (PyPI + Web Component)</h3>
+    <p>Interactive benchmark visualization shouldn&rsquo;t require shipping multi-megabyte charting bundles or hand-coding one-off JavaScript for every study. <strong>benchplot</strong> defines a frozen Pydantic V2 schema (<code>BenchPlotCube</code> and <code>BenchPlotCatalog</code>) paired with a zero-dependency Shadow-DOM <code>bench-plot</code> Web Component bundled directly inside the Python wheel.</p>
+
+<p>Slice across arbitrary dimensions, swap X-axes and metrics (Execution Time, Cold Open, Peak RSS) on the fly, share capsule-aware <code>#bp_id=...</code> URL permalinks, load local CSV/JSON cubes client-side, and export collision-free SVGs carrying embedded provenance metadata. Powers every interactive study embed and the SQLBenchDAG Capsule Explorer on this site.</p>
+    
+
+    <div class="tags">
+      
+      <a class="tag" href="tags.html#benchmarking">Benchmarking</a>
+      
+      <a class="tag" href="tags.html#data-contracts">Data contracts</a>
+      
+      <a class="tag" href="tags.html#python">Python</a>
+      
+      <a class="tag" href="tags.html#javascript">JavaScript</a>
+      
+      <a class="tag" href="tags.html#pypi">PyPI</a>
+      
+    </div>
+    
+    
+    
+    <div class="links">
+      
+      <a href="https://ramonactruta.com/benchplot/" target="_blank" rel="noopener">Live Demo</a>
+      
+      <a href="https://github.com/rctruta/benchplot" target="_blank" rel="noopener">GitHub Repo</a>
+      
+      <a href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener">PyPI</a>
+      
+      <a href="studies/explorer/index.html" target="_blank" rel="noopener">SQLBenchDAG Capsule Explorer</a>
+      
+      
+    </div>
+    
+    
+    <div class="pkg-line">
+      
+      <span class="pkg-item"><a class="pkg-badge" data-reg="pypi" href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener">PyPI</a></span>
+      
+      
+      <a class="posture-badge" href="https://github.com/rctruta/benchplot/actions/workflows/ci.yml" target="_blank" rel="noopener"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rctruta/benchplot/badges/sec-posture.json" alt="ai-sec-gate live security posture badge for benchplot" loading="lazy" height="20"></a>
+      
+    </div>
+    
+    
+    
+      
+        
+    <div class="note"><strong><a href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener">Published Python package on PyPI (Apache 2.0)</a></strong> — Pydantic V2 cube/catalog validation, standalone HTML renderer (<code>render_standalone_html()</code>), and bundled Web Component CLI (<code>benchplot validate</code> / <code>render</code>).</div>
+        
+      
+        
+    <div class="note"><strong><a href="https://ramonactruta.com/benchplot/" target="_blank" rel="noopener">Live Playground &amp; zero-dependency Web Component</a></strong> — runs in any static HTML page with Shadow-DOM CSS isolation, multi-width collision-checked SVG rendering, and embedded SVG provenance metadata.</div>
+        
+      
     
   </div>
   

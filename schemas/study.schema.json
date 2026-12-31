@@ -29,7 +29,13 @@
       "type": "string",
       "minLength": 1,
       "pattern": "\\S",
-      "description": "Study category used for subnav grouping on studies.html (e.g. 'SQL & Storage', 'AI Evaluation', 'AI Security')."
+      "description": "Study category used for subnav grouping on studies.html (e.g. 'SQL Benchmark Studies', 'Field Manuals')."
+    },
+    "subcategory": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Optional subcategory displayed within a category section on studies.html (e.g. 'Cloud (EC2 & S3)', 'Local (NVMe)')."
     },
     "package": {
       "type": "string",
