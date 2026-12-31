@@ -505,7 +505,8 @@
           latencyEl.style.display = cur.measured ? "inline-block" : "none";
         }
         if (summaryEl) summaryEl.textContent = cur.summary || "";
-        if (signalEl) signalEl.textContent = cur.signal ? `Graph signal: ${cur.signal}` : "";
+        const sigPrefix = payload.signal_prefix || "Graph signal";
+        if (signalEl) signalEl.textContent = cur.signal ? `${sigPrefix}: ${cur.signal}` : "";
         if (cmdEl) cmdEl.textContent = cur.command || "";
         if (cypherEl) cypherEl.textContent = cur.cypher || "";
       }
@@ -540,7 +541,15 @@
     });
   }
 
+  function initCopyrightYear() {
+    const cy = new Date().getFullYear();
+    document.querySelectorAll("[data-copy-year]").forEach((el) => {
+      if (cy > Number(el.textContent)) el.textContent = String(cy);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    initCopyrightYear();
     initNavigation();
     initExplorers();
     initScatters();

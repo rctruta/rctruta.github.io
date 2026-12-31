@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sqlbenchdag — Interactive Field Manual (v0.4.0) — Ramona C. Truta</title>
+  <meta name="description" content="Interactive architecture and operations field manual for sqlbenchdag v0.4.0: content-addressed SHA-256 experiment capsules, Cartesian parameter matrices, fail-closed metrology gates, IBenchmarkEngine protocol, 16-tool FastMCP server, and benchplot compilation.">
+  <link rel="canonical" href="https://ramonactruta.com/studies/sqlbenchdag-manual/">
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <meta property="og:site_name" content="Ramona C. Truta">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ramonactruta.com/studies/sqlbenchdag-manual/">
+  <meta property="og:title" content="sqlbenchdag — Interactive Field Manual (v0.4.0)">
+  <meta property="og:description" content="Interactive architecture and operations field manual for sqlbenchdag v0.4.0: content-addressed SHA-256 experiment capsules, Cartesian parameter matrices, fail-closed metrology gates, IBenchmarkEngine protocol, 16-tool FastMCP server, and benchplot compilation.">
+  <meta property="og:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="sqlbenchdag — Interactive Field Manual (v0.4.0)">
+  <meta name="twitter:description" content="Interactive architecture and operations field manual for sqlbenchdag v0.4.0: content-addressed SHA-256 experiment capsules, Cartesian parameter matrices, fail-closed metrology gates, IBenchmarkEngine protocol, 16-tool FastMCP server, and benchplot compilation.">
+  <meta name="twitter:image" content="https://ramonactruta.com/assets/photo.jpg">
+  <link rel="stylesheet" href="../study.css?v=69bbcb77">
+  <script src="../study.js?v=62c897ae" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to study</a>
+
+<header class="topbar" data-pagefind-ignore>
+  <div class="wrap top-inner">
+    <a class="brand" href="../../index.html">Ramona C. Truta</a>
+    <nav class="top-nav" aria-label="Site">
+
+      <a href="../../studies.html" class="here" data-tip="Empirical systems, database, and AI evaluation studies — hypotheses tested under isolated, reproducible conditions.">Studies</a>
+
+      <a href="../../work.html" data-tip="AI evaluation, AI security, benchmarking, and data engineering. Where the work is public, the experiment is attached.">Work</a>
+
+      <a href="../../teaching.html" data-tip="Teaching philosophy, course design, student testimonials, materials, and academic leadership.">Teaching</a>
+
+      <a href="../../speaking.html" data-tip="Conference talks and podcast appearances, as guest and as guest host.">Speaking</a>
+
+      <a href="../../writing.html" data-tip="Essays on data modeling, AI evaluation, security and the people using these systems. Each piece published with its repository when there is one.">Writing</a>
+
+      <a href="../../tags.html" data-tip="Every tag used on this site, and all the work it points to.">Index</a>
+
+      <a href="../../contact.html" data-tip="Open to consulting, contracting, project scoping &amp; development, speaking engagements, research advisory, and conversations that don&#39;t have a job attached.">Contact</a>
+
+      <button type="button" class="searchbtn" aria-label="Search this site — every page, project, article and talk (⌘K)" data-tip="Search this site — every page, project, article and talk (⌘K)" data-search-open>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div class="jump-bar">
+    <label for="jump">Chapter</label>
+    <select id="jump">
+      <option value="top">Jump to chapter…</option>
+
+      <optgroup label="Why it exists">
+
+        <option value="two-questions">01 · Trust &amp; Cartesian Sweeps</option>
+
+      </optgroup>
+
+      <optgroup label="Architecture &amp; contracts">
+
+        <option value="data-modeling-pipeline">02 · Contract-to-Page Pipeline</option>
+
+        <option value="capsule-contract">03 · Capsule Schema &amp; Consumers</option>
+
+      </optgroup>
+
+      <optgroup label="Extensibility model">
+
+        <option value="extensibility-architecture">04 · YAML &amp; Engine Contracts</option>
+
+      </optgroup>
+
+      <optgroup label="Fail-closed gates">
+
+        <option value="gate-explorer">05 · Interactive Gate Explorer</option>
+
+      </optgroup>
+
+      <optgroup label="Verification &amp; limits">
+
+        <option value="evidence">06 · Artifacts &amp; Commissioned Work</option>
+
+      </optgroup>
+
+    </select>
+  </div>
+</header>
+
+<main id="main" data-pagefind-body>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow">sqlbenchdag · Manual 02 · December 2026</div>
+      <h1>sqlbenchdag Field Manual<span class="period">.</span></h1>
+      <p class="hero-lead">Every empirical study on this site is compiled from one content-addressed benchmarking pipeline: declarative YAML contracts, Cartesian parameter sweeps across 14 engines, fail-closed metrology gates, SHA-256 sealed capsules, and deterministic benchplot compilation — verifiable offline in 46.0 ms with zero repo clone.</p>
+      <div class="hero-links">
+
+        <a class="btn-primary" href="#two-questions">Read the field manual ↓</a>
+
+        <a class="btn-secondary" href="#gate-explorer">Inspect 6 fail-closed gates</a>
+
+        <a class="btn-secondary" href="../explorer/index.html">Open Capsule Explorer →</a>
+
+      </div>
+
+      <nav class="reader-door" aria-label="Quick entry">
+        <span>Jump to:</span>
+
+        <a href="#claim-summary">Problem &amp; Mechanism</a>
+
+        <a href="#gate-explorer">Interactive Gate Explorer</a>
+
+        <a href="#evidence">Verified Evidence</a>
+
+        <a href="https://ramonactruta.substack.com/p/measuring-parquet-variant-across" target="_blank" rel="noopener">Substack Essay ↗</a>
+
+        <a href="https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client" target="_blank" rel="noopener">Substack Essay ↗</a>
+
+        <a href="https://github.com/rctruta/sql-benchmarks-dagster" target="_blank" rel="noopener">GitHub Repo ↗</a>
+
+        <a href="https://pypi.org/project/sqlbenchdag/" target="_blank" rel="noopener">PyPI (v0.4.0) ↗</a>
+
+        <a href="https://pypi.org/project/benchplot/" target="_blank" rel="noopener">benchplot on PyPI ↗</a>
+
+        <a href="https://ramonactruta.com/studies/explorer/" target="_blank" rel="noopener">Capsule Explorer ↗</a>
+
+      </nav>
+
+    </div>
+
+    <figure class="first-sql">
+      <div class="eyebrow">Zero-clone verification · CLI + SHA-256 capsule seal</div>
+      <pre><code>$ <mark>uvx sqlbenchdag verify 81c8db87</mark>
+
+# → Fetches capsule directly from GitHub archive (no git clone)
+#   [1/2] INTEGRITY OK — 81c8db87 bytes match the canonical seal
+#         (1,728 cold ABBA runs · 576 EXPLAIN plans · 0 parity errors)
+#   [2/2] TIMESTAMP — verifies optional Bitcoin OpenTimestamps proof</code></pre>
+      <figcaption>Any reader, reviewer, or coding agent can verify a full 576-cell EC2/S3 capsule locally in <strong>46.0 ms</strong> (<code>a40d01f1</code>) — zero Docker, zero repo clone, and zero trust required in the prose above it.</figcaption>
+    </figure>
+  </section>
+
+  <div class="matrix-strip wrap" aria-label="Sealed experiment matrices">
+    <span class="seal-pill">SHA-256 · 3 Artifacts</span>
+    <span class="matrix-strip-label">Verified scope:</span>
+
+    <span class="matrix-chip"><strong>6</strong> measured metrology &amp; verify gates (5 reps each)</span>
+
+    <span class="matrix-chip"><strong>16</strong> registered FastMCP agent tools verified</span>
+
+    <span class="matrix-chip"><strong>14</strong> pluggable IBenchmarkEngine resources</span>
+
+  </div>
+
+
+
+  <section class="claim-triad wrap" id="claim-summary" aria-label="The Two Core Questions, Contract-to-Page Pipeline, and Proof &amp; Boundaries">
+    <div class="triad-card triad-hyp">
+      <div class="triad-kicker">01 · The Two Core Questions</div>
+
+      <ul class="triad-list"><li>How can you trust benchmark numbers you cannot verify? Most published engine comparisons ship a static chart with no raw runs, no query plans, no host-load check, and no cryptographic seal tying results to the exact config and code that produced them.</li><li>What if we want to test interacting settings at once — not one global config for every query? Real storage and engine cliffs live at intersections (row group × scale × storage regime × codec × shredding × engine) that single-setting scripts completely miss.</li></ul>
+
+    </div>
+    <div class="triad-card triad-obs">
+      <div class="triad-kicker">02 · Contract-to-Page Pipeline</div>
+
+      <ul class="triad-list"><li>One declarative YAML contract hashes config + SQL + AST into an immutable 8-hex ID, runs cold ABBA matrices across 14 registered engines and 20 suites on local NVMe or live AWS S3, enforces 5 fail-closed gates, and seals 12 canonical artifacts per capsule (23 published capsules, including 2,736 EC2/S3 runs and 912 verbatim EXPLAIN ANALYZE plans).</li><li>Every downstream surface — zero-clone uvx verify (31.8 ms–46.0 ms), interactive benchplot cubes, 16 FastMCP agent tools, and this site&#39;s static study compiler — reads the exact same sealed capsule with zero hand-typed numbers.</li></ul>
+
+    </div>
+    <div class="triad-card triad-fal">
+      <div class="triad-kicker">03 · Proof &amp; Boundaries</div>
+
+      <ul class="triad-list"><li>sqlbenchdag is a metrology laboratory, not a synthetic leaderboard generator: it refuses tier: verified runs on busy hosts (CPU &gt; 25%, load &gt; 0.75/core), aborts on cross-engine row-count or SHA-256 hash mismatch, and permanently discloses every override or hardware caveat in metadata_&lt;id&gt;.json.</li><li>A SHA-256 integrity seal proves no silent tampering, not experimental validity — pilot anomaly checks (24.1 ms) and verbatim EXPLAIN ANALYZE inspection remain mandatory before committing compute or publishing conclusions.</li></ul>
+
+    </div>
+  </section>
+
+  <div class="stat-strip wrap" aria-label="Measured headlines">
+
+    <div class="stat-card">
+      <div class="stat-num win">23</div>
+      <div class="stat-label">Git-tracked SHA-256 sealed capsules published in sql-benchmarks-dagster (v0.4.0)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num neutral">14</div>
+      <div class="stat-label">Registered IBenchmarkEngine resources behind one 4-method protocol (a40d03f3)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num win">46.0 ms</div>
+      <div class="stat-label">Full SHA-256 verification of 576-cell EC2/S3 capsule 81c8db87 (a40d01f1)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-num neutral">16</div>
+      <div class="stat-label">FastMCP tools (15 in-process ASGI read-only + 1 live-API submit, a40d02f2)</div>
+    </div>
+
+  </div>
+
+  <div class="wrap reading">
+    <aside class="toc" aria-label="Chapters" data-pagefind-ignore>
+      <nav>
+
+        <div class="toc-group">Why it exists</div>
+
+        <a href="#two-questions"><span>01</span>Trust &amp; Cartesian Sweeps</a>
+
+
+        <div class="toc-group">Architecture &amp; contracts</div>
+
+        <a href="#data-modeling-pipeline"><span>02</span>Contract-to-Page Pipeline</a>
+
+        <a href="#capsule-contract"><span>03</span>Capsule Schema &amp; Consumers</a>
+
+
+        <div class="toc-group">Extensibility model</div>
+
+        <a href="#extensibility-architecture"><span>04</span>YAML &amp; Engine Contracts</a>
+
+
+        <div class="toc-group">Fail-closed gates</div>
+
+        <a href="#gate-explorer"><span>05</span>Interactive Gate Explorer</a>
+
+
+        <div class="toc-group">Verification &amp; limits</div>
+
+        <a href="#evidence"><span>06</span>Artifacts &amp; Commissioned Work</a>
+
+
+      </nav>
+    </aside>
+
+    <article class="article">
+
+      <section class="chapter" id="two-questions">
+        <div class="chapter-kicker">Chapter 01 · Why it exists</div>
+        <h2>Two questions that built sqlbenchdag: verifiable numbers and multi-dimensional matrices</h2>
+        <p><code>sqlbenchdag</code> did not start as a charting tool or another single-engine regression harness. It started with two practical engineering questions that kept breaking whenever we tried to evaluate SQL engines and storage formats seriously:</p>
+<ul class="study-list"><li><strong>1. How can you trust numbers you cannot verify?</strong> A blog post claiming <em>Engine A is 4× faster than Engine B</em> rarely includes the exact SQL, the physical Parquet footer layout, whether the OS page cache was actually cold, whether another process was pegging the CPU, or whether both engines even returned the same rows. Without raw replications, verbatim <code>EXPLAIN ANALYZE</code> plans, and a cryptographic seal binding outputs to the code that produced them, a benchmark chart is an anecdote.</li><li><strong>2. What if we need to test interacting settings at once — not one global setting for every query?</strong> Real performance cliffs rarely belong to a single knob. In <a href="../bluesky-row-group-scaling/index.html">Study 03</a>, <code>1M</code> row groups caused a <strong>4.8× single-partition cliff</strong> at 1M rows and then <em>flipped into the winner</em> at 8M–16M rows on S3. In <a href="../clickbench-parquet-vs-lance/index.html">Study 04</a>, small Parquet row groups looked harmless on local NVMe and exploded into a <strong>4.2×–8.5× latency tax</strong> the moment the same files moved to S3. You only see crossovers like that when the harness sweeps a full <strong>Cartesian parameter matrix</strong> (<code>scale × row_group × codec × shredding × storage_regime × engine</code>) under identical isolation.</li></ul>
+<div class="callout"><strong>Why the empirical studies on this site look uniform — and why they are not one-off scripts.</strong> Every empirical study published under <a href="../../studies.html">/studies/</a> is the compiled presentation layer of one strongly typed data modeling pipeline: declarative YAML experiment contracts, Dagster-orchestrated cold execution, fail-closed verification gates, sealed capsules, and deterministic HTML/SVG compilation via <code>benchplot</code> and <code>build_studies.py</code>. Zero numbers are typed by hand.</div>
+      </section>
+
+      <section class="chapter" id="data-modeling-pipeline">
+        <div class="chapter-kicker">Chapter 02 · Architecture &amp; contracts</div>
+        <h2>From declarative YAML contract to compiled interactive study: one end-to-end data pipeline</h2>
+        <p>Instead of gluing together ad-hoc bash scripts, Jupyter notebooks, and hand-copied spreadsheets, <code>sqlbenchdag</code> models an entire empirical study as six deterministic stages with explicit typed contracts between every handoff:</p>
+<figure class="study-fig"><img src="figures/sqlbenchdag_pipeline.svg" alt="Six-stage sqlbenchdag contract-to-page data modeling pipeline from YAML contract and SHA-256 identity through Dagster matrix execution, fail-closed gates, sealed capsule, and compiled benchplot study pages"><figcaption>End-to-end architecture of <code>sqlbenchdag v0.4.0</code>: a declarative YAML contract compiles into a content-addressed 8-hex ID, runs isolated cold ABBA matrices across <strong>14</strong> engines and <strong>20</strong> SQL suites, enforces fail-closed metrology gates, seals 12 canonical artifacts, and feeds <code>benchplot</code>, <code>sqlbench-mcp</code>, and static site compilation.</figcaption></figure>
+<h3>What each stage guarantees</h3>
+<ul class="study-list"><li><strong>Content-addressed identity (Stage 02):</strong> <code>generate_experiment_hash()</code> computes a SHA-256 digest over the canonicalized YAML (excluding <code>meta</code> prose), normalized <code>.sql</code> files, and AST-normalized measurement Python. Reordering matrix axes produces the exact same 8-hex ID; changing one query predicate, replication count, or measurement line mints a new ID so old and new methods never collide.</li><li><strong>True cold isolation + mirrored ABBA interleaving (Stage 03):</strong> Engines execute inside isolated <code>uv</code> workers, fresh Rust subprocesses, or Docker containers. Under <code>cache_mode: cold_os</code> on EC2, Linux drops page caches (<code>drop_caches=3</code>) before every run, while mirrored ABBA ordering cancels time-of-day cloud drift.</li><li><strong>Mechanical validity before scale (Stage 04):</strong> Every run records Linux <code>VmHWM</code> peak RSS, separates <code>init_seconds</code> (cold table/footer open) from query execution, enforces cross-engine SHA-256 result parity, captures verbatim <code>EXPLAIN ANALYZE</code> plans, and checks 4 mechanical confounders during <code>--pilot</code> before committing full cloud compute.</li></ul>
+<details class="expand"><summary><span class="expand-title">Expand: Live-measured latencies across all 6 core metrology &amp; verification gates (artifact a40d01f1)</span><span class="expand-badge">6 gates · 5 reps</span></summary><div class="expand-body"><h4>Measured sqlbenchdag v0.4.0 Gate &amp; Verification Latencies (a40d01f1)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Gate / Operation</th><th>Observed Output</th><th class="num">Mean</th><th class="num">Min</th><th class="num">Max</th><th class="num">Reps</th></tr></thead><tbody><tr><td>Host Quietness Gate (CPU / Load / RAM)</td><td><code>ENFORCE: quiet (CPU 0.0% · 2.8 GB free)</code></td><td class="num">55.14 ms</td><td class="num">54.75 ms</td><td class="num">55.32 ms</td><td class="num">5</td></tr><tr><td>Content-Addressed ID (Canonical + Drift)</td><td><code>reordered=4fb5162b==4fb5162b · rep 3→5 minted 5c042d5e</code></td><td class="num">934.73 ms</td><td class="num">880.50 ms</td><td class="num">997.37 ms</td><td class="num">5</td></tr><tr><td>Cross-Engine SHA-256 Parity (1,000 rows × 3)</td><td><code>PASSED (1000 rows · sha256:b75279d30923a6dc)</code></td><td class="num">3.24 ms</td><td class="num">3.20 ms</td><td class="num">3.26 ms</td><td class="num">5</td></tr><tr><td>Pilot Anomaly Detector (576 fragments)</td><td><code>0 anomalies · 576 fragments audited</code></td><td class="num">24.15 ms</td><td class="num">23.40 ms</td><td class="num">25.05 ms</td><td class="num">5</td></tr><tr><td>Verify Sealed Capsule 04495d5c (336 cells)</td><td><code>INTEGRITY OK (04495d5c · 7fe3c74679eb…)</code></td><td class="num">31.80 ms</td><td class="num">30.69 ms</td><td class="num">33.91 ms</td><td class="num">5</td></tr><tr><td>Verify Sealed Capsule 81c8db87 (576 cells)</td><td><code>INTEGRITY OK (81c8db87 · d3411aaacd72…)</code></td><td class="num">45.98 ms</td><td class="num">44.97 ms</td><td class="num">48.83 ms</td><td class="num">5</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="capsule-contract">
+        <div class="chapter-kicker">Chapter 03 · Architecture &amp; contracts</div>
+        <h2>The 12-file sealed capsule schema — one source of truth for CLI, benchplot, MCP &amp; web</h2>
+        <p>When a run completes, <code>sqlbenchdag</code> commits an immutable directory under <code>sql_benchmarks/experiments/results/&lt;8-hex&gt;/</code> containing all 12 canonical artifacts — aggregated CSVs, per-replication <code>raw_runs.csv</code>, verbatim <code>explain/</code> plans, exact SQL snapshots, physical Parquet layout audits, a Pydantic-validated <code>README.md</code>, a <code>benchplot</code> <code>cube.json</code>, and the cross-OS SHA-256 <code>integrity.seal</code>.</p>
+<figure class="study-fig"><img src="figures/sqlbenchdag_capsule_contract.svg" alt="Tamper-evident sqlbenchdag capsule directory schema with 12 canonical files sealed by SHA-256 integrity.seal feeding uvx verify, benchplot, sqlbench-mcp, and static study compiler"><figcaption>One tamper-evident capsule directory serves four independent zero-trust consumers. Verification of full cloud capsules <code>04495d5c</code> (336 cells) and <code>81c8db87</code> (576 cells) completes in <strong>31.8 ms</strong> and <strong>46.0 ms</strong> respectively (<code>a40d01f1</code>).</figcaption></figure>
+<h3>Zero-clone inspection commands</h3>
+<pre class="code-block"><code># 1. Verify any published capsule&#x27;s SHA-256 seal without cloning the repository
+uvx sqlbenchdag verify 81c8db87
+uvx sqlbenchdag verify 04495d5c
+
+# 2. Render a publication PNG chart or export a benchplot cube.json directly from a capsule
+uvx sqlbenchdag plot 81c8db87 --out clickbench_16m.png
+uvx sqlbenchdag export-cube 81c8db87 --out cube.json
+
+# 3. Check host CPU / load / RAM quietness before running a verified matrix
+uvx sqlbenchdag host-check
+
+# 4. Serve all 16 FastMCP tools over stdio for coding agents (15 read tools run in-process ASGI)
+uvx sqlbench-mcp</code></pre>
+<div class="callout emerald"><strong>Companion visualization layer: benchplot (pip install benchplot).</strong> Because every sealed capsule exports a typed, schema-validated <code>cube.json</code>, interactive plotting is completely decoupled from Dagster and Python. The zero-dependency <code>&lt;bench-plot&gt;</code> Shadow-DOM Web Component powers every interactive chart across Studies 01–04 and the standalone <a href="../explorer/index.html">SQLBenchDAG Capsule Explorer</a>.</div>
+      </section>
+
+      <section class="chapter" id="extensibility-architecture">
+        <div class="chapter-kicker">Chapter 04 · Extensibility model</div>
+        <h2>How new experiments and engines plug in: two strict contracts, zero boilerplate</h2>
+        <p>Adding a new study or evaluating a new query engine does not mean rewriting timing loops, cold-cache resets, S3 range-read plumbing, or parity checks. Everything in <code>sqlbenchdag</code> is factored behind two explicit interfaces: the <strong>declarative YAML experiment contract</strong> and the <strong>4-method <code>IBenchmarkEngine</code> protocol</strong>.</p>
+<h3>1. The 1-screen declarative experiment contract (YAML)</h3>
+<p>Every dimension in <code>execution.matrix</code> expands into a Cartesian partition grid. Layout assertions, cold-cache mode, mirrored ABBA interleaving, cross-engine parity, and verbatim <code>EXPLAIN ANALYZE</code> capture are declared once in YAML rather than scattered across scripts:</p>
+<pre class="code-block"><code>meta:
+  name: &quot;Bluesky Parquet Variant Row-Group Scaling (NVMe vs. S3, n=3 ABBA)&quot;
+  tier: verified                       # enforces Host Quietness Gate
+
+dataset:
+  source: sql_benchmarks.plugins.data_sources.passthrough_parquet_loader
+  tables:
+    bluesky:
+      external_parquet: true
+      layout_assertions: { min_rows: 1000000, min_row_groups: 1 }
+  paths:
+    bluesky: &quot;${SBD_BLUESKY_DIR}/bluesky_{scale}_{row_group}_zstd3_sparse.parquet&quot;
+
+execution:
+  test_suite: variant_read             # 7 SQL queries per engine
+  engines: [dfv, duckdb_2_0]           # any registered IBenchmarkEngine
+  replication: 3
+  interleave_strategy: abba            # mirrored order cancels cloud drift
+  cache_mode: cold_os                  # Linux drop_caches=3 per run
+  parity: row_count                    # or row_and_value (SHA-256 digest)
+  capture_explain: true                # archives verbatim EXPLAIN ANALYZE
+  matrix:                              # 2 × 4 × 3 = 24 partitions × 2 engines × 7 Qs
+    object_store.mode: [nvme_cold, s3_same_region]
+    scale: [1m, 4m, 8m, 16m]
+    row_group: [rg64k, rg256k, rg1m]</code></pre>
+<h3>2. The 4-method IBenchmarkEngine protocol</h3>
+<p>Dagster's ingestion and benchmark asset factories depend <em>only</em> on <code>IBenchmarkEngine</code> (<code>sql_benchmarks/resources/base_engine.py</code>). Any new engine — an embedded C++ library, an isolated <code>uv</code> Python worker, a Rust binary, a Docker database, or an ADBC/HTTP transport — implements four methods and automatically inherits content-addressed hashing, Host Quietness gating, cold ABBA execution, S3 staging, SHA-256 parity, <code>EXPLAIN ANALYZE</code> capture, and sealed <code>benchplot</code> export:</p>
+<pre class="code-block"><code>@runtime_checkable
+class IBenchmarkEngine(Protocol):
+    def get_engine_name(self) -&gt; str: ...
+    def clear_cache(self) -&gt; None: ...
+    def bulk_load(self, filepath: str, target_table_name: str,
+                  partition_key: str) -&gt; None: ...
+    def run_query(self, sql: str, partition_key: str,
+                  engine_params: dict[str, Any] | None = None) -&gt; float | None: ...</code></pre>
+<details class="expand"><summary><span class="expand-title">Expand: All 14 registered IBenchmarkEngine resources (artifact a40d03f3)</span><span class="expand-badge">14 engines · v0.4.0</span></summary><div class="expand-body"><h4>Registered Pluggable Engine Resources in sql_benchmarks/definitions.py (a40d03f3)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>Resource Key</th><th>Isolation Model</th><th>Storage / Protocol</th><th>Benchmark Role</th></tr></thead><tbody><tr><td><code>postgres</code></td><td>Docker container</td><td>PostgreSQL wire + pg_catalog</td><td>OLTP/OLAP row-store baseline</td></tr><tr><td><code>postgres_transport</code></td><td>Docker container</td><td>psycopg / ADBC / ConnectorX</td><td>Result-transport protocol isolation</td></tr><tr><td><code>duckdb</code></td><td>In-process / isolated file</td><td>Native .duckdb + Parquet</td><td>Embedded columnar baseline (1.5.3)</td></tr><tr><td><code>duckdb_1_5</code></td><td>Isolated uv worker</td><td>DuckDB 1.5.3 pinned worker</td><td>Cross-release metrology control</td></tr><tr><td><code>duckdb_2_0</code></td><td>Isolated uv worker</td><td>DuckDB 2.0.0 pinned worker</td><td>External Parquet, S3 httpfs &amp; native VARIANT</td></tr><tr><td><code>datafusion</code></td><td>Isolated uv worker</td><td>Apache DataFusion 56 (Parquet/S3)</td><td>Columnar Rust SQL engine on NVMe &amp; S3</td></tr><tr><td><code>dfv</code></td><td>Fresh Rust subprocess</td><td>datafusion-variant CLI (Parquet/S3)</td><td>Parquet Variant shredding &amp; subcolumn pushdown</td></tr><tr><td><code>lance</code></td><td>Isolated uv worker</td><td>Lance v2.2 (pylance 15) + ds.sql()</td><td>Streaming columnar format vs. Parquet</td></tr><tr><td><code>malloy</code></td><td>Docker Publisher container</td><td>Malloy semantic compile + REST</td><td>Semantic-layer compilation overhead</td></tr><tr><td><code>quack</code></td><td>Remote server (attach)</td><td>DuckDB over Quack attach mode</td><td>Client-side table streaming protocol</td></tr><tr><td><code>quack_pushdown</code></td><td>Remote server (pushdown)</td><td>DuckDB over Quack remote.query()</td><td>Server-side execution protocol</td></tr><tr><td><code>quack_arrow</code></td><td>Remote server (Arrow)</td><td>Quack native .arrow() baseline</td><td>Native Arrow materialization control</td></tr><tr><td><code>quack_adbc</code></td><td>Remote server (ADBC)</td><td>adbc-driver-quack (Arrow ADBC)</td><td>Standardized ADBC transport comparison</td></tr><tr><td><code>typedb</code></td><td>TypeDB server</td><td>Hypergraph &amp; transitive inference</td><td>Non-SQL relational / graph engine</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="gate-explorer">
+        <div class="chapter-kicker">Chapter 05 · Fail-closed gates</div>
+        <h2>Inspect all 6 fail-closed gates, verification invariants, and the 16-tool MCP surface</h2>
+        <p>Select any gate below to inspect its verdict, enforced invariant, live-measured latency from sealed artifact <code>a40d01f1</code>, CLI entrypoint, and underlying Python contract.</p>
+<div class="explorer scenario-explorer" id="sqlbenchdag-gate-scenarios" data-scenario-id="sqlbenchdag-gate-scenarios">  <div class="explorer-controls" data-scenario-controls></div>  <div class="scenario-head">    <span class="scenario-verdict" data-scenario-verdict></span>    <span class="scenario-latency" data-scenario-latency></span>  </div>  <p class="scenario-summary" data-scenario-summary></p>  <div class="scenario-signal" data-scenario-signal></div>  <div class="scenario-grid">    <div><div class="scenario-code-label">CLI / Python Entrypoint</div><pre class="sql-preview" data-scenario-cmd></pre></div>    <div><div class="scenario-code-label">Enforced Gate Invariant</div><pre class="sql-preview" data-scenario-cypher></pre></div>  </div></div>
+<details class="expand"><summary><span class="expand-title">Expand: Complete 16-tool FastMCP agent catalog (artifact a40d02f2)</span><span class="expand-badge">16 tools · 15 in-process ASGI</span></summary><div class="expand-body"><h4>Verified FastMCP Agent Tool Surface in sql_benchmarks/mcp/server.py (a40d02f2)</h4><div class="table-wrap"><table class="data-table"><thead><tr><th>MCP Tool</th><th>Domain</th><th>Execution Mode</th><th>Read-Only</th><th>Contract</th></tr></thead><tbody><tr><td><code>list_engines</code></td><td>Discovery</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List all available database engines (duckdb, duckdb_1_5, duckdb_2_0, dfv, postgres, quack, actian, typedb, etc.) and the benchmark test suites each engine has SQL for.</td></tr><tr><td><code>list_suites</code></td><td>Discovery</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List benchmark test suites for a specific category. Suites include: analytical_wall, group_by, joins, null_logic, null_sentinel, recursion, selectivity, tpch, acid_test, variant_write, variant_read.</td></tr><tr><td><code>list_results</code></td><td>Results</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List completed benchmark experiments.</td></tr><tr><td><code>analyze_experiment</code></td><td>Analysis</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Analyze a completed experiment. Choose the right intent for your question. To compare two experiments side-by-side (e.g. fsync=false vs true), use ``compare_experiments(baseline_id, candidate_id)``.</td></tr><tr><td><code>recommend_engine</code></td><td>Analysis</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Get an engine recommendation based on pre-computed benchmark data. Returns the fastest engine for the given workload with confidence level and reasoning.</td></tr><tr><td><code>check_host_quietness</code></td><td>Metrology Gate</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Sample host CPU utilization, 1/5/15-min load averages, and free RAM against quietness thresholds BEFORE submitting a ``tier: verified`` benchmark.</td></tr><tr><td><code>submit_experiment</code></td><td>Execution</td><td><code>Live REST API only</code></td><td><code>false</code></td><td>Submit a new benchmark experiment. The experiment will run asynchronously. Use get_experiment_status() to poll for completion, then analyze_experiment() to retrieve data.</td></tr><tr><td><code>get_experiment_status</code></td><td>Execution</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Check the status of a submitted experiment. Status values: &quot;queued&quot;, &quot;running&quot;, &quot;complete&quot;, &quot;not_found&quot;.</td></tr><tr><td><code>list_categories</code></td><td>Discovery</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List the category taxonomy to narrow down test suites. Small payload — call this FIRST to narrow the suite search.</td></tr><tr><td><code>list_templates</code></td><td>Discovery</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List curated experiment templates. Each is a valid, human-authored config you can get_template(name) and adapt.</td></tr><tr><td><code>get_template</code></td><td>Discovery</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Return the raw YAML content of a template by name.</td></tr><tr><td><code>list_published_capsules</code></td><td>Results</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>List sealed benchmark capsules, sorted newest first.</td></tr><tr><td><code>compare_experiments</code></td><td>Analysis</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Compare overlapping (partition, engine) cells across two experiments (e.g. fsync=false vs fsync=true, or two release builds).</td></tr><tr><td><code>verify_capsule</code></td><td>Verification</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Verify a sealed capsule&#x27;s SHA-256 integrity seal (and optional OpenTimestamps proof).</td></tr><tr><td><code>get_capsule_readme</code></td><td>Reporting</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Return a capsule&#x27;s succinct Pydantic-validated README.md summary (reads the sealed README.md if present, or renders it on demand for legacy capsules).</td></tr><tr><td><code>plot_capsule</code></td><td>Reporting</td><td><code>In-process ASGI</code></td><td><code>true</code></td><td>Render a publication-grade PNG chart strictly in memory (zero disk writes) for a sealed or local capsule — or overlay two capsules when ``compare_with_id`` is provided.</td></tr></tbody></table></div></div></details>
+      </section>
+
+      <section class="chapter" id="evidence">
+        <div class="chapter-kicker">Chapter 06 · Verification &amp; limits</div>
+        <h2>SHA-256 verified artifacts, explicit trust boundaries &amp; independent evaluations</h2>
+        <p>Every timing, engine count, and MCP tool entry on this page compiles deterministically at build time from the three SHA-256 sealed artifacts bundled below (<code>sqlbenchdag v0.4.0 @ 3819819</code>, 726 pytest passing, 0 CodeQL alerts, <code>ai-sec-gate LEVEL_4_VERIFIED</code>).</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Artifact</th><th>Role &amp; Scope</th><th>Environment &amp; Version</th><th>Raw Files</th></tr></thead><tbody><tr><td><code>a40d01f1</code></td><td><strong>Live metrology gate &amp; capsule verification timings</strong><br>6 core sqlbenchdag v0.4.0 operations (5 reps each: Host Quietness Gate, Content-Addressed Hash canonicalization/drift, Cross-Engine SHA-256 Parity, Pilot Anomaly Detector, and SHA-256 verification of EC2 capsules 04495d5c &amp; 81c8db87)</td><td>Darwin arm64 · <code>sqlbenchdag v0.4.0</code></td><td><a href="data/a40d01f1.csv">a40d01f1.csv</a> · <a href="data/metadata_a40d01f1.json">metadata</a> · <a href="data/a40d01f1.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster" target="_blank" rel="noopener">GitHub ↗</a></td></tr><tr><td><code>a40d02f2</code></td><td><strong>FastMCP agent tool surface inventory</strong><br>All 16 registered FastMCP tools extracted directly via AST from sql_benchmarks/mcp/server.py (v0.4.0 @ 3819819)</td><td><code>sqlbenchdag v0.4.0</code></td><td><a href="data/a40d02f2.csv">a40d02f2.csv</a> · <a href="data/metadata_a40d02f2.json">metadata</a> · <a href="data/a40d02f2.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/blob/main/sql_benchmarks/mcp/server.py" target="_blank" rel="noopener">GitHub ↗</a></td></tr><tr><td><code>a40d03f3</code></td><td><strong>Registered IBenchmarkEngine resource inventory</strong><br>All 14 pluggable Dagster engine resources extracted directly via AST from sql_benchmarks/definitions.py (v0.4.0 @ 3819819)</td><td><code>sqlbenchdag v0.4.0</code></td><td><a href="data/a40d03f3.csv">a40d03f3.csv</a> · <a href="data/metadata_a40d03f3.json">metadata</a> · <a href="data/a40d03f3.seal">seal</a> · <a href="https://github.com/rctruta/sql-benchmarks-dagster/blob/main/sql_benchmarks/definitions.py" target="_blank" rel="noopener">GitHub ↗</a></td></tr></tbody></table></div><h3>Verify bundled CSV SHA-256 digests</h3><pre class="code-block"><code>shasum -a 256 studies/sqlbenchdag-manual/data/a40d01f1.csv
+shasum -a 256 studies/sqlbenchdag-manual/data/a40d02f2.csv
+shasum -a 256 studies/sqlbenchdag-manual/data/a40d03f3.csv</code></pre><details class="expand"><summary><span class="expand-title">Expand: Canonical SHA-256 integrity.seal digests</span><span class="expand-badge">3 seals</span></summary><div class="expand-body"><p class="seal-list"><code>a40d01f1</code>: <code>3f0cac8550b2005efb42711bc4e4ffdba5be0f9fd9a6df6c14958ba013375e13</code><br><code>a40d02f2</code>: <code>f0f5b8d708d3e9b77ceedced48049040b0abbd35f1898c698c8aa32f0a664fe4</code><br><code>a40d03f3</code>: <code>e81336c02bcdd06a542a615f9e9801d37058912e59895af5f79fc077d391d84d</code></p></div></details>
+<div class="callout amber"><strong>Explicit trust boundaries — what sqlbenchdag will NOT do.</strong> 1. <strong>Never certifies noisy-host runs as verified:</strong> <code>tier: verified</code> blocks execution when CPU, load average, or free RAM breaches thresholds; any manual override is permanently recorded in <code>metadata_&lt;id&gt;.json</code>. 2. <strong>Never conflates byte integrity with experimental validity:</strong> a SHA-256 seal proves nobody altered the CSV after the fact, while pilot anomaly checks, physical layout audits, and verbatim <code>EXPLAIN ANALYZE</code> inspection verify that the experiment measured what it claimed to measure. 3. <strong>Never spawns orphaned background jobs inside stdio MCP:</strong> 15 read tools mount FastAPI in-process via ASGI, while <code>submit_experiment</code> refuses to run without an explicit long-lived REST API process.</div>
+<div class="callout emerald"><strong>Commissioned independent evaluations &amp; benchmark audits.</strong> The harness, sealed capsules, and <code>benchplot</code> visualization layer are open source so every claim can be audited independently. If your database, query engine, lakehouse format, or storage team needs a rigorous independent evaluation — experimental design, confounder forensics, <code>EXPLAIN ANALYZE</code> root-cause diagnosis, and a tamper-evident public or private capsule — <a href="../../contact.html">get in touch</a>.</div>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="study-footer" data-pagefind-ignore>
+  <div class="wrap">
+    <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/sqlbenchdag-manual.yaml</code> and sealed <code>sqlbenchdag</code> CSVs.</p>
+    <p class="footer-site">
+      &copy; 2025&ndash;<span data-copy-year>2026</span> Ramona C. Truta
+      &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
+      &middot; <a href="../../studies.html">All Studies</a>
+      &middot; <a href="../../contact.html">Contact</a>
+    </p>
+  </div>
+</footer>
+
+<script id="study-data" type="application/json">{}</script>
+<script id="scenario-data" type="application/json">{"sqlbenchdag-gate-scenarios":{"default":"host-quietness","id":"sqlbenchdag-gate-scenarios","left_label":"CLI / Python Entrypoint","right_label":"Enforced Gate Invariant","scenarios":[{"command":"sqlbenchdag host-check\nsqlbenchdag run study_b_ec2.yaml --headless\n# Explicit override (permanently disclosed in metadata):\nsqlbenchdag run study_b_ec2.yaml --allow-busy-host","cypher":"# sql_benchmarks/utils/host_quietness.py\nDEFAULT_MAX_CPU_PERCENT = 25.0\nDEFAULT_MAX_LOAD_PER_CORE = 0.75\nDEFAULT_MIN_AVAILABLE_RAM_GB = 2.0\n\nif tier == \"verified\" and not measured.quiet and not override:\n    return QuietnessGateDecision(allowed=False, policy=\"enforce\")","id":"host-quietness","label":"Host Quietness Gate","measured":"55.14 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Blocks tier: verified runs if CPU > 25.0%, 1-min load > 0.75/core, or free RAM < 2.0 GB unless explicitly overridden.","summary":"Background builds, browser tabs, or noisy cloud neighbors silently ruin latency numbers. Before executing any tier: verified matrix, sqlbenchdag samples live CPU, load average, and free RAM, rejecting busy hosts (exit non-zero / HTTP 503) and stamping the exact pre-flight reading \u2014 plus override_used if bypassed \u2014 permanently into metadata_<id>.json.","tone":"win","verdict":"ENFORCE: QUIET / BLOCK BUSY"},{"command":"# Live check (a40d01f1):\n# 1. Reorder scale: [16m, 8m, 4m, 1m] + edit meta.description\n#    \u2192 identical ID: 4fb5162b == 4fb5162b\n# 2. Change replication: 3 \u2192 5\n#    \u2192 new ID minted automatically: 5c042d5e","cypher":"# sql_benchmarks/utils/hasher.py\nclean_cfg = canonicalize({k: v for k, v in cfg.items() if k != \"meta\"})\nhasher.update(json.dumps(clean_cfg, sort_keys=True).encode())\nhash_folder(sql_dir, \".sql\", normalizer=normalize_sql)\nhash_folder(\"sql_benchmarks\", \".py\", normalizer=normalize_python,\n            exclude_dirs=(\"api\", \"experiments\", \"__pycache__\"))\nexp_id = hasher.hexdigest()[:8]","id":"content-hash","label":"Content-Addressed ID Drift","measured":"934.73 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Shuffling matrix order or editing meta prose yields the identical 8-hex ID; changing replication, SQL, or measurement AST mints a new ID.","summary":"Benchmark drift happens when someone tweaks a SQL predicate, row-group flag, or runner script and overwrites an old CSV. generate_experiment_hash() canonicalizes set-like YAML lists, strips meta prose, normalizes SQL whitespace/comments, and AST-unparses all measurement Python (excluding api/ and experiments/) so two runs share an ID if and only if they asked the exact same question.","tone":"neutral","verdict":"ORDER-INVARIANT \u00b7 METHOD-SENSITIVE"},{"command":"# Enabled declaratively in experiment YAML:\nexecution:\n  parity: row_and_value   # or row_count | off\n  capture_explain: true","cypher":"# sql_benchmarks/utils/parity.py\nencoded = sorted(\"\\x1f\".join(normalize_cell(c) for c in row) for row in rows)\ndigest = hashlib.sha256(\"\\x1e\".join(encoded).encode()).hexdigest()[:16]\nif len(set(row_counts.values())) > 1 or len(set(hashes.values())) > 1:\n    raise RuntimeError(f\"PARITY MISMATCH for {query_name} @ {partition_key}\")","id":"cross-engine-parity","label":"Cross-Engine SHA-256 Parity","measured":"3.24 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Normalizes NULLs, booleans, floats/Decimals, and row ordering across DuckDB, DataFusion, Lance, and dfv; raises RuntimeError on any mismatch.","summary":"A fast query returning the wrong answer is not a win. Under parity: row_and_value, every engine's output rows (up to 10,000 rows) are type-normalized, sorted, and SHA-256 hashed. Study 04 (81c8db87) cleared all 1,728 cold runs across DataFusion 56, DuckDB 2.0, and Lance v2.2 with zero hash mismatches.","tone":"win","verdict":"PASSED \u00b7 FAIL-CLOSED ON MISMATCH"},{"command":"# Run boundary pilot first (writes pilot_report.json, non-sealing):\nsqlbenchdag run study_b_ec2.yaml --headless --pilot\n# Promote to full sealed run only when pilot anomalies == 0:\nsqlbenchdag run study_b_ec2.yaml --headless","cypher":"# sql_benchmarks/coordinator.py :: detect_pilot_anomalies()\n# 1. UV_CACHE_DIR must reside inside SBD_WORK_ROOT (local NVMe)\n# 2. Parquet min_rows_per_rg >= 0.25 * max_rows_per_rg (no stub RGs)\n# 3. Local Q0 / COUNT(*) duration <= 0.15s (no cold .so paging floor)\n# 4. Symmetric init_seconds present on both S3 and local modes","id":"pilot-anomaly","label":"Pilot Anomaly Detector","measured":"24.15 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Runs after --pilot (before full matrix compute) to catch EBS .so paging floors, Parquet stub RG fragmentation, and asymmetric init_seconds.","summary":"Cryptographic seals cannot rescue a confounded experiment. Running --pilot executes the first and last boundary slices and invokes detect_pilot_anomalies() to flag UV_CACHE_DIR sitting off local NVMe under drop_caches=3, fragmented stub Parquet row groups, >150 ms local COUNT(*) binary-paging floors, and asymmetric S3 vs. local init_seconds before spending cloud hours.","tone":"caution","verdict":"4 PRE-COMPUTE CONFOUNDER CHECKS"},{"command":"uvx sqlbenchdag verify 04495d5c\n# Or verify a local directory checkout offline:\nsqlbenchdag verify sql_benchmarks/experiments/results/04495d5c","cypher":"# sql_benchmarks/utils/verify.py :: compute_integrity_seal()\nfor root, dirs, files in os.walk(results_dir):\n    dirs.sort()\n    for fname in sorted(files):\n        if fname == \"integrity.seal\" or fname.startswith(\"integrity.seal.\"):\n            continue\n        hasher.update(rel_posix_path.encode(\"utf-8\"))\n        hasher.update(file_bytes)","id":"verify-study3","label":"Zero-Clone Verify (04495d5c)","measured":"31.80 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Canonical OS-independent SHA-256 over sorted POSIX relative paths and bytes across all 336 cells, 336 EXPLAIN plans, raw_runs.csv, and cube.json.","summary":"Running uvx sqlbenchdag verify 04495d5c downloads only that capsule from GitHub's codeload archive under strict safety caps (64 MiB tarball, 2,000 files, realpath traversal rejection) and recomputes the full SHA-256 digest across every file in the directory.","tone":"win","verdict":"INTEGRITY OK \u00b7 336 CELLS"},{"command":"uvx sqlbenchdag verify 81c8db87\nuvx sqlbenchdag plot 81c8db87 --out clickbench_16m.png\nuvx sqlbenchdag export-cube 81c8db87 --out cube.json","cypher":"# Safety bounds enforced on remote codeload.github.com archives:\n_MAX_TARBALL_BYTES = 64 * 1024 * 1024   # 64 MiB archive cap\n_MAX_EXTRACTED_FILES = 2_000            # file count cap\n_MAX_EXTRACTED_BYTES = 100 * 1024 * 1024\n# Rejects symlinks, hardlinks, absolute paths, and '..' traversal","id":"verify-study4","label":"Zero-Clone Verify (81c8db87)","measured":"45.98 ms (mean of 5 reps \u00b7 a40d01f1)","signal":"Verifies 1,728 cold ABBA runs, 576 verbatim EXPLAIN ANALYZE plans, 0 SHA-256 parity mismatches, and sealed BenchPlot cube.json in 46.0 ms.","summary":"Study 04's entire 8-regime ClickBench 16M cloud capsule (DataFusion 56 vs. DuckDB 2.0 vs. Lance v2.2 on NVMe and S3) verifies locally in under 50 milliseconds \u2014 and exports straight into the interactive Capsule Explorer via sqlbenchdag export-cube.","tone":"win","verdict":"INTEGRITY OK \u00b7 576 CELLS"}],"signal_prefix":"Gate invariant","subtitle":"Each latency badge compiles directly from live-measured artifact a40d01f1 (sqlbenchdag v0.4.0).","title":"Select a fail-closed gate or verification check to inspect invariant, CLI command, and contract"}}</script>
+<!-- search:start -->
+<div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
+  <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
+    <button type="button" class="searchmodal__close" aria-label="Close search" data-search-close>&times;</button>
+    <div id="search"></div>
+  </div>
+</div>
+<link href="../../pagefind/pagefind-ui.css" rel="stylesheet">
+<script src="../../pagefind/pagefind-ui.js"></script>
+<script>
+(() => {
+  const modal = document.getElementById('searchmodal');
+  let ui = null;
+
+  const open = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!ui) {
+      ui = new PagefindUI({
+        element: '#search',
+        bundlePath: "../../pagefind/",
+        showSubResults: true,
+        showImages: false,
+        pageSize: 8,
+        highlightParam: "highlight",
+        translations: {
+          placeholder: 'Search this site',
+          zero_results: 'Nothing found for [SEARCH_TERM]'
+        }
+      });
+    }
+    const saved = sessionStorage.getItem('pagefind_query');
+    const input = modal.querySelector('input');
+    if (input) {
+      if (saved && !input.value) {
+        ui.triggerSearch(saved);
+      }
+      input.focus();
+    }
+  };
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+  document.querySelectorAll('[data-search-close]').forEach(b => b.addEventListener('click', close));
+
+  modal.addEventListener('input', e => {
+    if (e.target && e.target.tagName === 'INPUT') {
+      sessionStorage.setItem('pagefind_query', e.target.value);
+    }
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) close();
+    const link = e.target.closest('a');
+    if (link && link.getAttribute('href')) {
+      close();
+    }
+  });
+
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); modal.hidden ? open() : close(); }
+  });
+})();
+</script>
+<!-- search:end -->
+</body>
+</html>

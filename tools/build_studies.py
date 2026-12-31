@@ -141,7 +141,7 @@ def _fmt_value(val: float, fmt: str) -> str:
     if fmt == "kib":
         return f"{val / 1024:.1f} KiB"
     if fmt == "int":
-        return f"{int(round(val))}"
+        return f"{int(round(val)):,}"
     if fmt == "pct1":
         return f"{val:.1f}%"
     raise ContractError(f"Unsupported metric format {fmt!r}")
@@ -1048,6 +1048,158 @@ def _svg_clickbench_q23_engine_gap(
     return render_paired_bar_svg(spec)
 
 
+def _svg_sqlbenchdag_pipeline(
+    capsule_rows: dict[str, list[dict[str, str]]],
+    capsule_meta: dict[str, dict[str, Any]] | None = None,
+) -> str:
+    inv = ((capsule_meta or {}).get("a40d01f1") or {}).get("inventory") or {}
+    caps = int(inv.get("published_capsules", 23))
+    engs = int(inv.get("registered_engines", 14))
+    suites = int(inv.get("sql_suites", 20))
+    mcps = int(inv.get("mcp_tools", 16))
+    runs = int(inv.get("flagship_cloud_runs", 2736))
+    plans = int(inv.get("flagship_explain_plans", 912))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 392" role="img" aria-label="sqlbenchdag contract-to-page data modeling pipeline from YAML contract to benchplot and compiled study pages">
+  <rect width="860" height="392" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Contract-to-Page Data Modeling Pipeline (sqlbenchdag v0.4.0 → benchplot → Static Study)</text>
+  <text x="24" y="47" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#334155">One content-addressed pipeline — zero ad-hoc scripts, zero hand-typed numbers</text>
+
+  <rect x="24" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="36" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#1c5d99">01 · YAML CONTRACT</text>
+  <text x="36" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Declarative experiment.yaml</text>
+  <text x="36" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cartesian matrix × SQL suite</text>
+  <text x="36" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Tier, cache &amp; layout assertions</text>
+  <text x="36" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#1c5d99">{engs} engines · {suites} suites</text>
+
+  <line x1="274" y1="131" x2="294" y2="131" stroke="#1c5d99" stroke-width="2.2"/>
+  <polygon points="294,125 304,131 294,137" fill="#1c5d99"/>
+
+  <rect x="305" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="317" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#4f46e5">02 · CONTENT-ADDRESSED ID</text>
+  <text x="317" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">SHA-256 fingerprint over:</text>
+  <text x="317" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">YAML (excl. meta) + norm SQL</text>
+  <text x="317" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">+ AST-normalized runner .py</text>
+  <text x="317" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#4f46e5">Change method → new 8-hex ID</text>
+
+  <line x1="555" y1="131" x2="575" y2="131" stroke="#4f46e5" stroke-width="2.2"/>
+  <polygon points="575,125 585,131 575,137" fill="#4f46e5"/>
+
+  <rect x="586" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="598" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#047857">03 · DAGSTER MATRIX ENGINE</text>
+  <text x="598" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Isolated uv workers / Docker</text>
+  <text x="598" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cold drop_caches=3 + ABBA</text>
+  <text x="598" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Local NVMe &amp; live AWS S3</text>
+  <text x="598" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#047857">VmHWM RSS + init_seconds</text>
+
+  <polyline fill="none" stroke="#64748b" stroke-width="2" points="711,196 711,211 149,211 149,220"/>
+  <polygon points="143,218 149,226 155,218" fill="#64748b"/>
+
+  <rect x="24" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="36" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#b45309">04 · FAIL-CLOSED GATES</text>
+  <text x="36" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Host Quietness (CPU/Load/RAM)</text>
+  <text x="36" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cross-engine SHA-256 parity</text>
+  <text x="36" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Pilot anomaly + EXPLAIN audit</text>
+  <text x="36" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#b45309">0 DNFs · 0 parity mismatches</text>
+
+  <line x1="274" y1="291" x2="294" y2="291" stroke="#b45309" stroke-width="2.2"/>
+  <polygon points="294,285 304,291 294,297" fill="#b45309"/>
+
+  <rect x="305" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+  <text x="317" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">05 · SEALED CAPSULE</text>
+  <text x="317" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">12 canonical files per run ID</text>
+  <text x="317" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">CSV, raw_runs, explain/, cube</text>
+  <text x="317" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cross-OS SHA-256 seal (+ OTS)</text>
+  <text x="317" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#047857">{caps} published capsules</text>
+
+  <line x1="555" y1="291" x2="575" y2="291" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="575,285 585,291 575,297" fill="#0f172a"/>
+
+  <rect x="586" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="598" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#1c5d99">06 · COMPILED OUTPUTS</text>
+  <text x="598" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">benchplot Web Component</text>
+  <text x="598" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">sqlbench-mcp ({mcps} agent tools)</text>
+  <text x="598" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">build_studies.py static HTML</text>
+  <text x="598" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#1c5d99">Parity-tested at build time</text>
+
+  <text x="24" y="378" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#475569">Flagship EC2/S3 proof (04495d5c + 81c8db87): {runs:,} cold ABBA runs · {plans} verbatim EXPLAIN ANALYZE plans · 0 DNFs</text>
+</svg>
+"""
+
+
+def _svg_sqlbenchdag_capsule_contract(
+    capsule_rows: dict[str, list[dict[str, str]]],
+    capsule_meta: dict[str, dict[str, Any]] | None = None,
+) -> str:
+    v03 = _select_cell(
+        capsule_rows,
+        {"capsule": "a40d01f1", "partition": "verify_capsule_04495d5c", "engine": "sqlbenchdag_v0_4_0", "column": "Duration"},
+    ) * 1000.0
+    v04 = _select_cell(
+        capsule_rows,
+        {"capsule": "a40d01f1", "partition": "verify_capsule_81c8db87", "engine": "sqlbenchdag_v0_4_0", "column": "Duration"},
+    ) * 1000.0
+    inv = ((capsule_meta or {}).get("a40d01f1") or {}).get("inventory") or {}
+    mcps = int(inv.get("mcp_tools", 16))
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 356" role="img" aria-label="Tamper-evident sqlbenchdag capsule directory schema feeding four zero-trust consumers">
+  <rect width="860" height="356" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Tamper-Evident Capsule Contract &amp; Four Zero-Trust Consumers (sqlbenchdag v0.4.0)</text>
+  <text x="24" y="47" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#334155">12 canonical files per sealed capsule — verified offline without cloning the repo</text>
+
+  <rect x="24" y="66" width="270" height="266" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="36" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#334155">CAPSULE (results/&lt;8-hex&gt;/)</text>
+
+  <rect x="36" y="102" width="246" height="64" rx="6" fill="#e6f0fa" stroke="#1c5d99"/>
+  <text x="46" y="119" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#1c5d99">1. Data &amp; Matrix</text>
+  <text x="46" y="137" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#0f172a">&lt;id&gt;.csv · raw_runs.csv</text>
+  <text x="46" y="154" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e293b">fragments/ · data_stats/</text>
+
+  <rect x="36" y="176" width="246" height="64" rx="6" fill="#e7f6ef" stroke="#047857"/>
+  <text x="46" y="193" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#047857">2. Provenance &amp; Plans</text>
+  <text x="46" y="211" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#0f172a">experiment_config.yaml</text>
+  <text x="46" y="228" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e293b">metadata · queries/ · explain/</text>
+
+  <rect x="36" y="250" width="246" height="68" rx="6" fill="#fef3c7" stroke="#d97706"/>
+  <text x="46" y="267" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#b45309">3. Seals &amp; Exports</text>
+  <text x="46" y="285" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#0f172a">integrity.seal (+ .ots)</text>
+  <text x="46" y="302" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e293b">cube.json · README · .html</text>
+
+  <line x1="296" y1="199" x2="316" y2="199" stroke="#047857" stroke-width="2.2"/>
+  <polygon points="316,193 326,199 316,205" fill="#047857"/>
+
+  <rect x="328" y="102" width="164" height="194" rx="10" fill="#0f172a" stroke="#047857" stroke-width="2"/>
+  <text x="410" y="132" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12.5" font-weight="700" fill="#34d399">integrity.seal</text>
+  <text x="410" y="154" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" fill="#f8fafc">SHA-256 Digest</text>
+  <line x1="346" y1="168" x2="474" y2="168" stroke="#334155"/>
+  <text x="410" y="190" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#cbd5e1">Sorted POSIX Paths</text>
+  <text x="410" y="210" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#cbd5e1">All Capsule Bytes</text>
+  <text x="410" y="230" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#cbd5e1">Cross-OS Canonical</text>
+  <text x="410" y="256" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#fde68a">Optional Bitcoin</text>
+  <text x="410" y="276" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#fde68a">OpenTimestamps</text>
+
+  <line x1="494" y1="142" x2="526" y2="94" stroke="#1c5d99" stroke-width="2"/>
+  <line x1="494" y1="176" x2="526" y2="162" stroke="#047857" stroke-width="2"/>
+  <line x1="494" y1="212" x2="526" y2="230" stroke="#4f46e5" stroke-width="2"/>
+  <line x1="494" y1="246" x2="526" y2="298" stroke="#b45309" stroke-width="2"/>
+
+  <rect x="528" y="66" width="308" height="56" rx="7" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="542" y="87" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#1c5d99">1. Offline CLI (uvx verify)</text>
+  <text x="542" y="107" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Zero-clone check ({v03:.1f} ms / {v04:.1f} ms)</text>
+
+  <rect x="528" y="134" width="308" height="56" rx="7" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="542" y="155" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#047857">2. benchplot Web Component</text>
+  <text x="542" y="175" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Slices cube.json · SVG/CSV &amp; Explorer</text>
+
+  <rect x="528" y="202" width="308" height="56" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="542" y="223" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#4f46e5">3. sqlbench-mcp ({mcps} Tools)</text>
+  <text x="542" y="243" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">15 in-process ASGI read + 1 API submit</text>
+
+  <rect x="528" y="270" width="308" height="56" rx="7" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="542" y="291" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#b45309">4. Static Study Compiler</text>
+  <text x="542" y="311" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Compiles KPIs, SVGs &amp; tables from CSVs</text>
+</svg>
+"""
+
+
 def _render_generated_svg(
     svg_kind: str,
     capsule_rows: dict[str, list[dict[str, str]]],
@@ -1069,6 +1221,10 @@ def _render_generated_svg(
         return _svg_contribeross_surfaces()
     if svg_kind == "contribeross_dag_audit":
         return _svg_contribeross_dag_audit(capsule_rows)
+    if svg_kind == "sqlbenchdag_pipeline":
+        return _svg_sqlbenchdag_pipeline(capsule_rows, capsule_meta)
+    if svg_kind == "sqlbenchdag_capsule_contract":
+        return _svg_sqlbenchdag_capsule_contract(capsule_rows, capsule_meta)
     if svg_kind == "bluesky_rg_scaling":
         return _svg_bluesky_rg_scaling(capsule_rows, capsule_meta)
     if svg_kind == "bluesky_rss_tax":
@@ -1676,6 +1832,9 @@ def _render_block(
         sid = block["scenario_explorer_id"]
         if not scenarios_by_id or sid not in scenarios_by_id:
             raise ContractError(f"{src_label}: unknown scenario_explorer_id {sid!r}")
+        sc_meta = scenarios_by_id[sid]
+        left_label = html.escape(sc_meta.get("left_label") or "CLI Command")
+        right_label = html.escape(sc_meta.get("right_label") or "Relate Cypher Pattern")
         return (
             f'<div class="explorer scenario-explorer" id="{html.escape(sid, quote=True)}" data-scenario-id="{html.escape(sid, quote=True)}">'
             '  <div class="explorer-controls" data-scenario-controls></div>'
@@ -1686,8 +1845,8 @@ def _render_block(
             '  <p class="scenario-summary" data-scenario-summary></p>'
             '  <div class="scenario-signal" data-scenario-signal></div>'
             '  <div class="scenario-grid">'
-            '    <div><div class="scenario-code-label">CLI Command</div><pre class="sql-preview" data-scenario-cmd></pre></div>'
-            '    <div><div class="scenario-code-label">Relate Cypher Pattern</div><pre class="sql-preview" data-scenario-cypher></pre></div>'
+            f'    <div><div class="scenario-code-label">{left_label}</div><pre class="sql-preview" data-scenario-cmd></pre></div>'
+            f'    <div><div class="scenario-code-label">{right_label}</div><pre class="sql-preview" data-scenario-cypher></pre></div>'
             "  </div>"
             "</div>"
         )
@@ -2294,7 +2453,7 @@ def build_study(
                     {
                         "capsule": item["capsule"],
                         "partition": item["partition"],
-                        "engine": "relate_embedded",
+                        "engine": item.get("engine") or "relate_embedded",
                         "column": "Duration",
                     },
                 )
@@ -2312,13 +2471,20 @@ def build_study(
                     "measured": measured_label,
                 }
             )
-        scenarios_by_id[sc_spec["id"]] = {
+        sc_entry: dict[str, Any] = {
             "id": sc_spec["id"],
             "title": sc_spec["title"],
             "subtitle": sc_spec.get("subtitle", ""),
             "default": sc_spec["default"],
             "scenarios": sc_items,
         }
+        if sc_spec.get("left_label"):
+            sc_entry["left_label"] = sc_spec["left_label"]
+        if sc_spec.get("right_label"):
+            sc_entry["right_label"] = sc_spec["right_label"]
+        if sc_spec.get("signal_prefix"):
+            sc_entry["signal_prefix"] = sc_spec["signal_prefix"]
+        scenarios_by_id[sc_spec["id"]] = sc_entry
 
     chapters_rendered: list[dict[str, Any]] = []
     seen_ch_ids: set[str] = set()
@@ -2685,6 +2851,8 @@ def main() -> None:
             for sub, items in sub_map.items()
         ]
         categories.append(entry)
+    # Keep empirical study categories ahead of Field Manuals regardless of publication date
+    categories.sort(key=lambda c: all(s["kind"] == "manual" for s in c["studies"]))
 
     subnav_links = [
         f'<a href="#{c["anchor"]}" data-tip="{html.escape(", ".join(c["packages"]), quote=True)}">{html.escape(c["name"])}</a>'

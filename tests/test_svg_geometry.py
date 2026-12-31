@@ -29,6 +29,8 @@ MANAGED_SVGS = [
     ROOT / "studies" / "bluesky-row-group-scaling" / "figures" / "bluesky_rss_tax.svg",
     ROOT / "studies" / "clickbench-parquet-vs-lance" / "figures" / "clickbench_s3_rg_cliff.svg",
     ROOT / "studies" / "clickbench-parquet-vs-lance" / "figures" / "clickbench_q23_engine_gap.svg",
+    ROOT / "studies" / "sqlbenchdag-manual" / "figures" / "sqlbenchdag_pipeline.svg",
+    ROOT / "studies" / "sqlbenchdag-manual" / "figures" / "sqlbenchdag_capsule_contract.svg",
 ]
 
 

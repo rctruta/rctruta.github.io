@@ -1,0 +1,7 @@
+Asset,Partition,Engine,Operation,Verdict,Duration,Duration_Min,Duration_Max,Replications
+a40d01f1__sbd_gate_host_quietness_gate,host_quietness_gate,sqlbenchdag_v0_4_0,Host Quietness Gate (CPU / Load / RAM),ENFORCE: quiet (CPU 0.0% · 2.8 GB free),0.055137,0.054751,0.055315,5
+a40d01f1__sbd_gate_content_hash_matrix,content_hash_matrix,sqlbenchdag_v0_4_0,Content-Addressed ID (Canonical + Drift),reordered=4fb5162b==4fb5162b · rep 3→5 minted 5c042d5e,0.934732,0.880505,0.997373,5
+a40d01f1__sbd_gate_cross_engine_parity,cross_engine_parity,sqlbenchdag_v0_4_0,"Cross-Engine SHA-256 Parity (1,000 rows × 3)",PASSED (1000 rows · sha256:b75279d30923a6dc),0.003237,0.003201,0.003256,5
+a40d01f1__sbd_gate_pilot_anomaly_audit,pilot_anomaly_audit,sqlbenchdag_v0_4_0,Pilot Anomaly Detector (576 fragments),0 anomalies · 576 fragments audited,0.024148,0.023402,0.025055,5
+a40d01f1__sbd_gate_verify_capsule_04495d5c,verify_capsule_04495d5c,sqlbenchdag_v0_4_0,Verify Sealed Capsule 04495d5c (336 cells),INTEGRITY OK (04495d5c · 7fe3c74679eb…),0.031801,0.030687,0.033908,5
+a40d01f1__sbd_gate_verify_capsule_81c8db87,verify_capsule_81c8db87,sqlbenchdag_v0_4_0,Verify Sealed Capsule 81c8db87 (576 cells),INTEGRITY OK (81c8db87 · d3411aaacd72…),0.045979,0.044970,0.048831,5

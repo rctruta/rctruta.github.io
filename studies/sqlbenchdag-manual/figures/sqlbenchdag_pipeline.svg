@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 392" role="img" aria-label="sqlbenchdag contract-to-page data modeling pipeline from YAML contract to benchplot and compiled study pages">
+  <rect width="860" height="392" rx="10" fill="#f8f9f5" stroke="#cbd5e1"/>
+  <text x="24" y="28" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Contract-to-Page Data Modeling Pipeline (sqlbenchdag v0.4.0 → benchplot → Static Study)</text>
+  <text x="24" y="47" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#334155">One content-addressed pipeline — zero ad-hoc scripts, zero hand-typed numbers</text>
+
+  <rect x="24" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="36" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#1c5d99">01 · YAML CONTRACT</text>
+  <text x="36" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Declarative experiment.yaml</text>
+  <text x="36" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cartesian matrix × SQL suite</text>
+  <text x="36" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Tier, cache &amp; layout assertions</text>
+  <text x="36" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#1c5d99">14 engines · 20 suites</text>
+
+  <line x1="274" y1="131" x2="294" y2="131" stroke="#1c5d99" stroke-width="2.2"/>
+  <polygon points="294,125 304,131 294,137" fill="#1c5d99"/>
+
+  <rect x="305" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="317" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#4f46e5">02 · CONTENT-ADDRESSED ID</text>
+  <text x="317" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">SHA-256 fingerprint over:</text>
+  <text x="317" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">YAML (excl. meta) + norm SQL</text>
+  <text x="317" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">+ AST-normalized runner .py</text>
+  <text x="317" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#4f46e5">Change method → new 8-hex ID</text>
+
+  <line x1="555" y1="131" x2="575" y2="131" stroke="#4f46e5" stroke-width="2.2"/>
+  <polygon points="575,125 585,131 575,137" fill="#4f46e5"/>
+
+  <rect x="586" y="66" width="250" height="130" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+  <text x="598" y="88" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#047857">03 · DAGSTER MATRIX ENGINE</text>
+  <text x="598" y="112" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Isolated uv workers / Docker</text>
+  <text x="598" y="130" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cold drop_caches=3 + ABBA</text>
+  <text x="598" y="148" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Local NVMe &amp; live AWS S3</text>
+  <text x="598" y="176" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#047857">VmHWM RSS + init_seconds</text>
+
+  <polyline fill="none" stroke="#64748b" stroke-width="2" points="711,196 711,211 149,211 149,220"/>
+  <polygon points="143,218 149,226 155,218" fill="#64748b"/>
+
+  <rect x="24" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="36" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#b45309">04 · FAIL-CLOSED GATES</text>
+  <text x="36" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">Host Quietness (CPU/Load/RAM)</text>
+  <text x="36" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cross-engine SHA-256 parity</text>
+  <text x="36" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Pilot anomaly + EXPLAIN audit</text>
+  <text x="36" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#b45309">0 DNFs · 0 parity mismatches</text>
+
+  <line x1="274" y1="291" x2="294" y2="291" stroke="#b45309" stroke-width="2.2"/>
+  <polygon points="294,285 304,291 294,297" fill="#b45309"/>
+
+  <rect x="305" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+  <text x="317" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f172a">05 · SEALED CAPSULE</text>
+  <text x="317" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">12 canonical files per run ID</text>
+  <text x="317" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">CSV, raw_runs, explain/, cube</text>
+  <text x="317" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">Cross-OS SHA-256 seal (+ OTS)</text>
+  <text x="317" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#047857">23 published capsules</text>
+
+  <line x1="555" y1="291" x2="575" y2="291" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="575,285 585,291 575,297" fill="#0f172a"/>
+
+  <rect x="586" y="226" width="250" height="130" rx="8" fill="#ffffff" stroke="#1c5d99" stroke-width="1.5"/>
+  <text x="598" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#1c5d99">06 · COMPILED OUTPUTS</text>
+  <text x="598" y="272" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#0f172a">benchplot Web Component</text>
+  <text x="598" y="290" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">sqlbench-mcp (16 agent tools)</text>
+  <text x="598" y="308" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="11" fill="#1e293b">build_studies.py static HTML</text>
+  <text x="598" y="336" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700" fill="#1c5d99">Parity-tested at build time</text>
+
+  <text x="24" y="378" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#475569">Flagship EC2/S3 proof (04495d5c + 81c8db87): 2,736 cold ABBA runs · 912 verbatim EXPLAIN ANALYZE plans · 0 DNFs</text>
+</svg>

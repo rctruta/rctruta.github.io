@@ -163,7 +163,7 @@ class Block(BaseModel):
     src: StrictStr | None = None
     alt: StrictStr | None = None
     caption: StrictStr | None = None
-    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe', 'contribeross_graph_schema', 'contribeross_surfaces', 'contribeross_dag_audit', 'bluesky_rg_scaling', 'bluesky_rss_tax', 'clickbench_s3_rg_cliff', 'clickbench_q23_engine_gap'] | None = (
+    svg_kind: Literal['shredding_architecture', 'variant_read_comparison', 'variant_write_frontier', 'variant_rg_ucurve', 'quack_thread_probe', 'contribeross_graph_schema', 'contribeross_surfaces', 'contribeross_dag_audit', 'sqlbenchdag_pipeline', 'sqlbenchdag_capsule_contract', 'bluesky_rg_scaling', 'bluesky_rss_tax', 'clickbench_s3_rg_cliff', 'clickbench_q23_engine_gap'] | None = (
         None
     )
     filename: StrictStr | None = None
@@ -269,6 +269,7 @@ class ScenarioItem(BaseModel):
     cypher: constr(min_length=1, strict=True)
     capsule: constr(pattern=r'^[0-9a-f]{8}$', strict=True) | None = None
     partition: constr(min_length=1, strict=True) | None = None
+    engine: constr(min_length=1, strict=True) | None = None
 
 
 class ScenarioExplorerSpec(BaseModel):
@@ -278,6 +279,9 @@ class ScenarioExplorerSpec(BaseModel):
     id: constr(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', strict=True)
     title: constr(min_length=1, strict=True)
     subtitle: StrictStr | None = None
+    left_label: constr(min_length=1, strict=True) | None = None
+    right_label: constr(min_length=1, strict=True) | None = None
+    signal_prefix: constr(min_length=1, strict=True) | None = None
     default: constr(min_length=1, strict=True)
     scenarios: list[ScenarioItem] = Field(..., min_length=1)
 

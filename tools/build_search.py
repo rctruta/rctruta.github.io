@@ -73,6 +73,11 @@ def render_snippet(prefix: str) -> str:
     }}
   }});
 
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {{
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
+  }});
+
   document.addEventListener('keydown', e => {{
     if (e.key === 'Escape' && !modal.hidden) close();
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') {{ e.preventDefault(); modal.hidden ? open() : close(); }}

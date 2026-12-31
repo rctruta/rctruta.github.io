@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="1,008 cold ABBA runs (336 cells, all 7 JSONBench &amp; diagnostic queries) on AWS EC2 c7gd.2xlarge measuring Apache DataFusion Variant (dfv) and DuckDB 2.0 across 1M–16M real Bluesky events on cold local NVMe (drop_caches=3) and same-region AWS S3.">
   <meta name="twitter:image" content="https://ramonactruta.com/assets/photo.jpg">
   <link rel="stylesheet" href="../study.css?v=69bbcb77">
-  <script src="../study.js?v=724a9b72" defer></script>
+  <script src="../study.js?v=62c897ae" defer></script>
   <script type="module" src="../benchplot.js?v=5d06e555"></script>
 </head>
 <body id="top">
@@ -356,7 +356,7 @@ bash cloud/ec2/run_remote.sh off</code></pre></div></details>
   <div class="wrap">
     <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/bluesky-row-group-scaling.yaml</code> and sealed <code>sqlbenchdag</code> CSVs.</p>
     <p class="footer-site">
-      &copy; 2025&ndash;2026 Ramona C. Truta
+      &copy; 2025&ndash;<span data-copy-year>2026</span> Ramona C. Truta
       &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
       &middot; <a href="../../studies.html">All Studies</a>
       &middot; <a href="../../contact.html">Contact</a>
@@ -426,6 +426,11 @@ bash cloud/ec2/run_remote.sh off</code></pre></div></details>
     if (link && link.getAttribute('href')) {
       close();
     }
+  });
+
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
   });
 
   document.addEventListener('keydown', e => {
