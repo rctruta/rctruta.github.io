@@ -1,0 +1,7 @@
+{
+  "capsule_id": "a40d02f2",
+  "package": "sqlbenchdag",
+  "version": "0.4.0",
+  "git_sha": "3819819",
+  "notes": "Complete 16-tool FastMCP agent surface extracted directly via AST from sql_benchmarks/mcp/server.py."
+}

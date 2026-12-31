@@ -1,0 +1,20 @@
+{
+  "capsule_id": "a40d01f1",
+  "package": "sqlbenchdag",
+  "version": "0.4.0",
+  "git_sha": "3819819",
+  "replications": 5,
+  "platform": "Darwin arm64",
+  "python": "3.11.14",
+  "inventory": {
+    "published_capsules": 23,
+    "mcp_tools": 16,
+    "registered_engines": 14,
+    "sql_suites": 20,
+    "taxonomy_categories": 12,
+    "cli_commands": 6,
+    "flagship_cloud_runs": 2736,
+    "flagship_explain_plans": 912
+  },
+  "notes": "Live measured timings of real sqlbenchdag v0.4.0 metrology gates, content-addressed hashing, cross-engine SHA-256 parity, pilot anomaly auditing, and SHA-256 capsule verification against sealed EC2 capsules 04495d5c and 81c8db87."
+}

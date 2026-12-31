@@ -630,6 +630,8 @@
             "contribeross_graph_schema",
             "contribeross_surfaces",
             "contribeross_dag_audit",
+            "sqlbenchdag_pipeline",
+            "sqlbenchdag_capsule_contract",
             "bluesky_rg_scaling",
             "bluesky_rss_tax",
             "clickbench_s3_rg_cliff",
@@ -952,6 +954,10 @@
         "partition": {
           "type": "string",
           "minLength": 1
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": ["id", "label", "verdict", "tone", "signal", "summary", "command", "cypher"],
@@ -970,6 +976,18 @@
         },
         "subtitle": {
           "type": "string"
+        },
+        "left_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "right_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signal_prefix": {
+          "type": "string",
+          "minLength": 1
         },
         "default": {
           "type": "string",

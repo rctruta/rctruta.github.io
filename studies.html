@@ -48,7 +48,7 @@
 
 <nav class="subnav" id="top" data-pagefind-ignore><div class="wrap">
 <a href="#sql-benchmark-studies" data-tip="sqlbenchdag">SQL Benchmark Studies</a>
-<a href="#field-manuals" data-tip="contribeross">Field Manuals</a>
+<a href="#field-manuals" data-tip="sqlbenchdag, contribeross">Field Manuals</a>
 </div></nav>
 
 
@@ -255,6 +255,8 @@
       <h2 id="field-manuals">Field Manuals</h2>
       <div class="studies-pkg-list">
         
+        <span class="studies-pkg-pill">sqlbenchdag</span>
+        
         <span class="studies-pkg-pill">contribeross</span>
         
       </div>
@@ -263,6 +265,46 @@
     
     
     <div class="study-grid">
+      
+      <article class="study-card">
+        <div class="study-card-top">
+          <span class="studies-eyebrow">sqlbenchdag · Manual 02 · December 2026</span>
+          <span class="studies-pkg-pill">sqlbenchdag</span>
+        </div>
+        <h3><a href="studies/sqlbenchdag-manual/index.html">sqlbenchdag — Interactive Field Manual (v0.4.0)</a></h3>
+        <dl class="study-triad-mini">
+          <div>
+            <dt>The Two Core Questions</dt>
+            <dd>How can you trust benchmark numbers you cannot verify? Most published engine comparisons ship a static chart with no raw runs, no query plans, no host-load check, and no cryptographic seal tying results to the exact config and code that produced them. · What if we want to test interacting settings at once — not one global config for every query? Real storage and engine cliffs live at intersections (row group × scale × storage regime × codec × shredding × engine) that single-setting scripts completely miss.</dd>
+          </div>
+          <div>
+            <dt>Contract-to-Page Pipeline</dt>
+            <dd>One declarative YAML contract hashes config + SQL + AST into an immutable 8-hex ID, runs cold ABBA matrices across 14 registered engines and 20 suites on local NVMe or live AWS S3, enforces 5 fail-closed gates, and seals 12 canonical artifacts per capsule (23 published capsules, including 2,736 EC2/S3 runs and 912 verbatim EXPLAIN ANALYZE plans). · Every downstream surface — zero-clone uvx verify (31.8 ms–46.0 ms), interactive benchplot cubes, 16 FastMCP agent tools, and this site&#39;s static study compiler — reads the exact same sealed capsule with zero hand-typed numbers.</dd>
+          </div>
+          <div>
+            <dt>Proof &amp; Boundaries</dt>
+            <dd>sqlbenchdag is a metrology laboratory, not a synthetic leaderboard generator: it refuses tier: verified runs on busy hosts (CPU &gt; 25%, load &gt; 0.75/core), aborts on cross-engine row-count or SHA-256 hash mismatch, and permanently discloses every override or hardware caveat in metadata_&lt;id&gt;.json. · A SHA-256 integrity seal proves no silent tampering, not experimental validity — pilot anomaly checks (24.1 ms) and verbatim EXPLAIN ANALYZE inspection remain mandatory before committing compute or publishing conclusions.</dd>
+          </div>
+        </dl>
+        <div class="study-card-chips">
+          
+          <span class="matrix-chip"><strong>6</strong> measured metrology &amp; verify gates (5 reps each)</span>
+          
+          <span class="matrix-chip"><strong>16</strong> registered FastMCP agent tools verified</span>
+          
+          <span class="matrix-chip"><strong>14</strong> pluggable IBenchmarkEngine resources</span>
+          
+        </div>
+        <div class="study-card-foot">
+          <a class="btn-study-primary" href="studies/sqlbenchdag-manual/index.html">Open interactive manual &rarr;</a>
+          
+          <a class="btn-study-link" href="https://ramonactruta.substack.com/p/measuring-parquet-variant-across" target="_blank" rel="noopener">Substack Essay &nearr;</a>
+          
+          <a class="btn-study-link" href="https://ramonactruta.substack.com/p/measuring-quack-duckdbs-new-client" target="_blank" rel="noopener">Substack Essay &nearr;</a>
+          
+          <span class="seal-pill">3 verified artifacts</span>
+        </div>
+      </article>
       
       <article class="study-card">
         <div class="study-card-top">
@@ -306,7 +348,7 @@
 
 </main>
 
-<footer data-pagefind-ignore><div class="wrap"><span>&copy; 2025&ndash;2026 Ramona C. Truta &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a> &middot; <a href="contact.html">Contact</a></span></div></footer>
+<footer data-pagefind-ignore><div class="wrap"><span>&copy; 2025&ndash;<span data-copy-year>2026</span> Ramona C. Truta &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a> &middot; <a href="contact.html">Contact</a></span></div></footer>
 <!-- search:start -->
 <div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
   <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
@@ -367,6 +409,11 @@
     if (link && link.getAttribute('href')) {
       close();
     }
+  });
+
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
   });
 
   document.addEventListener('keydown', e => {

@@ -73,6 +73,8 @@ class TestInteractiveStudies(unittest.TestCase):
         self.assertEqual(dates, sorted(dates, reverse=True))
         # Verify permanent chronological numbers per kind
         by_slug = {s["slug"]: s for s in specs}
+        self.assertEqual(by_slug["sqlbenchdag-manual"].get("kind", "study"), "manual")
+        self.assertEqual(by_slug["sqlbenchdag-manual"]["number"], 2)
         self.assertEqual(by_slug["contribeross-manual"].get("kind", "study"), "manual")
         self.assertEqual(by_slug["contribeross-manual"]["number"], 1)
         self.assertEqual(by_slug["clickbench-parquet-vs-lance"].get("kind", "study"), "study")
@@ -133,9 +135,14 @@ class TestInteractiveStudies(unittest.TestCase):
                 nav_unescaped = html.unescape(nav_block.group(0))
                 for item in nav:
                     self.assertIn(f'data-tip="{item["description"]}"', nav_unescaped)
-                # Three-part framing triad present on every page (kind-specific labels)
+                # Three-part framing triad present on every page (respecting custom triad_labels)
                 self.assertIn('id="claim-summary"', text)
-                if doc_kind == "manual":
+                custom_triad = spec.get("triad_labels")
+                if custom_triad:
+                    self.assertIn(f"01 · {html.escape(custom_triad['first'])}", text)
+                    self.assertIn(f"02 · {html.escape(custom_triad['second'])}", text)
+                    self.assertIn(f"03 · {html.escape(custom_triad['third'])}", text)
+                elif doc_kind == "manual":
                     self.assertIn("01 · Problem", text)
                     self.assertIn("02 · Graph Mechanism", text)
                     self.assertIn("03 · Proof &amp; Boundaries", text)
@@ -143,6 +150,8 @@ class TestInteractiveStudies(unittest.TestCase):
                     self.assertIn("01 · Hypothesis", text)
                     self.assertIn("02 · What Was Observed", text)
                     self.assertIn("03 · What Was Falsified / Bounded", text)
+                # Auto-updating copyright year span present on every study page
+                self.assertIn('<span data-copy-year>2026</span>', text)
                 # Auto-joined essay present in Jump to bar whenever writing.yaml links work_id
                 if spec["work_id"] in work_ids_with_articles:
                     self.assertIn("Substack Essay ↗", text)
@@ -180,6 +189,11 @@ class TestInteractiveStudies(unittest.TestCase):
         self.assertIn("Cloud (EC2 &amp; S3)", text)
         self.assertIn("Local (NVMe)", text)
         self.assertIn("Field Manuals", text)
+        self.assertLess(
+            text.index('id="sql-benchmark-studies"'),
+            text.index('id="field-manuals"'),
+            "SQL Benchmark Studies must lead Field Manuals on studies.html",
+        )
         self.assertIn("SQLBenchDAG Capsule Explorer (benchplot)", text)
         self.assertIn("benchplot on GitHub", text)
         # Same footer as base.html (no Work / Writing links inside footer)
@@ -346,6 +360,64 @@ class TestInteractiveStudies(unittest.TestCase):
         studies_index = (ROOT / "studies.html").read_text(encoding="utf-8")
         self.assertIn("Field Manuals", studies_index)
         self.assertIn("Open interactive manual &rarr;", studies_index)
+
+    def test_sqlbenchdag_manual_parity_svgs_and_auto_year(self):
+        manual_dir = ROOT / "studies" / "sqlbenchdag-manual"
+        page_text = (manual_dir / "index.html").read_text(encoding="utf-8")
+        parsed = _StudyPageParser(page_text)
+        self.assertIn("Manual 02 · December 2026", page_text)
+        self.assertIn("SHA-256 · 3 Artifacts", page_text)
+        self.assertIn("CLI / Python Entrypoint", page_text)
+        self.assertIn("Enforced Gate Invariant", page_text)
+        self.assertNotIn("Relate Cypher Pattern", page_text)
+
+        scenarios = json.loads("".join(parsed.scenario_chunks))
+        exp = scenarios["sqlbenchdag-gate-scenarios"]
+        self.assertEqual(exp["signal_prefix"], "Gate invariant")
+        self.assertEqual(len(exp["scenarios"]), 6)
+        for sc in exp["scenarios"]:
+            self.assertTrue(sc["verdict"])
+            self.assertTrue(sc["measured"].endswith("a40d01f1)"))
+            self.assertTrue(sc["command"])
+            self.assertTrue(sc["cypher"])
+
+        with (manual_dir / "data" / "a40d01f1.csv").open("r", encoding="utf-8", newline="") as fh:
+            gates = list(csv.DictReader(fh))
+        self.assertEqual(len(gates), 6)
+        for row in gates:
+            self.assertIn(f"{float(row['Duration']) * 1000:.2f} ms", page_text)
+
+        with (manual_dir / "data" / "a40d02f2.csv").open("r", encoding="utf-8", newline="") as fh:
+            mcp_tools = list(csv.DictReader(fh))
+        self.assertEqual(len(mcp_tools), 16)
+        for row in mcp_tools:
+            self.assertIn(f"<code>{row['Tool']}</code>", page_text)
+
+        with (manual_dir / "data" / "a40d03f3.csv").open("r", encoding="utf-8", newline="") as fh:
+            engines = list(csv.DictReader(fh))
+        self.assertEqual(len(engines), 14)
+        for row in engines:
+            self.assertIn(f"<code>{row['Engine']}</code>", page_text)
+
+        for cid in ("a40d01f1", "a40d02f2", "a40d03f3"):
+            seal = (manual_dir / "data" / f"{cid}.seal").read_text(encoding="utf-8").strip()
+            self.assertEqual(len(seal), 64)
+            self.assertIn(seal, page_text)
+
+        for svg_name in (
+            "sqlbenchdag_pipeline.svg",
+            "sqlbenchdag_capsule_contract.svg",
+        ):
+            svg_path = manual_dir / "figures" / svg_name
+            self.assertTrue(svg_path.is_file(), f"Missing generated SVG: {svg_path}")
+            self.assertIn("<svg", svg_path.read_text(encoding="utf-8"))
+
+        # Verify auto-updating copyright year span and progressive enhancement across site pages
+        for rel in ("index.html", "studies.html", "work.html", "studies/explorer/index.html", "studies/sqlbenchdag-manual/index.html"):
+            txt = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn('<span data-copy-year>2026</span>', txt, f"Missing auto-year span in {rel}")
+            self.assertIn("data-copy-year", txt)
+            self.assertIn("getFullYear()", txt, f"Missing auto-year JS helper in {rel}")
 
     def test_generic_csv_table_and_security_guards(self):
         spec_path = ROOT / "data" / "studies" / "parquet-variant.yaml"

@@ -1,0 +1,15 @@
+Asset,Partition,Engine,Isolation,StorageOrProtocol,Role
+a40d03f3__engine_postgres,postgres,postgres,Docker container,PostgreSQL wire + pg_catalog,OLTP/OLAP row-store baseline
+a40d03f3__engine_postgres_transport,postgres_transport,postgres_transport,Docker container,psycopg / ADBC / ConnectorX,Result-transport protocol isolation
+a40d03f3__engine_duckdb,duckdb,duckdb,In-process / isolated file,Native .duckdb + Parquet,Embedded columnar baseline (1.5.3)
+a40d03f3__engine_duckdb_1_5,duckdb_1_5,duckdb_1_5,Isolated uv worker,DuckDB 1.5.3 pinned worker,Cross-release metrology control
+a40d03f3__engine_duckdb_2_0,duckdb_2_0,duckdb_2_0,Isolated uv worker,DuckDB 2.0.0 pinned worker,"External Parquet, S3 httpfs & native VARIANT"
+a40d03f3__engine_datafusion,datafusion,datafusion,Isolated uv worker,Apache DataFusion 56 (Parquet/S3),Columnar Rust SQL engine on NVMe & S3
+a40d03f3__engine_dfv,dfv,dfv,Fresh Rust subprocess,datafusion-variant CLI (Parquet/S3),Parquet Variant shredding & subcolumn pushdown
+a40d03f3__engine_lance,lance,lance,Isolated uv worker,Lance v2.2 (pylance 15) + ds.sql(),Streaming columnar format vs. Parquet
+a40d03f3__engine_malloy,malloy,malloy,Docker Publisher container,Malloy semantic compile + REST,Semantic-layer compilation overhead
+a40d03f3__engine_quack,quack,quack,Remote server (attach),DuckDB over Quack attach mode,Client-side table streaming protocol
+a40d03f3__engine_quack_pushdown,quack_pushdown,quack_pushdown,Remote server (pushdown),DuckDB over Quack remote.query(),Server-side execution protocol
+a40d03f3__engine_quack_arrow,quack_arrow,quack_arrow,Remote server (Arrow),Quack native .arrow() baseline,Native Arrow materialization control
+a40d03f3__engine_quack_adbc,quack_adbc,quack_adbc,Remote server (ADBC),adbc-driver-quack (Arrow ADBC),Standardized ADBC transport comparison
+a40d03f3__engine_typedb,typedb,typedb,TypeDB server,Hypergraph & transitive inference,Non-SQL relational / graph engine

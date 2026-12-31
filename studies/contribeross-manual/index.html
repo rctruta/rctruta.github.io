@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="Interactive field manual for contribeross v0.3.9: embedded Relate (.rl) repository graph schema, interactive preflight &amp; DAG audit scenario explorer, 14-tool read-only FastMCP catalog, and SHA-256 verified latency artifacts.">
   <meta name="twitter:image" content="https://ramonactruta.com/assets/photo.jpg">
   <link rel="stylesheet" href="../study.css?v=69bbcb77">
-  <script src="../study.js?v=724a9b72" defer></script>
+  <script src="../study.js?v=62c897ae" defer></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to study</a>
@@ -300,7 +300,7 @@ shasum -a 256 studies/contribeross-manual/data/c039b2c3.csv</code></pre><details
   <div class="wrap">
     <p class="footer-prov">Generated deterministically by <code>tools/build_studies.py</code> from <code>data/studies/contribeross-manual.yaml</code> and sealed <code>contribeross</code> CSVs.</p>
     <p class="footer-site">
-      &copy; 2025&ndash;2026 Ramona C. Truta
+      &copy; 2025&ndash;<span data-copy-year>2026</span> Ramona C. Truta
       &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
       &middot; <a href="../../studies.html">All Studies</a>
       &middot; <a href="../../contact.html">Contact</a>
@@ -371,6 +371,11 @@ shasum -a 256 studies/contribeross-manual/data/c039b2c3.csv</code></pre><details
     if (link && link.getAttribute('href')) {
       close();
     }
+  });
+
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
   });
 
   document.addEventListener('keydown', e => {

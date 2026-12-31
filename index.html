@@ -331,6 +331,8 @@
       <div class="cs-foot">
         
         
+        <a href="studies/sqlbenchdag-manual/index.html">Interactive manual &rarr;</a>
+        
         <a href="work.html#sqlbenchdag">Full write-up &rarr;</a>
         
         <a href="https://github.com/rctruta/sql-benchmarks-dagster" target="_blank" rel="noopener">GitHub</a>
@@ -790,7 +792,7 @@
 
 </main>
 
-<footer data-pagefind-ignore><div class="wrap"><span>&copy; 2025&ndash;2026 Ramona C. Truta &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a> &middot; <a href="contact.html">Contact</a></span></div></footer>
+<footer data-pagefind-ignore><div class="wrap"><span>&copy; 2025&ndash;<span data-copy-year>2026</span> Ramona C. Truta &middot; <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a> &middot; <a href="contact.html">Contact</a></span></div></footer>
 <!-- search:start -->
 <div class="searchmodal" id="searchmodal" hidden data-pagefind-ignore>
   <div class="searchmodal__panel" role="dialog" aria-modal="true" aria-label="Search this site">
@@ -851,6 +853,11 @@
     if (link && link.getAttribute('href')) {
       close();
     }
+  });
+
+  const cy = new Date().getFullYear();
+  document.querySelectorAll('[data-copy-year]').forEach(el => {
+    if (cy > Number(el.textContent)) el.textContent = String(cy);
   });
 
   document.addEventListener('keydown', e => {
